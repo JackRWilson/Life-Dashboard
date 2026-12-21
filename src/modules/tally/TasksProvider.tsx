@@ -2,6 +2,7 @@ import { createContext, use, useEffect, useMemo, useSyncExternalStore, type Reac
 import { useAuth } from '@/core/auth'
 import { toKey, weekStart, type DateKey } from '@/core/dates'
 import { useStore } from '@/core/store'
+import { TALLY_SAVED } from '@/core/supabase'
 import { cloudTransport } from './cloud'
 import { newId, occursOn, tidy, type TallyState } from './core'
 import { addTask, removeTask, renameTask, restoreTask, setDone, type TaskRef } from './ops'
@@ -68,11 +69,13 @@ export function TasksProvider({ children }: { children: ReactNode }) {
     const timer = setInterval(check, CHECK_EVERY)
     document.addEventListener('visibilitychange', check)
     window.addEventListener('online', check)
+    window.addEventListener(TALLY_SAVED, check)
     window.addEventListener('beforeunload', warn)
     return () => {
       clearInterval(timer)
       document.removeEventListener('visibilitychange', check)
       window.removeEventListener('online', check)
+      window.removeEventListener(TALLY_SAVED, check)
       window.removeEventListener('beforeunload', warn)
     }
   }, [sync])

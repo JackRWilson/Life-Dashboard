@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <!-- Only Tally's own files run here, and data only goes to this site and the account server (cloud.js). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://vyckrfabtcdlgjzxynpq.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self' http://127.0.0.1:8765">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tally</title>
+  <link rel="icon" type="image/svg+xml" href="assets/tally-logo.svg">
+  <meta name="apple-mobile-web-app-title" content="Tally">
+  <link rel="manifest" href="assets/site.webmanifest">
+  <link rel="stylesheet" href="assets/styles.css">
+  <link rel="stylesheet" href="assets/rich.css">
+  <script src="assets/boot.js"></script>
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="brand"><svg class="brand-logo" viewBox="160 26 344 264" aria-hidden="true"><path class="t" d="M177 62h119a12 12 0 0 1 12 12v199a12 12 0 0 1-12 12h-36a12 12 0 0 1-12-12V117h-71a12 12 0 0 1-12-12V74a12 12 0 0 1 12-12z"/><clipPath id="tally-leg"><rect x="322" y="0" width="200" height="300"/></clipPath><path class="tl" clip-path="url(#tally-leg)" d="M300 89.5h36l46 41" fill="none" stroke-width="55" stroke-linejoin="round"/><path class="cl" d="M384 131l88-72" fill="none" stroke-width="55" stroke-linecap="round"/></svg>Tally</span>
+      <div class="seg page-switch" role="group" aria-label="Page">
+        <button id="page-calendar" class="seg-btn" aria-label="Calendar" data-tip="Calendar (` switches)">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+        </button>
+        <button id="page-notes" class="seg-btn" aria-label="Notes" data-tip="Notes (` switches)">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 3.5h13a2 2 0 0 1 2 2v9l-6 6h-9a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2z"/><path d="M20.5 14.5h-4a2 2 0 0 0-2 2v4M8 8.5h8M8 12.5h5"/></svg>
+        </button>
+      </div>
+      <button id="today-btn" class="btn btn-today cal-only" title="Go to today (T)">Today</button>
+      <div class="seg cal-only" role="group" aria-label="View">
+        <button id="view-week" class="seg-btn" title="Week view (W)">Week</button>
+        <button id="view-month" class="seg-btn" title="Month view (M)">Month</button>
+        <button id="view-year" class="seg-btn" title="Year view (Y)">Year</button>
+      </div>
+    </div>
+    <div class="title-wrap">
+      <button id="prev-month" class="nav-arrow" title="Previous month (&larr;)" aria-label="Previous month">&#8249;</button>
+      <div class="title-picker">
+        <h1 class="month-title"><button id="month-title" class="title-btn" aria-haspopup="true" aria-expanded="false"
+            title="Pick a month or year"></button></h1>
+        <div id="picker" class="picker" hidden>
+          <div class="picker-head">
+            <button id="picker-prev" class="nav-arrow" aria-label="Previous year">&#8249;</button>
+            <button id="picker-year" class="picker-year" title="Show this whole year"></button>
+            <button id="picker-next" class="nav-arrow" aria-label="Next year">&#8250;</button>
+          </div>
+          <div id="picker-months" class="picker-months"></div>
+        </div>
+      </div>
+      <button id="next-month" class="nav-arrow" title="Next month (&rarr;)" aria-label="Next month">&#8250;</button>
+    </div>
+    <div class="topbar-right">
+      <div class="notif cal-only">
+        <button id="notif-btn" class="btn btn-icon" title="Scheduled" aria-label="Scheduled"
+          aria-haspopup="true" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+          </svg>
+          <span id="notif-dot" class="notif-dot" hidden></span>
+        </button>
+        <div id="notif-panel" class="notif-panel" hidden>
+          <div class="notif-head">Scheduled</div>
+          <div id="notif-list" class="notif-list"></div>
+        </div>
+      </div>
+      <button id="settings-btn" class="btn btn-icon" title="Settings" aria-label="Settings">&#9881;</button>
+    </div>
+  </header>
+
+  <div id="backup-banner" class="banner" hidden>
+    <span id="backup-banner-text"></span>
+    <button id="backup-banner-btn" class="btn btn-primary"></button>
+    <button id="backup-banner-close" class="btn btn-quiet" aria-label="Dismiss">&times;</button>
+  </div>
+
+  <!-- Find (Ctrl+F) -->
+  <div id="findbar" class="findbar" role="search" hidden>
+    <button type="button" id="find-expand" class="find-btn find-expand" aria-expanded="false" title="Toggle replace (Ctrl+H)" aria-label="Toggle replace">&#8250;</button>
+    <div class="find-rows">
+    <div class="find-row">
+    <input id="find-input" type="text" placeholder="Find" aria-label="Find" autocomplete="off" spellcheck="false">
+    <button type="button" id="find-case" class="find-toggle" aria-pressed="false" title="Match case (Alt+C)">Aa</button>
+    <button type="button" id="find-word" class="find-toggle" aria-pressed="false" title="Match whole word (Alt+W)"><span class="find-word-icon">ab</span></button>
+    <span id="find-count" class="find-count"></span>
+    <div class="seg find-scope" role="group" aria-label="Search in">
+      <button type="button" class="seg-btn" data-scope="month" title="Search this month">Month</button>
+      <button type="button" class="seg-btn" data-scope="year" title="Search this year">Year</button>
+      <button type="button" class="seg-btn" data-scope="all" title="Search everything">All</button>
+    </div>
+    <button type="button" id="find-prev" class="find-btn" title="Previous match (Shift+Enter)" aria-label="Previous match">&#8593;&#xFE0E;</button>
+    <button type="button" id="find-next" class="find-btn" title="Next match (Enter)" aria-label="Next match">&#8595;&#xFE0E;</button>
+    <button type="button" id="find-close" class="find-btn" title="Close (Esc)" aria-label="Close find">&times;</button>
+    </div>
+    <div class="find-row" id="replace-row" hidden>
+      <input id="replace-input" type="text" placeholder="Replace" aria-label="Replace with" autocomplete="off" spellcheck="false">
+      <button type="button" id="replace-one" class="btn btn-quiet find-action" title="Replace this match and go to the next (Enter)">Replace</button>
+      <button type="button" id="replace-all" class="btn btn-quiet find-action" title="Replace every match in the search (Ctrl+Alt+Enter)">Replace all</button>
+    </div>
+    </div>
+  </div>
+
+  <main class="layout" id="calendar-page">
+    <div id="calendar" class="calendar"></div>
+  </main>
+
+  <!-- Notes: quick sticky notes in folders, a page of its own -->
+  <main id="notes-page" class="notes-page" hidden>
+    <aside class="notes-side">
+      <div class="notes-new">
+        <button type="button" id="new-note" class="btn btn-primary" title="New full note (N)">+ Note</button>
+        <button type="button" id="new-sticky" class="btn" title="New sticky note (S)">+ Sticky</button>
+      </div>
+      <div class="notes-folders">
+        <div class="notes-side-head">
+          <span>Folders</span>
+          <button type="button" id="new-folder" class="btn btn-quiet" title="New folder">+ Folder</button>
+        </div>
+        <div id="folder-tree" class="folder-tree" role="tree" aria-label="Folders"></div>
+      </div>
+    </aside>
+    <section class="notes-main">
+      <div class="notes-head">
+        <h2 id="notes-title" class="notes-title"></h2>
+        <button type="button" id="notes-sort-btn" class="btn btn-quiet notes-sort-btn" aria-haspopup="true" title="Sort and filter"></button>
+        <div class="seg notes-view" role="group" aria-label="Layout">
+          <button type="button" class="seg-btn" data-notes-view="sections" aria-label="Sections: full notes, then stickies" data-tip="Sections">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="6" rx="1.5"/><rect x="3.5" y="14" width="7.5" height="6" rx="1.5"/><rect x="13" y="14" width="7.5" height="6" rx="1.5"/></svg>
+          </button>
+          <button type="button" class="seg-btn" data-notes-view="dynamic" aria-label="Dynamic: everything packed together" data-tip="Dynamic">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="7.5" height="9" rx="1.5"/><rect x="3.5" y="15.5" width="7.5" height="4.5" rx="1.5"/><rect x="13" y="4" width="7.5" height="5" rx="1.5"/><rect x="13" y="11.5" width="7.5" height="8.5" rx="1.5"/></svg>
+          </button>
+        </div>
+        <div class="notes-search" role="search">
+          <input id="notes-search" type="text" placeholder="Search notes (Ctrl+F)" aria-label="Search notes" autocomplete="off" spellcheck="false">
+          <button type="button" id="ns-case" class="find-toggle" aria-pressed="false" title="Match case (Alt+C)">Aa</button>
+          <button type="button" id="ns-word" class="find-toggle" aria-pressed="false" title="Match whole word (Alt+W)"><span class="find-word-icon">ab</span></button>
+          <span id="ns-count" class="find-count"></span>
+          <button type="button" id="ns-prev" class="find-btn" title="Previous match (Shift+Enter)" aria-label="Previous match">&#8593;&#xFE0E;</button>
+          <button type="button" id="ns-next" class="find-btn" title="Next match (Enter)" aria-label="Next match">&#8595;&#xFE0E;</button>
+        </div>
+      </div>
+      <div id="notes-grid" class="notes-grid"></div>
+    </section>
+    <div id="folder-menu" class="folder-menu" role="menu" hidden></div>
+  </main>
+
+  <!-- Seasonal theme: snow, petals, sparkles or leaves drifting over the page -->
+  <div id="season-fx" class="season-fx" aria-hidden="true"></div>
+
+  <footer class="statusbar">
+    <div class="sb-group">
+      <button id="undo-btn" class="btn btn-quiet" title="Undo (Ctrl+Z)">&#8630; Undo</button>
+      <button id="redo-btn" class="btn btn-quiet" title="Redo (Ctrl+Y)">&#8631; Redo</button>
+      <button id="shortcuts-btn" class="btn btn-quiet" title="Keyboard shortcuts (?)">&#9000; Shortcuts</button>
+      <div class="theme-switch">
+        <button id="theme-prev" class="btn btn-quiet theme-arrow" title="Previous theme" aria-label="Previous theme">&#8249;</button>
+        <button id="theme-btn" class="btn btn-quiet" aria-haspopup="true" aria-expanded="false" title="Theme"></button>
+        <button id="theme-next" class="btn btn-quiet theme-arrow" title="Next theme" aria-label="Next theme">&#8250;</button>
+        <div id="theme-menu" class="theme-menu" role="menu" hidden></div>
+      </div>
+    </div>
+    <button id="today-progress" class="sb-progress" title="Today's tasks (click to go to today)">
+      <span class="sb-progress-label"></span>
+      <span class="sb-bar" aria-hidden="true"></span>
+    </button>
+    <div class="sb-group sb-right">
+      <span id="save-status" class="sb-icon sb-save saved" tabindex="0" role="status" aria-label="Saved in this browser" data-tip="Saved in this browser">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 4v4.5h7V4M8 20v-6h8v6"/></svg></span>
+      <span id="sync-status" class="sb-icon sb-sync" tabindex="0" role="status" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 9.5A7.5 7.5 0 0 0 6 7.2L4.5 8.8"/><path d="M4.5 4.5v4.3h4.3"/><path d="M4.5 14.5A7.5 7.5 0 0 0 18 16.8l1.5-1.6"/><path d="M19.5 19.5v-4.3h-4.3"/></svg></span>
+      <button id="backup-status" class="sb-icon sb-backup" aria-label="Backups">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="4.5" rx="1"/><path d="M5 9v9.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M12 11.5v5M9.5 14l2.5 2.5 2.5-2.5"/></svg></button>
+      <span id="app-version" class="sb-version"></span>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <!-- Edit task -->
+  <dialog id="task-dialog" class="dialog">
+    <form id="task-form" method="dialog">
+      <h2 id="task-dialog-title">Edit task</h2>
+      <label class="field">
+        <span>Task</span>
+        <input id="task-text" type="text" autocomplete="off" required>
+      </label>
+
+      <label class="field">
+        <span>Description <em class="optional">(optional)</em></span>
+        <textarea id="task-notes" rows="5" placeholder="Notes, links, details…"></textarea>
+      </label>
+
+      <div class="field">
+        <span>Time <em class="optional">(optional)</em></span>
+        <div class="inline">
+          <input id="task-time" type="time">
+          <button type="button" id="task-time-clear" class="btn btn-quiet">No time</button>
+        </div>
+      </div>
+
+      <fieldset class="field">
+        <legend>Tag</legend>
+        <div id="task-tags" class="tag-picker"></div>
+      </fieldset>
+
+      <label class="field">
+        <span>Repeat</span>
+        <select id="task-repeat">
+          <option value="none">Doesn't repeat</option>
+          <option value="daily">Every day</option>
+          <option value="weekly">Weekly on…</option>
+          <option value="interval">Every N days</option>
+          <option value="monthly">Monthly on this date</option>
+        </select>
+      </label>
+      <div id="repeat-weekly" class="field weekday-picker" hidden></div>
+      <label id="repeat-interval" class="field inline" hidden>
+        <span>Every</span>
+        <input id="task-every" type="number" min="2" max="365" value="2">
+        <span>days</span>
+      </label>
+      <p id="repeat-note" class="note" hidden>Changes to a repeating task apply from this day forward.</p>
+
+      <div class="dialog-actions">
+        <div class="left">
+          <button type="button" id="task-delete" class="btn btn-danger">Delete</button>
+          <button type="button" id="task-copy" class="btn" title="Copy, then click a day and press Ctrl+V">Copy</button>
+          <button type="button" id="task-skip" class="btn">Skip this day</button>
+          <button type="button" id="task-end" class="btn btn-danger">Stop repeating</button>
+        </div>
+        <div class="right">
+          <button type="button" id="task-cancel" class="btn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Settings -->
+  <dialog id="day-dialog" class="dialog day-dialog" aria-labelledby="day-title">
+    <div class="day-view-head">
+      <button type="button" id="day-prev" class="nav-arrow" title="Previous day (&larr;)" aria-label="Previous day">&#8249;</button>
+      <div class="day-view-title">
+        <h2 id="day-title"></h2>
+        <div class="day-view-sub"><span id="day-count"></span><span id="day-bar" class="sb-bar" aria-hidden="true"></span></div>
+      </div>
+      <button type="button" id="day-next" class="nav-arrow" title="Next day (&rarr;)" aria-label="Next day">&#8250;</button>
+    </div>
+    <ul id="day-list" class="day-list"></ul>
+    <form id="day-add" class="day-add">
+      <input id="day-add-text" type="text" autocomplete="off" placeholder="Add a task" aria-label="Add a task">
+    </form>
+    <div class="dialog-actions">
+      <span class="day-hint">Click a task to edit it · the trash can deletes it</span>
+      <div class="right"><button type="button" class="btn" id="day-close">Close</button></div>
+    </div>
+  </dialog>
+
+  <dialog id="settings-dialog" class="dialog dialog-wide">
+    <form method="dialog">
+      <h2 tabindex="-1" autofocus>Settings</h2>
+
+      <section id="account-section" class="settings-section" hidden>
+        <h3>Account</h3>
+        <p id="account-info" class="note"></p>
+        <button type="button" id="account-signin" class="btn btn-primary">Sign in with Google</button>
+        <button type="button" id="account-signout" class="btn">Sign out</button>
+      </section>
+
+      <section class="settings-section">
+        <h3>Appearance</h3>
+        <label class="field inline">
+          <span>Theme <span class="info" tabindex="0" role="note" aria-label="Seasonal: colors change with the month" data-tip="Seasonal: colors change with the month">i</span></span>
+          <select id="set-theme">
+            <option value="system">Match system</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+            <option value="seasonal">Seasonal</option>
+            <option value="seasonal-dark">Seasonal dark</option>
+          </select>
+        </label>
+        <label class="field inline">
+          <span>Rows per day <span class="info" tabindex="0" role="note" aria-label="Empty rows each day always shows Busy days grow to fit" data-tip="Empty rows each day always shows.&#10;Busy days grow to fit.">i</span></span>
+          <input id="set-min-rows" type="number" min="1" max="20">
+        </label>
+        <label class="field inline check-field">
+          <span>Continuous scroll <span class="info" tabindex="0" role="note" aria-label="Months stack into one long scrolling list Month view only" data-tip="Months stack into one long scrolling list.&#10;Month view only.">i</span></span>
+          <input id="set-continuous" type="checkbox">
+        </label>
+        <label class="field inline check-field">
+          <span>Little buddy <span class="info" tabindex="0" role="note" aria-label="A character for each month on the bottom bar Click, drag, spin or throw it" data-tip="A character for each month on the bottom bar.&#10;Click, drag, spin or throw it.">i</span></span>
+          <input id="set-buddy" type="checkbox">
+        </label>
+        <label class="field inline">
+          <span>Holidays <span class="info" tabindex="0" role="note" aria-label="Subtle: thin colored outline Festive: themed border, like holly Shows the holiday’s name either way" data-tip="• Subtle: thin colored outline&#10;• Festive: themed border, like holly&#10;Shows the holiday’s name either way.">i</span></span>
+          <select id="set-holidays">
+            <option value="subtle">Subtle</option>
+            <option value="festive">Festive</option>
+            <option value="off">Off</option>
+          </select>
+        </label>
+      </section>
+
+      <section class="settings-section">
+        <h3>Typing</h3>
+        <label class="field inline check-field">
+          <span>Auto time <span class="info" tabindex="0" role="note" aria-label="“Dentist 1pm” (or “1p”) sets 1:00pm, keeps “Dentist” Only if the task has no time yet" data-tip="“Dentist 1pm” (or “1p”) sets 1:00pm, keeps “Dentist”.&#10;Only if the task has no time yet.">i</span></span>
+          <input id="set-auto-time" type="checkbox">
+        </label>
+        <div class="field inline">
+          <button type="button" id="detect-old-times" class="btn">Find times in old tasks</button>
+          <span class="info" tabindex="0" role="note" aria-label="Moves times like “1pm” into the time slot Shows what it found first; Ctrl+Z undoes" data-tip="Moves times like “1pm” into the time slot.&#10;Shows what it found first; Ctrl+Z undoes.">i</span>
+        </div>
+        <label class="field inline check-field">
+          <span>Auto-capitalize <span class="info" tabindex="0" role="note" aria-label="“call mom” becomes “Call mom”" data-tip="“call mom” becomes “Call mom”">i</span></span>
+          <input id="set-auto-cap" type="checkbox">
+        </label>
+      </section>
+
+      <section class="settings-section">
+        <h3>Month colors <span class="info" tabindex="0" role="note" aria-label="Color of checked-off tasks Also the theme color for that month" data-tip="Color of checked-off tasks.&#10;Also the theme color for that month.">i</span></h3>
+        <div id="set-month-colors" class="month-colors"></div>
+        <button type="button" id="reset-colors" class="btn btn-quiet">Reset to defaults</button>
+      </section>
+
+      <section class="settings-section">
+        <h3>Tags</h3>
+        <div id="set-tags" class="tag-editor"></div>
+        <button type="button" id="add-tag" class="btn">+ Add tag</button>
+      </section>
+
+      <section class="settings-section">
+        <h3>Help</h3>
+        <button type="button" id="take-tour" class="btn">Take the tour</button>
+        <button type="button" id="open-shortcuts" class="btn">Keyboard shortcuts</button>
+      </section>
+
+      <section class="settings-section">
+        <h3>Spreadsheet import</h3>
+        <p id="set-import-info" class="note"></p>
+        <button type="button" id="import-sheet" class="btn">Import spreadsheet tasks</button>
+      </section>
+
+      <div class="dialog-actions">
+        <div class="right"><button class="btn btn-primary">Done</button></div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Notes settings (the gear on the Notes page) -->
+  <dialog id="notes-settings-dialog" class="dialog">
+    <form method="dialog">
+      <h2 tabindex="-1" autofocus>Settings</h2>
+      <section class="settings-section">
+        <h3>Typing</h3>
+        <label class="field inline check-field">
+          <span>Autocorrect <span class="info" tabindex="0" role="note" aria-label="“teh” → “the”, “dont” → “don’t” Ctrl+Z right after undoes it" data-tip="“teh” → “the”, “dont” → “don’t”.&#10;Ctrl+Z right after undoes it.">i</span></span>
+          <input id="nset-autocorrect" type="checkbox">
+        </label>
+        <label class="field inline check-field">
+          <span>Auto-capitalize <span class="info" tabindex="0" role="note" aria-label="Capitals at the start of lines and sentences Leaves words like “iPhone” alone" data-tip="Capitals at the start of lines and sentences.&#10;Leaves words like “iPhone” alone.">i</span></span>
+          <input id="nset-autocap" type="checkbox">
+        </label>
+        <label class="field inline check-field">
+          <span>Automatic lists <span class="info" tabindex="0" role="note" aria-label="“- ” starts a bullet, “[] ” a checkbox Enter adds the next, Tab indents Enter on an empty one ends the list" data-tip="“- ” starts a bullet, “[] ” a checkbox.&#10;Enter adds the next, Tab indents.&#10;Enter on an empty one ends the list.">i</span></span>
+          <input id="nset-bullets" type="checkbox">
+        </label>
+      </section>
+      <section class="settings-section">
+        <h3>Layout</h3>
+        <label class="field inline">
+          <span>Show notes as <span class="info" tabindex="0" role="note" aria-label="Sections: full notes, then stickies Dynamic: all together, full notes big" data-tip="• Sections: full notes, then stickies&#10;• Dynamic: all together, full notes big">i</span></span>
+          <select id="nset-view">
+            <option value="sections">Sections</option>
+            <option value="dynamic">Dynamic</option>
+          </select>
+        </label>
+      </section>
+      <section class="settings-section">
+        <h3>Export <span class="info" tabindex="0" role="note" aria-label="One Markdown file, a heading per folder For one note or folder, use its ⋯ menu" data-tip="One Markdown file, a heading per folder.&#10;For one note or folder, use its ⋯ menu.">i</span></h3>
+        <button type="button" id="nset-export" class="btn">Download all notes (.md)</button>
+      </section>
+      <div class="dialog-actions">
+        <div class="right"><button class="btn btn-primary">Done</button></div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Quick sticky (Q on the calendar) -->
+  <dialog id="quick-dialog" class="dialog quick-dialog">
+    <form method="dialog">
+      <h2>Quick Sticky</h2>
+      <div id="quick-text" class="note-text quick-text" contenteditable="plaintext-only" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Quick sticky"></div>
+      <div class="dialog-actions">
+        <div class="quick-opts">
+          <button type="button" id="quick-star" class="quick-star" aria-pressed="false" title="Star" aria-label="Star"></button>
+          <div id="quick-tags" class="quick-tags" role="radiogroup" aria-label="Tag"></div>
+        </div>
+        <div class="right">
+          <button type="button" id="quick-discard" class="btn btn-quiet">Discard</button>
+          <button class="btn btn-primary">Save</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Keyboard shortcuts (? key or the bottom bar) -->
+  <dialog id="shortcuts-dialog" class="dialog dialog-wide">
+    <form method="dialog">
+      <div class="sc-head">
+        <h2>Keyboard shortcuts</h2>
+        <div class="seg sc-tabs" role="tablist" aria-label="Shortcuts for">
+          <button type="button" class="seg-btn" role="tab" data-sc="calendar">Calendar</button>
+          <button type="button" class="seg-btn" role="tab" data-sc="notes">Notes</button>
+        </div>
+      </div>
+      <div class="sc-page" data-sc-page="calendar">
+      <section class="settings-section">
+        <h3>Moving around</h3>
+        <table class="shortcuts">
+          <tr><td><div class="combo"><kbd>`</kbd></div><div class="combo"><kbd>Alt</kbd> + <kbd>`</kbd></div></td><td>Switch to Notes and back (the key above Tab). With Alt it works while typing too</td></tr>
+          <tr><td><kbd>←&#xFE0E;</kbd> <span class="or">or</span> <kbd>→&#xFE0E;</kbd></td><td>Previous / next month, week or year (when no task is highlighted)</td></tr>
+          <tr><td><kbd>T</kbd></td><td>Go to today</td></tr>
+          <tr><td><kbd>Q</kbd></td><td>Quick sticky: jot something down without leaving the calendar (saved to Unfiled in Notes)</td></tr>
+          <tr><td><kbd>W</kbd> <span class="or">or</span> <kbd>M</kbd> <span class="or">or</span> <kbd>Y</kbd></td><td>Week, month or year view</td></tr>
+          <tr><td>Scroll wheel</td><td>In year view: previous / next year</td></tr>
+          <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd></td><td>Find: Enter / Shift+Enter (or F3) for next / previous, Alt+C match case, Alt+W whole word</td></tr>
+          <tr><td><kbd>Ctrl</kbd> + <kbd>H</kbd></td><td>Find and replace: Enter in the replace box replaces and moves on, Ctrl+Alt+Enter replaces all</td></tr>
+        </table>
+      </section>
+      <section class="settings-section">
+        <h3>Highlighted task</h3>
+        <table class="shortcuts">
+          <tr><td><kbd>↑&#xFE0E;</kbd> <span class="or">or</span> <kbd>↓&#xFE0E;</kbd></td><td>Show the highlight, then move up and down (into the day above or below at the ends)</td></tr>
+          <tr><td><kbd>←&#xFE0E;</kbd> <span class="or">or</span> <kbd>→&#xFE0E;</kbd></td><td>Move to the day before or after</td></tr>
+          <tr><td><div class="combo"><kbd>Ctrl</kbd> + <kbd>↑&#xFE0E;</kbd></div><div class="combo"><kbd>Ctrl</kbd> + <kbd>↓&#xFE0E;</kbd></div></td><td>Jump to the first or last task of the day</td></tr>
+          <tr><td><div class="combo"><kbd>Ctrl</kbd> + <kbd>←&#xFE0E;</kbd></div><div class="combo"><kbd>Ctrl</kbd> + <kbd>→&#xFE0E;</kbd></div></td><td>Jump to the start or end of the week</td></tr>
+          <tr><td><kbd>Enter</kbd></td><td>Edit the task’s wording (or add a task on an empty row)</td></tr>
+          <tr><td>Start typing</td><td>Write in the highlighted box (on a task, replaces its wording; <kbd>Esc</kbd> cancels)</td></tr>
+          <tr><td><kbd>Shift</kbd> + <kbd>Enter</kbd></td><td>Change the tag: Normal → Urgent → Relaxed → Normal</td></tr>
+          <tr><td><div class="combo"><kbd>Tab</kbd></div><div class="combo"><kbd>Shift</kbd> + <kbd>Tab</kbd></div></td><td>Start a new task on the next (or previous) day</td></tr>
+          <tr><td><kbd>Space</kbd></td><td>Check off / uncheck</td></tr>
+          <tr><td><kbd>Delete</kbd></td><td>Delete the highlighted or selected tasks (a repeating task is skipped for that day)</td></tr>
+          <tr><td><kbd>Esc</kbd></td><td>Hide the highlight and clear the selection</td></tr>
+        </table>
+      </section>
+      <section class="settings-section">
+        <h3>Typing a task</h3>
+        <table class="shortcuts">
+          <tr><td><kbd>Enter</kbd></td><td>Save and highlight the row below (type to fill it in, or move with the arrows)</td></tr>
+          <tr><td><div class="combo"><kbd>Tab</kbd></div><div class="combo"><kbd>Shift</kbd> + <kbd>Tab</kbd></div></td><td>Save and start a new task on the next (or previous) day</td></tr>
+          <tr><td><kbd>Esc</kbd></td><td>Cancel</td></tr>
+        </table>
+      </section>
+      <section class="settings-section">
+        <h3>Copy, undo</h3>
+        <table class="shortcuts">
+          <tr><td><kbd>Ctrl</kbd> + <kbd>C</kbd></td><td>Copy the selected tasks, or the highlighted one</td></tr>
+          <tr><td><kbd>Ctrl</kbd> + <kbd>X</kbd></td><td>Cut the selected tasks, or the highlighted one (paste with Ctrl+V)</td></tr>
+          <tr><td><kbd>Ctrl</kbd> + <kbd>V</kbd></td><td>Paste onto the selected days, or the highlighted day</td></tr>
+          <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd></td><td>Undo</td></tr>
+          <tr><td><div class="combo"><kbd>Ctrl</kbd> + <kbd>Y</kbd></div><div class="combo"><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></div></td><td>Redo</td></tr>
+          <tr><td><kbd>?</kbd></td><td>Show this list</td></tr>
+        </table>
+      </section>
+      <section class="settings-section">
+        <h3>Mouse</h3>
+        <table class="shortcuts">
+          <tr><td>Click</td><td>Move the highlight to a task, or to a day’s empty row. Keys always act on the highlight, never on where the mouse is</td></tr>
+          <tr><td>Double-click</td><td>On a task: open its editing window. On a day: open the day view</td></tr>
+          <tr><td><kbd>Shift</kbd> + click</td><td>Change a task’s tag</td></tr>
+          <tr><td>Click outside a window</td><td>Close it (pop-ups, menus and dialogs)</td></tr>
+          <tr><td>Drag</td><td>Move a task to another day</td></tr>
+          <tr><td><kbd>Ctrl</kbd> + click</td><td>Select several tasks (click again to unselect)</td></tr>
+          <tr><td><kbd>Ctrl</kbd> + drag</td><td>Draw a box to select every task it touches</td></tr>
+          <tr><td><kbd>Ctrl</kbd> + click a date</td><td>Select several days (click a date bar or empty space). Ctrl+V pastes into all of them</td></tr>
+          <tr><td><kbd>Ctrl</kbd> + drag from a date</td><td>Draw a box from a date bar or empty space to select every day it touches</td></tr>
+          <tr><td>Drag a selected task</td><td>Move all selected tasks to another day</td></tr>
+          <tr><td><kbd>Alt</kbd> + drag</td><td>Copy instead of move</td></tr>
+        </table>
+      </section>
+      </div>
+      <div class="sc-page" data-sc-page="notes" hidden>
+      <section class="settings-section">
+        <h3>Making notes</h3>
+        <table class="shortcuts">
+          <tr><td><div class="combo"><kbd>`</kbd></div><div class="combo"><kbd>Alt</kbd> + <kbd>`</kbd></div></td><td>Switch to the calendar and back (the key above Tab). With Alt it works while typing too</td></tr>
+          <tr><td><kbd>N</kbd></td><td>New full note in the open folder (the first line is its title)</td></tr>
+          <tr><td><kbd>S</kbd></td><td>New sticky note in the open folder</td></tr>
+          <tr><td><kbd>Esc</kbd></td><td>Stop typing in a note; press again to close a full note</td></tr>
+          <tr><td>Click away</td><td>Saves the note (it saves as you type too). A note left empty is removed</td></tr>
+          <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>−</kbd></td><td>Split the note at the cursor into two notes</td></tr>
+        </table>
+      </section>
+      <section class="settings-section">
+        <h3>Formatting a full note</h3>
+        <table class="shortcuts">
+          <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd></td><td>Bold</td></tr>
+          <tr><td><kbd>Ctrl</kbd> + <kbd>I</kbd></td><td>Italic</td></tr>
+          <tr><td><kbd>Ctrl</kbd> + <kbd>U</kbd></td><td>Underline</td></tr>
+          <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>X</kbd></td><td>Strikethrough</td></tr>
+          <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>V</kbd></td><td>Paste without its formatting</td></tr>
+          <tr><td><div class="combo"><kbd>Tab</kbd></div><div class="combo"><kbd>Shift</kbd> + <kbd>Tab</kbd></div></td><td>In a table: next or previous cell. Tab in the last cell adds a row</td></tr>
+          <tr><td>Drag a table line</td><td>Make a column wider or a row taller</td></tr>
+          <tr><td>Drag across cells</td><td>Pick several cells, to color, format, copy or clear them together</td></tr>
+        </table>
+      </section>
+      <section class="settings-section">
+        <h3>Bullets</h3>
+        <table class="shortcuts">
+          <tr><td><kbd>-</kbd> then <kbd>Space</kbd></td><td>Start a bullet (at the start of a line)</td></tr>
+          <tr><td><kbd>Enter</kbd></td><td>On a bullet: start the next one. On an empty bullet: back to plain text</td></tr>
+          <tr><td><div class="combo"><kbd>Tab</kbd></div><div class="combo"><kbd>Shift</kbd> + <kbd>Tab</kbd></div></td><td>Indent a bullet into a sub-bullet, or bring it back out</td></tr>
+          <tr><td><kbd>Backspace</kbd></td><td>Right after a bullet: remove it (or step out one level)</td></tr>
+          <tr><td><kbd>[</kbd><kbd>]</kbd> then <kbd>Space</kbd></td><td>Start a checklist item (&#9744;). Click the box to tick it</td></tr>
+          <tr><td><kbd>Shift</kbd> + <kbd>Enter</kbd></td><td>New line without a bullet</td></tr>
+        </table>
+      </section>
+      <section class="settings-section">
+        <h3>Searching</h3>
+        <table class="shortcuts">
+          <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd></td><td>Search every note (the calendar's tasks aren't included)</td></tr>
+          <tr><td><div class="combo"><kbd>Enter</kbd></div><div class="combo"><kbd>Shift</kbd> + <kbd>Enter</kbd></div></td><td>Next / previous match (F3 and Shift+F3 work too)</td></tr>
+          <tr><td><div class="combo"><kbd>Alt</kbd> + <kbd>C</kbd></div><div class="combo"><kbd>Alt</kbd> + <kbd>W</kbd></div></td><td>Match case / match whole word</td></tr>
+          <tr><td><kbd>Esc</kbd></td><td>Clear the search</td></tr>
+        </table>
+      </section>
+      <section class="settings-section">
+        <h3>Folders</h3>
+        <table class="shortcuts">
+          <tr><td>Double-click <span class="or">or</span> <kbd>F2</kbd></td><td>Rename a folder</td></tr>
+          <tr><td>&#8943; menu</td><td>New folder inside, rename, color, delete</td></tr>
+          <tr><td><kbd>Enter</kbd></td><td>Open the folder that has keyboard focus</td></tr>
+        </table>
+      </section>
+      <section class="settings-section">
+        <h3>Undo</h3>
+        <table class="shortcuts">
+          <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd></td><td>While typing: undo typing. Otherwise: undo the last change (a whole note edit, a move, a delete)</td></tr>
+          <tr><td><div class="combo"><kbd>Ctrl</kbd> + <kbd>Y</kbd></div><div class="combo"><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></div></td><td>Redo</td></tr>
+          <tr><td><kbd>?</kbd></td><td>Show this list</td></tr>
+        </table>
+      </section>
+      <section class="settings-section">
+        <h3>Mouse</h3>
+        <table class="shortcuts">
+          <tr><td>Click a full note</td><td>Open it (&#8249; Back, <kbd>Esc</kbd> or a click outside it returns to the folder)</td></tr>
+          <tr><td>Drag a note</td><td>Onto a folder to move it (drag a sticky by its bottom edge); onto All Notes to take it out of its folder</td></tr>
+          <tr><td>Drag a folder</td><td>Onto another folder to put it inside; onto All Notes to bring it back to the top</td></tr>
+          <tr><td>Sort button (&#8645;)</td><td>Sort by newest, oldest, recently edited, title, length or tag, and show only one tag</td></tr>
+          <tr><td>Dot in a note's corner</td><td>Click it to change the note's tag (the same tags as the calendar; new notes start as Normal)</td></tr>
+          <tr><td>&#9734; in a note's corner</td><td>Star it: starred notes stay at the top of every list, and all of them are under Starred (dropping a note on Starred stars it too)</td></tr>
+          <tr><td><kbd>Ctrl</kbd> + click a link</td><td>Open it in a new tab (links are underlined)</td></tr>
+          <tr><td><kbd>#</kbd> then <kbd>Space</kbd></td><td>A heading line (## and ### for smaller ones)</td></tr>
+          <tr><td>Drag a note onto another</td><td>Put it there (switches the sort to Custom order)</td></tr>
+          <tr><td>&#8943; on a note</td><td>Star, its own color, download as Markdown, delete</td></tr>
+          <tr><td>Recently Deleted</td><td>Deleted notes and folders stay 30 days: restore them from there. Drop a note on it to delete it</td></tr>
+          <tr><td>Unfiled</td><td>Notes that aren't in a folder. Drop a note here to take it out of its folder</td></tr>
+          <tr><td>Layout buttons</td><td>Next to the search: Sections (full notes, then stickies) or Dynamic (everything packed together, full notes shown big)</td></tr>
+          <tr><td>Hover the icons at the top</td><td>Shows which is Calendar and which is Notes</td></tr>
+        </table>
+      </section>
+      </div>
+      <div class="dialog-actions">
+        <div class="right"><button class="btn btn-primary">Done</button></div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Backups (opened from the backup status in the bottom bar) -->
+  <dialog id="backup-dialog" class="dialog dialog-wide">
+    <form method="dialog">
+      <h2>Backups</h2>
+      <p id="set-backup-info" class="note"></p>
+      <div id="backup-fix-row" class="button-row" hidden>
+        <button type="button" id="backup-fix" class="btn btn-primary"></button>
+      </div>
+
+      <section id="load-backup-section" class="settings-section">
+        <h3>Load a backup</h3>
+        <div class="field inline">
+          <select id="backup-list" aria-label="Saved backups"></select>
+          <button type="button" id="load-backup" class="btn">Load</button>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <h3>Save and restore</h3>
+        <div class="button-row">
+          <button type="button" id="choose-backup-folder" class="btn" hidden>Choose backup folder…</button>
+          <button type="button" id="backup-now" class="btn">Back up now</button>
+          <button type="button" id="download-backup" class="btn">Download a copy</button>
+          <label class="btn">Restore from file…<input id="restore-file" type="file" accept=".json,application/json"
+              hidden></label>
+          <button type="button" id="stop-backup-folder" class="btn btn-quiet" hidden>Stop folder backups</button>
+        </div>
+      </section>
+
+      <div class="dialog-actions">
+        <div class="right"><button class="btn btn-primary">Done</button></div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Sign in (shown once on first visit when the cloud is set up) -->
+  <dialog id="signin-dialog" class="dialog signin-dialog">
+    <form method="dialog">
+      <h2>Welcome to Tally</h2>
+      <p class="note">Sign in to keep track of your tasks and notes on all your devices.</p>
+      <div class="dialog-actions">
+        <button type="button" id="signin-google" class="btn btn-primary">Sign in with Google</button>
+        <div class="right"><button class="btn" value="skip">Use without an account</button></div>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="assets/import-data.js"></script>
+  <script src="assets/core.js"></script>
+  <script src="assets/vendor/supabase.js"></script>
+  <script src="assets/cloud.js"></script>
+  <script src="assets/sync.js"></script>
+  <script src="assets/buddy-acts.js"></script>
+  <script src="assets/buddy.js"></script>
+  <script src="assets/holidays.js"></script>
+  <script src="assets/tour.js"></script>
+  <script src="assets/rich.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+
+</html>

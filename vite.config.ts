@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
+import { hostedApps } from './build/hosted-app.ts'
 
 // GitHub Pages serves project sites from /<repo-name>/. The deploy workflow sets
 // BASE_PATH from the repository name, so renaming the repo keeps working.
@@ -20,6 +21,6 @@ const spaFallback: Plugin = {
 export default defineConfig({
   base,
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
-  plugins: [react(), spaFallback],
+  plugins: [hostedApps(), react(), spaFallback],
   test: { environment: 'jsdom' },
 })

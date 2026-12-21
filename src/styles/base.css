@@ -21,6 +21,9 @@
 
   /* Module accents. --mod is set by [data-module]. */
   --mod: var(--ink);
+  /* Space the navigation takes up: a sidebar, or a bottom bar on small screens. */
+  --nav-w: 216px;
+  --nav-h: 0px;
   --radius: 14px;
   --radius-s: 8px;
   --gap: 16px;

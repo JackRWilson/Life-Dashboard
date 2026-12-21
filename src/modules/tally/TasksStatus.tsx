@@ -1,4 +1,4 @@
-import { moduleById } from '@/core/modules'
+import { Link } from 'react-router'
 import { useTasks } from './TasksProvider'
 
 /** Says why tasks are missing, out of date or locked. Shows nothing when all is well. */
@@ -11,8 +11,7 @@ export function TasksStatus() {
   if (status === 'missing') {
     return (
       <p className="muted">
-        This account has no Tally tasks yet. <a href={moduleById('tally').standaloneUrl} target="_blank" rel="noreferrer">Open Tally</a> and
-        sign in with the same Google account, then <button className="text-btn" onClick={retry}>check again</button>.
+        This account has no Tally tasks yet. <Link to="/tally" viewTransition>Add your first one in Tally</Link>, then <button className="text-btn" onClick={retry}>check again</button>.
       </p>
     )
   }

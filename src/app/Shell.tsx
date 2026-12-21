@@ -6,7 +6,7 @@ import { prefetchPages } from './router'
 function NavItem({ item }: { item: ModuleInfo }) {
   const Icon = item.icon
   return (
-    <NavLink to={item.path} end={item.path === '/'} viewTransition className="nav-item" data-module={item.id}>
+    <NavLink to={item.path} end={item.path === '/'} viewTransition className="nav-item" data-module={item.id} title={item.name}>
       <Icon size={20} strokeWidth={1.9} aria-hidden />
       <span>{item.name}</span>
     </NavLink>

@@ -11,9 +11,18 @@ export const isSupabaseConfigured = Boolean(url && key)
 let client: Promise<SupabaseClient> | undefined
 
 /** Loaded on demand so the library never slows the first paint. */
+export const TALLY_SAVED = 'life:tally-saved'
+
+/** Announces every save to Tally's table, whether by the dashboard or by the Tally app inside it. */
+const watchedFetch: typeof fetch = async (input, init) => {
+  const response = await fetch(input, init)
+  if (init?.method === 'PATCH' && String(input).includes('/tally_data')) window.dispatchEvent(new Event(TALLY_SAVED))
+  return response
+}
+
 export function getSupabase(): Promise<SupabaseClient> {
   if (!url || !key) return Promise.reject(new Error('Supabase is not configured'))
   return (client ??= import('@supabase/supabase-js').then(({ createClient }) =>
-    createClient(url, key, { auth: { flowType: 'pkce', storageKey: 'life.auth' } }),
+    createClient(url, key, { auth: { flowType: 'pkce', storageKey: 'life.auth' }, global: { fetch: watchedFetch } }),
   ))
 }

@@ -1,12 +1,11 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { addDays, range } from '@/core/dates'
 import { occursOn, TALLY_FORMAT, tidy, type TallyRule, type TallyState } from './core'
 import { addTask, removeTask, renameTask, setDone } from './ops'
 
-/** Compares the ported rules with Tally's own source, when it is checked out next to this project. */
-const dir = '../Tally/assets/'
-const found = existsSync(dir + 'core.js')
+/** Compares the ported rules with Tally's own source. Run `npm run update:tally` to get a newer one. */
+const dir = 'vendor/tally/assets/'
 
 interface TallyGlobals {
   TallyCore: {
@@ -17,9 +16,9 @@ interface TallyGlobals {
   TallySync: { merge3(base: object, theirs: object, mine: object): TallyState }
 }
 
-describe.skipIf(!found)('same rules as Tally', () => {
+describe('same rules as Tally', () => {
   const tally = window as unknown as TallyGlobals
-  if (found) for (const file of ['core.js', 'sync.js']) new Function(readFileSync(dir + file, 'utf8'))()
+  for (const file of ['core.js', 'sync.js']) new Function(readFileSync(dir + file, 'utf8'))()
 
   it('data format', () => {
     expect(readFileSync(dir + 'app.js', 'utf8')).toContain(`      version: ${TALLY_FORMAT},`)

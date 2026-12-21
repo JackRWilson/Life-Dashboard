@@ -39,12 +39,27 @@ It also means every key this app writes must start with `life.` (see `core/store
 
 | App | Data today | First step | Later |
 | --- | --- | --- | --- |
-| Tally | `tally_data`, one JSON document per user, with a `version` for conflicts | **Done:** tasks are read and edited in place (see below) | Notes and month view; move to `tasks` once Tally itself uses it |
+| Tally | `tally_data`, one JSON document per user, with a `version` for conflicts | **Done:** full app hosted, tasks edited in place (see below) | Move to `tasks` once Tally itself uses it |
 | Tempo | `localStorage['tempo.v1']` | Read it on the same device; ticks go through Tempo's own format | Sync through `workouts` |
 | Plateful | IndexedDB (Dexie); already React and TypeScript | Move its `features/` in as a module | Sync through `meals` and `meal_plan_entries` |
 
 **One owner per record.** Until an app itself uses the shared tables, its current storage stays the
 source of truth. Copying records into both places would let them drift apart.
+
+## Hosting an existing app
+
+The Tally tab is the real, unmodified Tally, running in the page without an iframe:
+
+- `vendor/tally` is a copy of the published files (`npm run update:tally`). Don't edit it by hand.
+- `build/hosted-app.ts` turns the page into a module. Its scripts run in one function with stand-ins
+  for `window` and `document`; its CSS is limited to the app's element with `@scope`, and the
+  dashboard's CSS (`src/styles`) is kept out of it.
+- `src/core/hosted.ts` provides the stand-ins. Lookups see only the app's element, and events stop
+  while it is off screen, so its shortcuts never fire on other pages. The app keeps its state.
+- Tally uses the dashboard's Supabase connection, so there is one sign-in.
+
+Tempo is plain HTML and JavaScript too, so it can be hosted the same way. Plateful is already React.
+`@scope` needs Chrome 118, Safari 17.4 or Firefox 146.
 
 ## How Tally editing works
 

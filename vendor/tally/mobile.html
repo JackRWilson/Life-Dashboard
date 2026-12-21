@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Only Tally's own files run here, and data only goes to this site and the account server (cloud.js). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://vyckrfabtcdlgjzxynpq.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self' http://127.0.0.1:8765">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Tally</title>
+  <meta name="theme-color" content="#17181c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Tally">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <link rel="icon" href="assets/tally-logo.svg" type="image/svg+xml">
+  <link rel="manifest" href="assets/mobile.webmanifest">
+  <link rel="stylesheet" href="assets/mobile.css">
+  <link rel="stylesheet" href="assets/rich.css">
+</head>
+<body>
+  <header class="top">
+    <div class="top-row">
+      <button id="today-btn" class="title" type="button" aria-label="Pick a date"></button>
+      <button id="settings-btn" class="gear" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8l1.6 2.3 2.7-.7.7 2.7 2.6 1-.9 2.6 1.7 2.2-2.2 1.7.4 2.8-2.8.3-1 2.6-2.6-1.1L12 21.2l-1.6-2.3-2.7.7-.7-2.7-2.6-1 .9-2.6L3.6 11l2.2-1.7-.4-2.8 2.8-.3 1-2.6 2.6 1.1z"/></svg><span id="gear-dot" class="gear-dot" hidden></span></button>
+    </div>
+    <nav id="week" class="week" aria-label="Week"></nav>
+  </header>
+
+  <div id="ptr" class="ptr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/></svg></div>
+
+  <main>
+    <section id="view-day" class="view">
+      <ul id="day-list" class="list"></ul>
+      <div id="day-empty" class="empty" hidden><p>Nothing here yet.</p><p class="buddy-hint" hidden>Tap anywhere and the little buddy walks over. Tap it to make it hop, or pick it up and toss it.</p></div>
+    </section>
+    <section id="view-notes" class="view" hidden>
+      <div class="notes-head">
+        <input id="notes-search" type="search" placeholder="Search notes" autocomplete="off">
+        <button id="new-note" class="pill-btn" type="button">+ Sticky</button>
+      </div>
+      <ul id="notes-list" class="notes"></ul>
+      <div id="notes-empty" class="empty" hidden><p>No notes yet.</p><p class="buddy-hint" hidden>Tap anywhere and the little buddy walks over. Tap it to make it hop, or pick it up and toss it.</p></div>
+    </section>
+  </main>
+
+  <footer class="bottom">
+    <form id="add-form" class="add" autocomplete="off">
+      <input id="add-input" type="text" placeholder="Add a task" enterkeyhint="done" autocapitalize="sentences">
+      <button type="submit" aria-label="Add">+</button>
+    </form>
+    <nav class="tabs">
+      <button type="button" class="tab" data-tab="day" aria-current="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Calendar</button>
+      <button type="button" class="tab" data-tab="notes">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h10l4 4v13H5z"/><path d="M15 3.5v4h4M8.5 12h7M8.5 16h5"/></svg>Notes</button>
+    </nav>
+  </footer>
+
+  <!-- Edit a task -->
+  <dialog id="task-sheet" class="sheet" autofocus>
+    <form method="dialog" id="task-form">
+      <div class="sheet-grip"></div>
+      <input id="task-text" type="text" placeholder="Task" autocapitalize="sentences">
+      <label class="row">Time <input id="task-time" type="time"></label>
+      <div class="row">Tag <div id="task-tags" class="tags"></div></div>
+      <textarea id="task-notes" placeholder="Description" rows="3" autocapitalize="sentences"></textarea>
+      <p id="task-rec" class="hint" hidden>Repeating task: changes apply from this day on.</p>
+      <div class="sheet-actions">
+        <button type="button" id="task-delete" class="danger">Delete</button>
+        <button type="submit" id="task-save" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Edit a note -->
+  <dialog id="note-sheet" class="sheet full" autofocus>
+    <div class="note-bar">
+      <button type="button" id="note-done" class="link">Done</button>
+      <span class="spacer"></span>
+      <div id="note-tags" class="tags"></div>
+      <button type="button" id="note-star" class="icon" aria-label="Star">★</button>
+      <button type="button" id="note-delete" class="icon danger" aria-label="Delete">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg></button>
+    </div>
+    <textarea id="note-text" placeholder="Write something" autocapitalize="sentences"></textarea>
+    <div id="note-rich-box" hidden></div>
+  </dialog>
+
+  <!-- Jump to a date -->
+  <dialog id="date-sheet" class="sheet">
+    <form method="dialog">
+      <div class="sheet-grip"></div>
+      <div class="cal-head">
+        <button type="button" id="cal-prev" class="icon" aria-label="Previous month">&#8249;</button>
+        <h2 id="cal-title" class="sheet-title"></h2>
+        <button type="button" id="cal-next" class="icon" aria-label="Next month">&#8250;</button>
+      </div>
+      <div id="cal-grid" class="cal-grid"></div>
+      <div class="sheet-actions">
+        <button type="button" id="cal-today" class="primary">Today</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Add to Home Screen: shown in the browser, before signing in -->
+  <dialog id="install-sheet" class="sheet">
+    <form method="dialog">
+      <div class="sheet-grip"></div>
+      <div class="install-head">
+        <img src="assets/icon-180.png" alt="" class="install-icon">
+        <div>
+          <h2 class="sheet-title">Add Tally to your Home Screen</h2>
+          <p class="hint">It opens full screen like an app and works offline. Add it first, then open it from your Home Screen and sign in there.</p>
+        </div>
+      </div>
+      <ol id="install-steps" class="install-steps"></ol>
+      <div class="sheet-actions">
+        <button value="browser" id="install-skip">Use in browser</button>
+        <button type="button" id="install-go" class="primary" hidden>Install</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Settings (gear, top right) -->
+  <dialog id="settings-sheet" class="sheet">
+    <form method="dialog">
+      <div class="sheet-grip"></div>
+      <h2 class="sheet-title">Settings</h2>
+      <section id="set-account" class="set-sec">
+        <h3>Account</h3>
+        <p id="set-account-text" class="set-text"></p>
+        <p id="set-sync-line" class="set-sync"><span class="dot"></span><span id="set-sync-text"></span></p>
+        <div class="set-btns">
+          <button type="button" id="set-signin" class="primary">Sign in with Google</button>
+          <button type="button" id="set-sync">Sync now</button>
+          <button type="button" id="set-signout" class="danger">Sign out</button>
+        </div>
+      </section>
+      <section class="set-sec">
+        <h3>Theme</h3>
+        <div id="set-theme" class="seg" role="radiogroup" aria-label="Theme">
+          <button type="button" role="radio" data-v="system">System</button>
+          <button type="button" role="radio" data-v="light">Light</button>
+          <button type="button" role="radio" data-v="dark">Dark</button>
+        </div>
+      </section>
+      <section class="set-sec">
+        <label class="set-row">Little buddy <input type="checkbox" id="set-buddy" class="switch"></label>
+      </section>
+      <section class="set-sec set-links">
+        <button type="button" id="set-tour" class="set-link">Take the tour</button>
+        <button type="button" id="set-install" class="set-link">Add Tally to your Home Screen</button>
+      </section>
+    </form>
+  </dialog>
+
+  <!-- Account: sign in to sync (first visit) -->
+  <dialog id="account-sheet" class="sheet">
+    <form method="dialog">
+      <div class="sheet-grip"></div>
+      <h2 class="sheet-title">Tally</h2>
+      <p id="account-text" class="hint"></p>
+      <div class="sheet-actions">
+        <button value="skip" id="account-skip">Not now</button>
+        <button type="button" id="account-in" class="primary">Sign in with Google</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="assets/core.js"></script>
+  <script src="assets/vendor/supabase.js"></script>
+  <script src="assets/cloud.js"></script>
+  <script src="assets/sync.js"></script>
+  <script src="assets/buddy-acts.js"></script>
+  <script src="assets/buddy.js"></script>
+  <script src="assets/tour.js"></script>
+  <script src="assets/rich.js"></script>
+  <script src="assets/mobile.js"></script>
+</body>
+</html>

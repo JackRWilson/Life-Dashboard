@@ -106,7 +106,7 @@ function Connections() {
       <ul className="rows settings-rows">
         {MODULES.filter((m) => m.standaloneUrl).map((m) => (
           <Row key={m.id} title={m.name} detail={detail(m.id)}>
-            <a className="btn" href={m.standaloneUrl} target="_blank" rel="noreferrer">Open app<ExternalLink size={16} aria-hidden /></a>
+            {m.id !== 'tally' && <a className="btn" href={m.standaloneUrl} target="_blank" rel="noreferrer">Open app<ExternalLink size={16} aria-hidden /></a>}
           </Row>
         ))}
         <Row title="Garmin" detail="Not connected yet. Sync status and history import will appear here." />

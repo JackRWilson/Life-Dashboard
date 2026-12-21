@@ -1,48 +1,56 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { addDays, formatDate, range, shortDate, useToday, weekStart } from '@/core/dates'
-import { AppPending } from '@/ui/AppPending'
-import { Card, PageHeader } from '@/ui/ui'
-import { ensureSampleWeek } from './sample'
-import { TaskList } from './TaskList'
-import { useTasks } from './TasksProvider'
-import { TasksStatus } from './TasksStatus'
+import { useEffect, useRef, useState } from 'react'
+import { hostApp, type HostedApp } from '@/core/hosted'
+import { getSupabase, isSupabaseConfigured } from '@/core/supabase'
+import './tally-host.css'
 
+/** The same choice Tally makes for itself: phones get its phone page. */
+const isPhone = () =>
+  matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600 && !localStorage.getItem('tally.desktopOnPhone')
+
+let app: Promise<HostedApp> | undefined
+
+/** Started once and kept, so Tally is exactly as you left it when you come back. */
+async function start(): Promise<HostedApp> {
+  const [page, client] = await Promise.all([
+    isPhone() ? import('virtual:hosted/tally/mobile') : import('virtual:hosted/tally/tally'),
+    isSupabaseConfigured ? getSupabase() : null,
+  ])
+  // Tally gets the dashboard's own connection, so signing in to one signs in to both.
+  return hostApp(page, client ? { supabase: { createClient: () => client } } : {})
+}
+
+/** The real Tally app, running inside the dashboard. Its source is in vendor/tally. */
 export default function TallyPage() {
-  const today = useToday()
-  const { sample, status } = useTasks()
-  const [offset, setOffset] = useState(0)
-  const monday = addDays(weekStart(today), offset * 7)
+  const ref = useRef<HTMLDivElement>(null)
+  const [failed, setFailed] = useState(false)
 
-  useEffect(() => { if (sample) ensureSampleWeek(monday) }, [sample, monday])
+  useEffect(() => {
+    let shown: HostedApp | undefined
+    let left = false
+    app ??= start()
+    app.then((tally) => {
+      if (left || !ref.current) return
+      shown = tally
+      tally.show(ref.current)
+    }).catch((e: unknown) => {
+      console.error(e)
+      app = undefined
+      setFailed(true)
+    })
+    return () => {
+      left = true
+      shown?.hide()
+    }
+  }, [])
 
-  return (
-    <>
-      <PageHeader title="Tally" actions={
-        <>
-          {offset !== 0 && <button className="btn quiet" onClick={() => setOffset(0)}>This week</button>}
-          <button className="btn" aria-label="Previous week" onClick={() => setOffset(offset - 1)}><ChevronLeft size={18} /></button>
-          <button className="btn" aria-label="Next week" onClick={() => setOffset(offset + 1)}><ChevronRight size={18} /></button>
-        </>
-      }>
-        {shortDate(monday)} to {shortDate(addDays(monday, 6))}
-      </PageHeader>
-      <AppPending app="tally">
-        {sample
-          ? 'These are sample tasks. Sign in under Settings to see your own.'
-          : 'Changes here save to Tally. Your notes, month view and repeat settings are still in the Tally app.'}
-      </AppPending>
-      <TasksStatus />
-      {status === 'ready' && (
-        <div className="day-grid">
-          {range(monday, 7).map((d) => (
-            <Card key={d} title={formatDate(d, { weekday: 'long' })} className={d === today ? 'is-today' : ''}
-              aside={<span className="muted">{shortDate(d)}</span>}>
-              <TaskList date={d} />
-            </Card>
-          ))}
-        </div>
-      )}
-    </>
-  )
+  if (failed) {
+    return (
+      <div className="empty">
+        <h1>Tally did not load</h1>
+        <p>Check your connection, then reload.</p>
+        <button className="btn" onClick={() => location.reload()}>Reload</button>
+      </div>
+    )
+  }
+  return <div ref={ref} className="hosted" />
 }
