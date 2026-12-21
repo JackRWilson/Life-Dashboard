@@ -18,6 +18,8 @@ export interface HostedEnv {
   requestAnimationFrame: typeof window.requestAnimationFrame
   cancelAnimationFrame: typeof window.cancelAnimationFrame
   matchMedia: typeof window.matchMedia
+  location: Location
+  self: unknown
 }
 
 export interface HostedPage {
@@ -28,8 +30,16 @@ export interface HostedPage {
 }
 
 export interface HostedApp {
+  /** Runs the app without showing it, e.g. so widgets can use its data. Showing it does this too. */
+  start(): void
   show(parent: HTMLElement): void
   hide(): void
+  /** What the app put on its window. */
+  exports: Record<PropertyKey, unknown>
+  /** For apps that keep the current page in location.hash. */
+  hash: string
+  /** Called when the app itself goes to another page. */
+  onHash: ((hash: string) => void) | null
 }
 
 type Listener = EventListenerOrEventListenerObject
@@ -48,8 +58,12 @@ const read = (target: object, key: PropertyKey) => {
 
 const media = { matchMedia: matchMediaWithTheme }
 
-/** `globals` are added to the app's window, e.g. libraries it expects to find there. */
-export function hostApp({ page, html, metas, run }: HostedPage, globals: Record<string, unknown>): HostedApp {
+/**
+ * `globals` are added to the app's window, e.g. libraries it expects to find there.
+ * `ownHash`: the app uses location.hash for its pages. It gets one of its own, so the dashboard's
+ * router stays in charge of the address bar.
+ */
+export function hostApp({ page, html, metas, run }: HostedPage, globals: Record<string, unknown>, { ownHash = false } = {}): HostedApp {
   const host = document.createElement('div')
   host.dataset.hosted = page
   host.tabIndex = -1
@@ -61,6 +75,7 @@ export function hostApp({ page, html, metas, run }: HostedPage, globals: Record<
   let started = false
   let waiting: FrameRequestCallback[] = []
   const focusListeners = new Set<EventListener>()
+  const hashListeners = new Set<EventListener>()
   const isPage = (node: unknown) => node === document.body || node === document.documentElement
 
   /** With nothing focused, key events belong to <body>, which is the host as far as the app knows. */
@@ -84,6 +99,10 @@ export function hostApp({ page, html, metas, run }: HostedPage, globals: Record<
         }
         wrapped.set(key, list.set(fn, listener))
         if (type === 'focus') focusListeners.add(listener)
+        if (type === 'hashchange' && ownHash) {
+          hashListeners.add(listener)
+          return
+        }
         target.addEventListener(type, listener, options)
       },
       removeEventListener(type: string, fn: Listener | null, options?: Options) {
@@ -92,6 +111,7 @@ export function hostApp({ page, html, metas, run }: HostedPage, globals: Record<
         if (!listener) return
         list!.delete(fn)
         focusListeners.delete(listener)
+        hashListeners.delete(listener)
         target.removeEventListener(type, listener, options)
       },
     }
@@ -142,7 +162,35 @@ export function hostApp({ page, html, metas, run }: HostedPage, globals: Record<
     set: (_, key, value) => key === 'title' || Reflect.set(document, key, value, document),
   })
 
-  const ownWindow: Record<PropertyKey, unknown> = { ...globals, ...events(window), ...frames, ...media, document: documentProxy }
+  let hash = ''
+  function setHash(next: string) {
+    next = next && !next.startsWith('#') ? `#${next}` : next
+    if (next === '#') next = ''
+    if (next === hash) return false
+    hash = next
+    // Browsers report the change after the current code has finished.
+    if (started) setTimeout(() => hashListeners.forEach((fn) => fn(new Event('hashchange'))))
+    return true
+  }
+  const goTo = (next: string) => { if (setHash(next) && active) app.onHash?.(hash) }
+  const location: Location = !ownHash ? window.location : new Proxy(window.location, {
+    get: (target, key) => (key === 'hash' ? hash : read(target, key)),
+    set(target, key, value) {
+      if (key === 'hash') goTo(String(value))
+      else Reflect.set(target, key, value, target)
+      return true
+    },
+  })
+  if (ownHash) {
+    host.addEventListener('click', (e) => {
+      const link = (e.target as Element).closest('a[href^="#"]')
+      if (!link || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
+      e.preventDefault()
+      goTo(link.getAttribute('href')!)
+    })
+  }
+
+  const ownWindow: Record<PropertyKey, unknown> = { ...globals, ...events(window), ...frames, ...media, document: documentProxy, location }
   const windowProxy = new Proxy(window, {
     get: (_, key) => (key in ownWindow ? ownWindow[key] : read(window, key)),
     set(_, key, value) {
@@ -152,17 +200,23 @@ export function hostApp({ page, html, metas, run }: HostedPage, globals: Record<
     has: (_, key) => key in ownWindow || key in window,
   })
   ownWindow.window = windowProxy
+  ownWindow.self = windowProxy
 
-  return {
+  const app: HostedApp = {
+    exports: ownWindow,
+    onHash: null,
+    get hash() { return hash },
+    set hash(next) { setHash(next) },
+    start() {
+      if (started) return
+      started = true
+      run({ ...events(window), ...frames, ...media, window: windowProxy, self: windowProxy, document: documentProxy, location })
+    },
     show(parent) {
       parent.append(host)
       active = true
       host.focus({ preventScroll: true })
-      if (!started) {
-        started = true
-        run({ ...events(window), ...frames, ...media, window: windowProxy, document: documentProxy })
-        return
-      }
+      if (!started) return app.start()
       const callbacks = waiting
       waiting = []
       callbacks.forEach((fn) => window.requestAnimationFrame(fn))
@@ -176,4 +230,5 @@ export function hostApp({ page, html, metas, run }: HostedPage, globals: Record<
       host.remove()
     },
   }
+  return app
 }

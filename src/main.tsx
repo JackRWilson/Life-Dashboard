@@ -10,13 +10,16 @@ import { router } from '@/app/router'
 import { AuthProvider } from '@/core/auth'
 import { HabitsProvider } from '@/modules/habits'
 import { TasksProvider } from '@/modules/tally'
+import { WorkoutsProvider } from '@/modules/tempo'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AuthProvider>
       <HabitsProvider>
         <TasksProvider>
-          <RouterProvider router={router} />
+          <WorkoutsProvider>
+            <RouterProvider router={router} />
+          </WorkoutsProvider>
         </TasksProvider>
       </HabitsProvider>
     </AuthProvider>

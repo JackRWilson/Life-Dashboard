@@ -1,0 +1,18 @@
+/* Where Tempo sits inside the dashboard. */
+.hosted > [data-hosted='tempo'] {
+  color-scheme: inherit; /* the dashboard's theme */
+  position: relative;
+  height: calc(100dvh - var(--nav-h));
+  min-height: 0;
+  padding-bottom: 0;
+}
+[data-hosted='tempo'] .modal { left: var(--nav-w); }
+.hosted > [data-hosted='tempo'].lock .modal { z-index: 60; }
+
+/* With the dashboard's bar at the bottom, Tempo's own tabs go on top instead of stacking two bars. */
+@media (max-width: 899px) {
+  .hosted > [data-hosted='tempo'] .nav { order: -1; }
+  .hosted > [data-hosted='tempo'] .nav a { border-top: 0; border-bottom: 2px solid transparent; }
+  .hosted > [data-hosted='tempo'] .nav a.on { border-bottom-color: #fff; }
+  .hosted > [data-hosted='tempo'] .status { padding-bottom: 0; }
+}

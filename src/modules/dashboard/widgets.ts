@@ -5,7 +5,7 @@ import { HealthWidget } from '@/modules/health/HealthWidget'
 import { NewsWidget } from '@/modules/news/NewsWidget'
 import { MealsWidget } from '@/modules/plateful/MealsWidget'
 import { TasksWidget } from '@/modules/tally'
-import { WorkoutWidget } from '@/modules/tempo/WorkoutWidget'
+import { WorkoutWidget } from '@/modules/tempo'
 import { WeatherWidget } from '@/modules/weather/WeatherWidget'
 import { WeekWidget } from './WeekWidget'
 

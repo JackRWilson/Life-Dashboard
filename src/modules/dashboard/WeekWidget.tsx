@@ -5,7 +5,7 @@ import { moduleById, type ModuleId } from '@/core/modules'
 import { keptRate, statusOn, useHabits } from '@/modules/habits'
 import { useMeals } from '@/modules/plateful/meals'
 import { useTasks } from '@/modules/tally'
-import { useWorkouts } from '@/modules/tempo/workouts'
+import { useWorkouts } from '@/modules/tempo'
 import { Card } from '@/ui/ui'
 
 /** Every app's week side by side: days across, apps down. */
@@ -25,9 +25,10 @@ export function WeekWidget() {
       return <><span className="meter"><i style={{ width: `${(done / total) * 100}%` }} /></span>{d <= today ? `${done} of ${total} done` : `${total} planned`}</>
     } },
     { id: 'tempo', cell: (d) => {
-      const w = workouts.on(d)
-      if (!w) return <span className="muted">Rest day</span>
-      return <>{w.title}{w.done && <Check className="done-mark" size={15} strokeWidth={2.8} aria-label="completed" />}</>
+      if (workouts.status !== 'ready') return <span className="muted">–</span>
+      const list = workouts.on(d)
+      if (!list.length) return <span className="muted">Rest day</span>
+      return list.map((w) => <div key={w.id}>{w.title}{w.done && <Check className="done-mark" size={15} strokeWidth={2.8} aria-label="completed" />}</div>)
     } },
     { id: 'plateful', cell: (d) => meals.on(d).at(-1)?.name ?? <span className="muted">Not planned</span> },
     { id: 'habits', cell: (d) => {

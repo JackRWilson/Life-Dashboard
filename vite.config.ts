@@ -22,5 +22,8 @@ export default defineConfig({
   base,
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   plugins: [hostedApps(), react(), spaFallback],
+  // Real light-dark(): the build's stand-in for older browsers breaks when an app inherits the theme.
+  // Hosting apps needs @scope, so older browsers are out anyway.
+  build: { cssTarget: ['chrome123', 'safari17.5', 'firefox128'] },
   test: { environment: 'jsdom' },
 })

@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
 import { hostApp, type HostedApp } from '@/core/hosted'
 import { getSupabase, isSupabaseConfigured } from '@/core/supabase'
+import { HostedView } from '@/ui/HostedView'
 import './tally-host.css'
 
 /** The same choice Tally makes for itself: phones get its phone page. */
@@ -9,8 +9,7 @@ const isPhone = () =>
 
 let app: Promise<HostedApp> | undefined
 
-/** Started once and kept, so Tally is exactly as you left it when you come back. */
-async function start(): Promise<HostedApp> {
+async function load(): Promise<HostedApp> {
   const [page, client] = await Promise.all([
     isPhone() ? import('virtual:hosted/tally/mobile') : import('virtual:hosted/tally/tally'),
     isSupabaseConfigured ? getSupabase() : null,
@@ -19,38 +18,10 @@ async function start(): Promise<HostedApp> {
   return hostApp(page, client ? { supabase: { createClient: () => client } } : {})
 }
 
+/** Started once and kept, so Tally is exactly as you left it when you come back. */
+const start = () => (app ??= load().catch((e: unknown) => { app = undefined; throw e }))
+
 /** The real Tally app, running inside the dashboard. Its source is in vendor/tally. */
 export default function TallyPage() {
-  const ref = useRef<HTMLDivElement>(null)
-  const [failed, setFailed] = useState(false)
-
-  useEffect(() => {
-    let shown: HostedApp | undefined
-    let left = false
-    app ??= start()
-    app.then((tally) => {
-      if (left || !ref.current) return
-      shown = tally
-      tally.show(ref.current)
-    }).catch((e: unknown) => {
-      console.error(e)
-      app = undefined
-      setFailed(true)
-    })
-    return () => {
-      left = true
-      shown?.hide()
-    }
-  }, [])
-
-  if (failed) {
-    return (
-      <div className="empty">
-        <h1>Tally did not load</h1>
-        <p>Check your connection, then reload.</p>
-        <button className="btn" onClick={() => location.reload()}>Reload</button>
-      </div>
-    )
-  }
-  return <div ref={ref} className="hosted" />
+  return <HostedView name="Tally" start={start} />
 }

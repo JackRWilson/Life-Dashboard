@@ -12,7 +12,7 @@ import { excludeHosted, scopePage } from './scope-css.ts'
  */
 const PREFIX = 'virtual:hosted/'
 /** Everything the function shadows. src/core/hosted.ts provides these. */
-const SHADOWED = ['window', 'document', 'addEventListener', 'removeEventListener', 'requestAnimationFrame', 'cancelAnimationFrame', 'matchMedia']
+const SHADOWED = ['window', 'document', 'addEventListener', 'removeEventListener', 'requestAnimationFrame', 'cancelAnimationFrame', 'matchMedia', 'location', 'self']
 const MIME: Record<string, string> = { '.png': 'image/png', '.svg': 'image/svg+xml' }
 
 export function hostedApps(): Plugin {
@@ -20,7 +20,8 @@ export function hostedApps(): Plugin {
   const parse = (id: string) => {
     const [app, page] = id.slice(id.indexOf(PREFIX) + PREFIX.length).replace(/\.css$/, '').split('/') as [string, string]
     const dir = resolve(vendor, app)
-    return { dir, page, html: readFileSync(resolve(dir, `${page}.html`), 'utf8') }
+    // An app with a single page goes by its own name.
+    return { dir, page: page === 'index' ? app : page, html: readFileSync(resolve(dir, `${page}.html`), 'utf8') }
   }
 
   return {
@@ -49,7 +50,7 @@ export function hostedApps(): Plugin {
       const names = new Set<string>()
       const scripts = files(/<script src="([^"]+)"/g).map((f) => {
         const code = read(f)
-        const own = [...code.matchAll(/\bwindow\.([A-Z]\w*) =(?!=)/g)].map((m) => m[1]!)
+        const own = [...code.matchAll(/\b(?:window|self)\.([A-Z]\w*) =(?!=)/g)].map((m) => m[1]!)
         own.forEach((n) => names.add(n))
         return `${code}\n;${own.map((n) => `${n} = window.${n};`).join('')}`
       })

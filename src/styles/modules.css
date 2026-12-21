@@ -32,10 +32,16 @@ li:hover > .row-action, .row-action:focus-visible, li:focus-within > .row-action
 .add-row input::placeholder { color: var(--muted); }
 
 /* Workout */
+.workouts { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.workouts li { display: flex; align-items: flex-start; gap: 11px; }
+.workouts .check { margin-top: 4px; }
+.workouts a { color: inherit; text-decoration: none; }
+.workouts a:hover { text-decoration: underline; }
+.workouts [data-done] .lead { color: var(--muted); }
 .steps { margin-top: 12px; }
 .steps > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--line); }
-.steps dt { color: var(--muted); }
-.steps dd { text-align: right; }
+.steps dt { flex: none; max-width: 50%; color: var(--muted); }
+.steps dd { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-align: right; }
 
 /* Week */
 .scroll-x { overflow-x: auto; margin: 0 -20px; padding: 0 20px; }

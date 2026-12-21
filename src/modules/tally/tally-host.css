@@ -1,8 +1,4 @@
-/* Where Tally sits inside the dashboard. Its own styles come from vendor/tally, unchanged. */
-
-/* Nothing inherited from the dashboard. Tally's own rules are stronger than :where(). */
-:where([data-hosted]) { all: initial; display: block; }
-.hosted > [data-hosted] { min-height: 100dvh; outline: none; }
+/* Where Tally sits inside the dashboard. */
 .hosted > [data-hosted='tally'] { height: auto; }
 
 /* Bars that Tally pins to the window start where the dashboard's sidebar ends. */
@@ -13,7 +9,3 @@
 .hosted > [data-hosted='mobile'] { --safe-b: var(--nav-h); }
 .hosted > [data-hosted='mobile'].kb-up { --safe-b: 0px; }
 :root:has([data-hosted='mobile'].kb-up) .nav { display: none; }
-
-/* Only one app animates at a time: the dashboard between pages, Tally between months. */
-:root:not([data-vt]) [data-hosted] * { view-transition-name: none !important; }
-:root[data-vt] :is(.page, .nav) { view-transition-name: none; }

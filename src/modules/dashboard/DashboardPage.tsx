@@ -2,7 +2,7 @@ import { ArrowLeft, ArrowRight, Check, EyeOff, Plus, SlidersHorizontal } from 'l
 import { useEffect, useState } from 'react'
 import { formatDate, formatMinutes, useToday, weekStart } from '@/core/dates'
 import { ensureSampleWeek, useTasks } from '@/modules/tally'
-import { useWorkouts } from '@/modules/tempo/workouts'
+import { useWorkouts } from '@/modules/tempo'
 import { useMeals } from '@/modules/plateful/meals'
 import { PageHeader } from '@/ui/ui'
 import { useLayout } from './widgets'
@@ -11,11 +11,14 @@ function useDaySummary(today: string) {
   const tasks = useTasks()
   const { done, total } = tasks.counts(today)
   const left = total - done
-  const workout = useWorkouts().on(today)
+  const training = useWorkouts()
+  const workouts = training.on(today).filter((w) => !w.optional || w.done)
+  const toDo = workouts.filter((w) => !w.done)
+  const names = (toDo.length ? toDo : workouts).map((w) => w.title.toLowerCase()).join(' and ')
   const meal = useMeals().on(today).at(-1)
   const text = [
     tasks.status === 'ready' && (left ? `${left} ${left === 1 ? 'task' : 'tasks'} left` : total ? 'All tasks done' : 'No tasks today'),
-    !workout ? 'rest day' : workout.done ? `${workout.title.toLowerCase()} completed` : `${workout.title.toLowerCase()} for ${formatMinutes(workout.minutes)}`,
+    training.status === 'ready' && (!workouts.length ? 'rest day' : toDo.length ? `${names} for ${formatMinutes(toDo.reduce((n, w) => n + w.minutes, 0))}` : `${names} completed`),
     meal && `${meal.name.toLowerCase()} to cook`,
   ].filter(Boolean).join(', ')
   return text.charAt(0).toUpperCase() + text.slice(1) + '.'
