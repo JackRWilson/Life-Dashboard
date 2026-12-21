@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { TALLY_FORMAT, type TallyState } from './core'
-import { addTask, removeTask, renameTask, restoreTask, setDone, type TaskRef } from './ops'
+import { addTask, changeSettings, removeTag, removeTask, renameTask, restoreTask, saveTag, setDone, type TaskRef } from './ops'
 import { createSync, type TallyDoc, type Transport } from './sync'
 import { tasksOn } from './TasksProvider'
 
@@ -33,6 +33,26 @@ describe('operations', () => {
   it('tick only the task or day they point at', () => {
     expect(setDone(one, true)(state).tasks[day]).toEqual([{ ...state.tasks[day]![0], done: true }, state.tasks[day]![1]])
     expect(setDone(rec, false)(state).recurring[0]!.done).toEqual({ '2026-12-20': true })
+  })
+  it('change one setting and keep the rest', () => {
+    const next = changeSettings({ theme: 'light' })(state)
+    expect(next.settings).toEqual({ ...state.settings, theme: 'light' })
+    expect(next.tasks).toBe(state.tasks)
+    expect(next.notes).toBe(state.notes)
+  })
+  it('add or edit a tag in place', () => {
+    const urgent = { id: 'urgent', name: 'Urgent', color: '#c00000' }
+    const added = saveTag(urgent)(state)
+    expect(added.settings.tags!.map((t) => t.id)).toEqual(['normal', 'urgent'])
+    expect(saveTag({ ...urgent, name: 'Now' })(added).settings.tags![1]!.name).toBe('Now')
+  })
+  it('move tasks and notes to Normal when their tag is removed', () => {
+    const tagged = freeze({ ...saveTag({ id: 'urgent', name: 'Urgent', color: '#c00000' })(state), notes: { ...notes, items: [{ id: 'n', text: 'Keep me', tag: 'urgent' }] } }) as TallyState
+    const next = removeTag('urgent')(tagged)
+    expect(next.settings.tags!.map((t) => t.id)).toEqual(['normal'])
+    expect(next.tasks[day]).toEqual([{ ...state.tasks[day]![0], tag: 'normal' }, state.tasks[day]![1]])
+    expect(next.notes!.items).toEqual([{ id: 'n', text: 'Keep me', tag: 'normal' }])
+    expect(removeTag('missing')(state)).toBe(state)
   })
   it('add with Tally’s time detection and default tag, once', () => {
     const add = addTask(day, 'call mom 3pm')

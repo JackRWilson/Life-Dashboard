@@ -305,12 +305,15 @@
   // A page can give it somewhere else to stand (the phone page does):
   // window.TallyBuddyHost = { floor() -> y, home() -> x, page() -> 'notes' | 'calendar' }.
   const host = () => window.TallyBuddyHost || null;
+  // The left wall. The bar starts further right when Tally runs beside another app's sidebar.
+  let wall = 0;
   function measure() {
     const h = host();
     if (h) { floor = h.floor(); homeX = h.home(); return floor > 0; }
     const bar = document.querySelector('.statusbar'), ver = document.getElementById('app-version');
     if (!bar || !ver) return false;
-    floor = bar.getBoundingClientRect().top;
+    const edge = bar.getBoundingClientRect();
+    floor = edge.top; wall = Math.max(0, edge.left);
     const r = ver.getBoundingClientRect();
     homeX = r.left + r.width / 2;
     return r.width > 0;
@@ -322,7 +325,7 @@
     const blocks = host() ? [] : [...bar.querySelectorAll('button, input, select, a')]
       .map((n) => n.getBoundingClientRect()).filter((r) => r.width > 0)
       .map((r) => [r.left - 26, r.right + 26]);
-    blocks.push([-1e9, 30], [W - 30, 1e9]);
+    blocks.push([-1e9, wall + 30], [W - 30, 1e9]);
     blocks.sort((p, q) => p[0] - q[0]);
     const free = [];
     let cur = -1e9;
@@ -504,7 +507,7 @@
   const fx = (sx, sy, svx, svy, ...rest) => emit(...at(sx, sy), svx * dir, svy, ...rest);
   const say = (txt, sx, sy, color = 'currentColor', size = 1.2) => {
     const [px, py] = at(sx, sy), half = txt.length * size * 2.8 + 6; // kept on the screen
-    emit(Math.min(Math.max(px, half), window.innerWidth - half), py, 0, -24, 1.3, size, color, 'word', txt);
+    emit(Math.min(Math.max(px, wall + half), window.innerWidth - half), py, 0, -24, 1.3, size, color, 'word', txt);
   };
   const burst = (sx, sy, n, colors, kind, speed = 110, r = 1.8) => {
     for (let i = 0; i < n; i++) fx(sx, sy, rand(-speed, speed), rand(-speed * 1.6, -speed * 0.3), rand(0.7, 1.3), rand(r * 0.7, r * 1.2), pick(colors), kind);
@@ -1405,9 +1408,9 @@
     if (!trick && !had) return;
     const W = document.documentElement.clientWidth, EDGE = 34;
     originX = x;
-    dir = trick?.way ? (targetX < x ? -1 : 1) : x <= W / 2 ? 1 : -1;
-    const end = dir > 0 ? W - EDGE : EDGE;
-    far = Math.max(60, (end - x) * dir); rear = Math.max(0, dir > 0 ? x - 16 : W - 16 - x); tall = Math.max(90, base() - 70);
+    dir = trick?.way ? (targetX < x ? -1 : 1) : x <= (wall + W) / 2 ? 1 : -1;
+    const end = dir > 0 ? W - EDGE : wall + EDGE;
+    far = Math.max(60, (end - x) * dir); rear = Math.max(0, dir > 0 ? x - 16 - wall : W - 16 - x); tall = Math.max(90, base() - 70);
     if (trick?.run > 1) far = Math.min(far, trick.run);
     sceneBack.innerHTML = trick?.back || ''; sceneFront.innerHTML = trick?.front || '';
     wearG.innerHTML = trick?.wear || ''; trickHat.innerHTML = trick?.hat || '';
@@ -1512,8 +1515,8 @@
     // Month specials only for the character that has them.
     if (SPECIALS.includes(step.do) && !(ch.special || []).includes(step.do === 'unshades' ? 'shades' : step.do)) step = sitFor();
     // Anything that crosses the bar needs a run-up on a narrow screen: start from the nearer end.
-    const W = window.innerWidth, nearEnd = x <= W / 2 ? 34 : W - 34;
-    if (TRICKS[step.do]?.run === true && W < 700 && !step.ready && Math.abs(nearEnd - x) > 20) {
+    const W = window.innerWidth, nearEnd = x <= (wall + W) / 2 ? wall + 34 : W - 34;
+    if (TRICKS[step.do]?.run === true && W - wall < 700 && !step.ready && Math.abs(nearEnd - x) > 20) {
       plan.unshift({ ...step, ready: true });
       step = { do: 'walk', x: nearEnd };
     }
@@ -1588,7 +1591,7 @@
     if (trick) {
       if (quitting) { foldAway(dt); if (!trick || !quitting) return; } else trick.go(actT, dt, once);
       if (S.crash) { letGo(); return; }
-      x = Math.min(Math.max(originX + dir * pose.x, 16), window.innerWidth - 16);
+      x = Math.min(Math.max(originX + dir * pose.x, wall + 16), window.innerWidth - 16);
       if (actT > actDur && !quitting) {
         if (trick.run) plan.unshift({ do: 'pause', d: rand(0.4, 1.2) }, { do: 'walk', x: elsewhere() });
         advance();
@@ -1671,7 +1674,7 @@
       case 'launch':
         sparks(dt);
         if (actT > actDur) { // off it goes, toward the nearer wall
-          rocketDir = x > window.innerWidth / 2 ? 1 : -1;
+          rocketDir = x > (wall + window.innerWidth) / 2 ? 1 : -1;
           mode = 'rocket'; rocketT = 0; walking = false;
           a = rocketDir * 0.12; w = rocketDir * 1.6; vx = 0; vy = -120;
           return;
@@ -1683,8 +1686,8 @@
         if (actT > actDur) advance();
         break;
       case 'gust': {
-        const dir = x > window.innerWidth / 2 ? -1 : 1; // blown away from the nearer wall
-        if (every(dt, 40)) emit(dir > 0 ? -10 : window.innerWidth + 10, base() - rand(5, 60), dir * rand(350, 550), rand(-40, 20), 2, rand(1.6, 2.6), pick(['#e8873a', '#c4661f', '#d9a441']), 'leaf');
+        const dir = x > (wall + window.innerWidth) / 2 ? -1 : 1; // blown away from the nearer wall
+        if (every(dt, 40)) emit(dir > 0 ? wall - 10 : window.innerWidth + 10, base() - rand(5, 60), dir * rand(350, 550), rand(-40, 20), 2, rand(1.6, 2.6), pick(['#e8873a', '#c4661f', '#d9a441']), 'leaf');
         if (actT > 0.45) { mode = 'air'; vx = dir * 380; vy = -260; w = dir * 8; flail = 0.8; setFace('surprised'); return; }
         break;
       }
@@ -1799,7 +1802,7 @@
   // The visiting butterfly (May): flutters in, rests on its head, flutters off.
   function drawButterfly() {
     if (!(mode === 'calm' && act === 'butterfly')) { flyEl.style.display = 'none'; return; }
-    const from = x + (x > window.innerWidth / 2 ? -260 : 260), top = toWorld(0, -19);
+    const from = x + (x > (wall + window.innerWidth) / 2 ? -260 : 260), top = toWorld(0, -19);
     let bx, by;
     if (actT < 2.4) { const p = actT / 2.4, e = 1 - (1 - p) * (1 - p); bx = from + (top[0] - from) * e; by = base() - 140 + (top[1] - 4 - (base() - 140)) * e + Math.sin(actT * 7) * 8 * (1 - p); }
     else if (actT < 4.6) { bx = top[0]; by = top[1] - 4; }
@@ -1863,9 +1866,9 @@
       const sp = Math.hypot(vx, vy);
       if (sp > 1300) { vx *= 1300 / sp; vy *= 1300 / sp; }
       const e = extents(), W = window.innerWidth;
-      const hitWall = x + e.minX < 0 || x + e.maxX > W || y + e.minY < 0;
+      const hitWall = x + e.minX < wall || x + e.maxX > W || y + e.minY < 0;
       if (hitWall || rocketT > 1.7 || y + e.maxY > floor) {
-        x = Math.min(Math.max(x, -e.minX), W - e.maxX); y = Math.min(Math.max(y, -e.minY), floor - e.maxY);
+        x = Math.min(Math.max(x, wall - e.minX), W - e.maxX); y = Math.min(Math.max(y, -e.minY), floor - e.maxY);
         boom(...toWorld(0, -14));
         mode = 'air';
         vx = -rocketDir * rand(120, 240); vy = rand(-220, -60); w = -rocketDir * rand(5, 9);
@@ -1892,9 +1895,9 @@
           if (hitV > 900 && face !== 'dizzy') setFace('oof', 0.8);
         } else vy = 0;
       }
-      if (tumble === 1 && x + e.minX < 0) { x = -e.minX; slam(-1); }
+      if (tumble === 1 && x + e.minX < wall) { x = wall - e.minX; slam(-1); }
       if (tumble === 1 && x + e.maxX > W) { x = W - e.maxX; slam(1); }
-      if (x + e.minX < 0) { x = -e.minX; vx = Math.abs(vx) * 0.5; w *= -0.6; flail = Math.max(flail, 0.6); }
+      if (x + e.minX < wall) { x = wall - e.minX; vx = Math.abs(vx) * 0.5; w *= -0.6; flail = Math.max(flail, 0.6); }
       if (x + e.maxX > W) { x = W - e.maxX; vx = -Math.abs(vx) * 0.5; w *= -0.6; flail = Math.max(flail, 0.6); }
       if (y + e.minY < 0) { y = -e.minY; vy = Math.abs(vy) * 0.4; }
       if (onFloor && vy === 0) {
@@ -2084,7 +2087,7 @@
   });
   hit.addEventListener('pointermove', (e) => {
     if (!grab) return;
-    grab.tx = e.clientX; grab.ty = e.clientY;
+    grab.tx = Math.max(e.clientX, wall + (wall && 34)); grab.ty = e.clientY; // not over a sidebar
     if (Math.hypot(e.clientX - grab.sx, e.clientY - grab.sy) > 5) grab.moved = true;
   });
   function release() {
@@ -2136,7 +2139,7 @@
   addEventListener('resize', () => {
     measure();
     if (mode === 'calm' && act === 'sit' && Math.abs(x - homeX) < 200) { x = homeX; y = floor - 20 + 7 * sit; }
-    x = Math.min(Math.max(x, 16), window.innerWidth - 16);
+    x = Math.min(Math.max(x, wall + 16), window.innerWidth - 16);
   });
 
   function start() {
@@ -2184,7 +2187,7 @@
     /** Walk over to x (clamped to the screen) if it's free to. */
     walkTo: (tx) => {
       if (!ready || !enabled || mode !== 'calm') return false;
-      plan = [{ do: 'walk', x: Math.min(Math.max(tx, 24), window.innerWidth - 24) }, sitFor()];
+      plan = [{ do: 'walk', x: Math.min(Math.max(tx, wall + 24), window.innerWidth - 24) }, sitFor()];
       advance();
       return true;
     },

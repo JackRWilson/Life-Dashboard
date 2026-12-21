@@ -1,12 +1,23 @@
 import { createStore } from './store'
 
-export type Theme = 'system' | 'light' | 'dark'
+/** Tally's themes. The seasonal ones tint everything with the month's color. */
+export type Theme = 'system' | 'light' | 'dark' | 'seasonal' | 'seasonal-dark'
+export const THEMES: { value: Theme; label: string }[] = [
+  { value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' },
+  { value: 'seasonal', label: 'Seasonal' }, { value: 'seasonal-dark', label: 'Seasonal dark' },
+]
 export const themeStore = createStore<Theme>('theme', () => 'system')
+
+/** Null while the device decides. */
+const base = (theme: Theme) => (theme === 'system' ? null : theme.endsWith('dark') ? 'dark' : 'light')
 
 function apply() {
   const theme = themeStore.get()
-  if (theme === 'system') delete document.documentElement.dataset.theme
-  else document.documentElement.dataset.theme = theme
+  const { dataset } = document.documentElement
+  if (theme === 'system') delete dataset.theme
+  else dataset.theme = base(theme)!
+  if (theme.startsWith('seasonal')) dataset.seasonal = ''
+  else delete dataset.seasonal
 }
 
 /** matchMedia for hosted apps: their "match system" theme follows the dashboard's choice. */
@@ -16,8 +27,8 @@ export function matchMediaWithTheme(query: string): MediaQueryList {
   if (!wanted) return real
   return new Proxy(real, {
     get(target, key) {
-      const theme = themeStore.get()
-      if (key === 'matches') return theme === 'system' ? target.matches : theme === wanted
+      const chosen = base(themeStore.get())
+      if (key === 'matches') return chosen === null ? target.matches : chosen === wanted
       if (key === 'addEventListener') {
         return (type: 'change', fn: () => void) => {
           target.addEventListener(type, fn)

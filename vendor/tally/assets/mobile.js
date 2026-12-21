@@ -83,8 +83,10 @@
   // ---------- Look ----------
   // The phone can have its own theme (Settings); otherwise it follows Tally's.
   const PHONE_THEME = 'tally.phoneTheme';
+  // Inside the Life Dashboard, theme and settings are chosen there (see app.js).
+  const HOST = window.TALLY_HOST || null;
   function applyTheme() {
-    const t = localStorage.getItem(PHONE_THEME) || state.settings.theme || 'system';
+    const t = HOST ? HOST.theme() : localStorage.getItem(PHONE_THEME) || state.settings.theme || 'system';
     const dark = t === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : t.endsWith('dark');
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     document.querySelector('meta[name="theme-color"]').content = dark ? '#111214' : '#f2f2f4';
@@ -92,6 +94,7 @@
     document.documentElement.style.setProperty('--month', colors[parseKey(day).getMonth()]);
   }
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+  if (HOST) HOST.onTheme(applyTheme);
 
   // ---------- Header and week ----------
   function renderHeader() {
@@ -580,7 +583,7 @@
   // there's nothing in the list. Tap empty space and it walks over; tap it to
   // make it hop; pick it up, swing it, throw it.
   const BUDDY_PLAYED = 'tally.buddyPlayed', PHONE_BUDDY = 'tally.phoneBuddy';
-  const buddyOn = () => { const v = localStorage.getItem(PHONE_BUDDY); return v ? v === '1' : state.settings.buddy !== false; };
+  const buddyOn = () => { const v = !window.TALLY_HOST && localStorage.getItem(PHONE_BUDDY); return v ? v === '1' : state.settings.buddy !== false; };
   window.TallyBuddyHost = {
     floor: () => $('.bottom').getBoundingClientRect().top,
     home: () => window.innerWidth / 2,
@@ -699,15 +702,24 @@
     $('#set-signin').hidden = !cloud || !!u;
     $('#set-signout').hidden = !u;
     $('#set-sync').hidden = mode === 'none';
-    const theme = localStorage.getItem(PHONE_THEME) || ((state.settings.theme || 'system') === 'system' ? 'system'
+    const theme = HOST ? HOST.theme().replace('seasonal-', '').replace('seasonal', 'light') : localStorage.getItem(PHONE_THEME) || ((state.settings.theme || 'system') === 'system' ? 'system'
       : String(state.settings.theme).endsWith('dark') ? 'dark' : 'light');
     for (const b of document.querySelectorAll('#set-theme button')) b.setAttribute('aria-checked', String(b.dataset.v === theme));
     $('#set-buddy').checked = buddyOn();
     $('#set-install').hidden = standalone;
   }
-  $('#settings-btn').addEventListener('click', openSettings);
+  $('#settings-btn').addEventListener('click', () => {
+    if (HOST && HOST.openSettings(tab)) return;
+    $('#settings-sheet').classList.remove('tools');
+    openSettings();
+  });
+  /** For the dashboard's settings: what only Tally itself can do. */
+  window.TallyApp = { openTools() { $('#settings-sheet').classList.add('tools'); openSettings(); } };
   for (const b of document.querySelectorAll('#set-theme button')) {
-    b.addEventListener('click', () => { localStorage.setItem(PHONE_THEME, b.dataset.v); applyTheme(); renderSettings(); });
+    b.addEventListener('click', () => {
+      if (HOST) HOST.setTheme(b.dataset.v); else localStorage.setItem(PHONE_THEME, b.dataset.v);
+      applyTheme(); renderSettings();
+    });
   }
   $('#set-buddy').addEventListener('change', (e) => { localStorage.setItem(PHONE_BUDDY, e.target.checked ? '1' : '0'); updateBuddy(); });
   $('#set-sync').addEventListener('click', () => { if (sync) sync.syncNow(); });

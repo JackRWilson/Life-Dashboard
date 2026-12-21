@@ -20,6 +20,9 @@ const watchedFetch: typeof fetch = async (input, init) => {
   return response
 }
 
+/** Whether this browser has a sign-in, for code outside React. */
+export const isSignedIn = () => localStorage.getItem('life.auth') !== null
+
 export function getSupabase(): Promise<SupabaseClient> {
   if (!url || !key) return Promise.reject(new Error('Supabase is not configured'))
   return (client ??= import('@supabase/supabase-js').then(({ createClient }) =>

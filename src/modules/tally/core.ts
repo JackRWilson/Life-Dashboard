@@ -31,11 +31,24 @@ export interface TallyState {
   version: number
   tasks: Record<DateKey, TallyTask[]>
   recurring: TallyRule[]
-  settings: {
-    autoTime?: boolean
-    autoCap?: boolean
-    tags?: { id: string; name: string; color: string }[]
-  }
+  settings: TallySettings
+  notes?: { items?: { id: string; tag?: string | null; [key: string]: unknown }[]; [key: string]: unknown }
+}
+
+export interface TallySettings {
+  theme?: string
+  minRows?: number
+  continuous?: boolean
+  buddy?: boolean
+  holidayStyle?: 'subtle' | 'festive' | 'off'
+  autoTime?: boolean
+  autoCap?: boolean
+  monthColors?: string[]
+  tags?: { id: string; name: string; color: string }[]
+  notesAutocorrect?: boolean
+  notesAutoCap?: boolean
+  notesBullets?: boolean
+  notesView?: 'sections' | 'dynamic'
 }
 
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8)

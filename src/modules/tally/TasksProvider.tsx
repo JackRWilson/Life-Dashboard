@@ -1,11 +1,13 @@
 import { createContext, use, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react'
 import { useAuth } from '@/core/auth'
-import { toKey, weekStart, type DateKey } from '@/core/dates'
+import { toKey, useToday, weekStart, type DateKey } from '@/core/dates'
 import { useStore } from '@/core/store'
 import { TALLY_SAVED } from '@/core/supabase'
 import { cloudTransport } from './cloud'
 import { newId, occursOn, tidy, type TallyState } from './core'
-import { addTask, removeTask, renameTask, restoreTask, setDone, type TaskRef } from './ops'
+import { applyMonthColor } from '@/core/season'
+import { THEMES, themeStore, type Theme } from '@/core/theme'
+import { addTask, removeTask, renameTask, restoreTask, setDone, type Op, type TaskRef } from './ops'
 import { sampleCounts, sampleStore } from './sample'
 import { createSync, type Snapshot } from './sync'
 
@@ -33,6 +35,10 @@ export interface TasksApi {
   rename(task: Task, title: string): void
   /** Returns a function that puts the task back. */
   remove(task: Task): () => void
+  /** Tally's settings, when signed in. */
+  settings: TallyState['settings'] | null
+  /** Any change to the shared document, e.g. from Settings. */
+  change(op: Op): void
   retry(): void
 }
 
@@ -103,6 +109,8 @@ export function TasksProvider({ children }: { children: ReactNode }) {
           sync?.apply(removeTask(task))
           return () => sync?.apply(undo)
         },
+        settings: state?.settings ?? null,
+        change: (op) => sync?.apply(op),
         retry: () => void sync?.refresh(),
       }
     }
@@ -131,9 +139,20 @@ export function TasksProvider({ children }: { children: ReactNode }) {
         update((all) => all.filter((t) => t.id !== task.id))
         return () => { if (before) update((all) => [...all, before]) }
       },
+      settings: null,
+      change: () => {},
       retry: () => {},
     }
   }, [sync, status, snapshot, sample])
+
+  const { settings } = api
+  const today = useToday()
+  useEffect(() => applyMonthColor(settings?.monthColors, today), [settings?.monthColors, today])
+  // Until a theme is chosen here, the one from Tally counts.
+  const theme = settings?.theme
+  useEffect(() => {
+    if (theme && localStorage.getItem('life.theme') === null && THEMES.some((t) => t.value === theme)) themeStore.set(theme as Theme)
+  }, [theme])
 
   return <TasksContext value={api}>{children}</TasksContext>
 }

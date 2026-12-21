@@ -1,5 +1,6 @@
-import type { DateKey } from '@/core/dates'
+import { weekStartStore, type DateKey } from '@/core/dates'
 import { hostApp, type HostedApp } from '@/core/hosted'
+import { settingsLink } from '@/core/settingsLink'
 import { getSupabase, isSupabaseConfigured } from '@/core/supabase'
 import './plateful-host.css'
 
@@ -12,6 +13,8 @@ export interface PlatefulApi {
   hasMeals(): boolean
   onChange(fn: () => void): void
   on(date: DateKey): PlannedMeal[]
+  weekStart(): 0 | 1
+  setWeekStart(day: 0 | 1): Promise<void>
 }
 
 /** A meal belongs to a day but has no time or slot. */
@@ -28,9 +31,15 @@ let plateful: Promise<Plateful> | undefined
 
 async function load(): Promise<Plateful> {
   const [page, client] = await Promise.all([import('virtual:hosted/plateful/app'), isSupabaseConfigured ? getSupabase() : null])
-  const app = hostApp(page, { PLATEFUL_HOST: { client } }, { ownHash: true })
+  const app = hostApp(page, { PLATEFUL_HOST: { client, openSettings: () => settingsLink.open('plateful') } }, { ownHash: true })
   await app.start()
-  return { app, api: app.exports.PlatefulApp as PlatefulApi }
+  const api = app.exports.PlatefulApp as PlatefulApi
+  // One setting for both. The first time, Plateful's choice counts.
+  if (localStorage.getItem('life.weekStart') === null) weekStartStore.set(api.weekStart())
+  const follow = () => void api.setWeekStart(weekStartStore.get())
+  follow()
+  weekStartStore.subscribe(follow)
+  return { app, api }
 }
 
 /** One Plateful serves the page and every widget, so they always agree. */

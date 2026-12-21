@@ -1,5 +1,5 @@
 import type { DateKey } from '@/core/dates'
-import { newId, splitRule, tidy, type TallyRule, type TallyState, type TallyTask } from './core'
+import { newId, splitRule, tidy, type TallyRule, type TallySettings, type TallyState, type TallyTask } from './core'
 
 /**
  * One change to a Tally document. It must not modify its input, must give the same result
@@ -92,5 +92,29 @@ export function restoreTask(ref: TaskRef, before: TallyState): Op {
     const list = dayOf(state, ref.date)
     if (!task || list.some((t) => t.id === ref.id)) return state
     return withDay(state, ref.date, list.toSpliced(at, 0, task))
+  }
+}
+
+export const changeSettings = (patch: Partial<TallySettings>): Op => (state) => ({ ...state, settings: { ...state.settings, ...patch } })
+
+/** Changes a tag, or adds it if it is new. */
+export const saveTag = (tag: { id: string; name: string; color: string }): Op => (state) => {
+  const tags = state.settings.tags ?? []
+  return changeSettings({ tags: tags.some((t) => t.id === tag.id) ? tags.map((t) => (t.id === tag.id ? tag : t)) : [...tags, tag] })(state)
+}
+
+/** As in Tally: what had the tag becomes Normal. Notes always need a tag, so theirs falls back to the first one. */
+export const removeTag = (id: string): Op => (state) => {
+  const tags = (state.settings.tags ?? []).filter((t) => t.id !== id)
+  if (tags.length === state.settings.tags?.length) return state
+  const normal = tags.some((t) => t.id === 'normal') ? 'normal' : null
+  const retag = <T extends { tag?: string | null }>(x: T, to: string | null): T => (x.tag === id ? { ...x, tag: to } : x)
+  const items = state.notes?.items
+  return {
+    ...state,
+    settings: { ...state.settings, tags },
+    tasks: Object.fromEntries(Object.entries(state.tasks).map(([day, list]) => [day, list.map((t) => retag(t, normal))])),
+    recurring: state.recurring.map((r) => retag(r, normal)),
+    ...(items && { notes: { ...state.notes, items: items.map((n) => retag(n, normal ?? tags[0]?.id ?? null)) } }),
   }
 }

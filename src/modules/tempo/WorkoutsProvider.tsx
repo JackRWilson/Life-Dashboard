@@ -20,6 +20,8 @@ export interface WorkoutsApi {
   /** The day's workouts in order, without skipped ones. */
   on(date: DateKey): Workout[]
   setDone(id: string, done: boolean): void
+  /** Tempo itself, once it runs and has a plan. */
+  app: TempoApi | null
 }
 
 const WorkoutsContext = createContext<WorkoutsApi | null>(null)
@@ -69,7 +71,7 @@ export function WorkoutsProvider({ children }: { children: ReactNode }) {
   }, [api])
 
   const value = useMemo<WorkoutsApi>(() => {
-    const none = { sample: false, error: null, on: () => [], setDone: () => {} }
+    const none = { sample: false, error: null, on: () => [], setDone: () => {}, app: null }
     if (auth === 'loading' || (wanted && !api && !failed)) return { ...none, status: 'loading' }
     if (failed) return { ...none, status: 'failed' }
     if (api?.isSetUp()) {
@@ -81,6 +83,7 @@ export function WorkoutsProvider({ children }: { children: ReactNode }) {
         error: status === 'error' ? `Tempo could not sync. Changes are safe in this browser. ${error}` : null,
         on: (date) => days.get(date) ?? days.set(date, api.on(date)).get(date)!,
         setDone: api.setDone,
+        app: api,
       }
     }
     if (auth === 'signed-in') {
@@ -89,7 +92,7 @@ export function WorkoutsProvider({ children }: { children: ReactNode }) {
       if (sync?.status === 'offline') return { ...none, status: 'failed', error: 'You are offline.' }
       return { ...none, status: sync?.status === 'ok' ? 'setup' : 'loading' }
     }
-    return { sample: true, status: 'ready', error: null, on: sampleOn, setDone: (id, done) => sampleStore.set((s) => ({ ...s, [id]: done })) }
+    return { sample: true, status: 'ready', error: null, app: null, on: sampleOn, setDone: (id, done) => sampleStore.set((s) => ({ ...s, [id]: done })) }
     // version and samples stand for the data read through api.on and sampleOn; today for "past" and "upcoming".
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auth, wanted, api, failed, version, samples, today])

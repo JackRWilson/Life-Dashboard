@@ -1,11 +1,12 @@
 import { ArrowDown, ArrowUp, Download } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 import { useAuth } from '@/core/auth'
-import { toKey } from '@/core/dates'
+import { toKey, weekStartStore } from '@/core/dates'
 import { MODULES } from '@/core/modules'
 import { localKeys, useStore } from '@/core/store'
 import { isSupabaseConfigured } from '@/core/supabase'
-import { themeStore } from '@/core/theme'
+import { THEMES, themeStore } from '@/core/theme'
 import { useLayout } from '@/modules/dashboard/widgets'
 import { useHabits } from '@/modules/habits'
 import { useHealth } from '@/modules/health'
@@ -13,26 +14,34 @@ import { useMeals } from '@/modules/plateful'
 import { useTasks } from '@/modules/tally'
 import { useWorkouts } from '@/modules/tempo'
 import { Card, Check, PageHeader, Segmented } from '@/ui/ui'
+import { NotesSection, PlatefulSection, TallySection, TempoSection } from './AppSettings'
+import { Row } from './Row'
 
-function Row({ title, detail, children }: { title: string; detail?: ReactNode; children?: ReactNode }) {
-  return (
-    <li>
-      <div className="grow"><b>{title}</b>{detail && <p className="muted">{detail}</p>}</div>
-      {children}
-    </li>
-  )
-}
+type Section = 'general' | 'tally' | 'notes' | 'tempo' | 'plateful' | 'account' | 'data'
+const SECTIONS: { value: Section; label: string }[] = [
+  { value: 'general', label: 'General' }, { value: 'tally', label: 'Tally' }, { value: 'notes', label: 'Notes' },
+  { value: 'tempo', label: 'Tempo' }, { value: 'plateful', label: 'Plateful' }, { value: 'account', label: 'Account' }, { value: 'data', label: 'Data' },
+]
 
+/** One place for every app's settings. The apps' own gears lead here, to their section. */
 export default function SettingsPage() {
+  const navigate = useNavigate()
+  const { hash } = useLocation()
+  const section = SECTIONS.find((s) => s.value === hash.slice(1))?.value ?? 'general'
   return (
     <>
       <PageHeader title="Settings" />
       <div className="settings">
-        <Appearance />
-        <DashboardSettings />
-        <Account />
-        <Connections />
-        <Data />
+        <div className="scroll-tabs">
+          <Segmented label="Section" value={section} options={SECTIONS} onChange={(s) => void navigate(`#${s}`, { replace: true })} />
+        </div>
+        {section === 'general' && <><Appearance /><DashboardSettings /></>}
+        {section === 'tally' && <TallySection />}
+        {section === 'notes' && <NotesSection />}
+        {section === 'tempo' && <TempoSection />}
+        {section === 'plateful' && <PlatefulSection />}
+        {section === 'account' && <><Account /><Connections /></>}
+        {section === 'data' && <Data />}
       </div>
     </>
   )
@@ -40,13 +49,16 @@ export default function SettingsPage() {
 
 function Appearance() {
   const theme = useStore(themeStore)
+  const weekStart = useStore(weekStartStore)
   return (
-    <Card title="Appearance">
+    <Card title="Everywhere">
       <ul className="rows settings-rows">
-        <Row title="Theme" detail="System follows your device.">
-          <Segmented label="Theme" value={theme} onChange={themeStore.set} options={[
-            { value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' },
-          ]} />
+        <Row title="Theme" detail="For the dashboard and every app. Seasonal takes its colors from the month.">
+          <Segmented label="Theme" value={theme} onChange={themeStore.set} options={THEMES} />
+        </Row>
+        <Row title="Week starts on" detail="For the dashboard, Habits, Insights and Plateful. Tally’s calendar always starts on Sunday, and Tempo plans from Monday.">
+          <Segmented label="Week starts on" value={String(weekStart) as '0' | '1'} onChange={(d) => weekStartStore.set(d === '0' ? 0 : 1)}
+            options={[{ value: '1', label: 'Monday' }, { value: '0', label: 'Sunday' }]} />
         </Row>
       </ul>
     </Card>

@@ -270,7 +270,7 @@
         <button type="button" id="account-signout" class="btn">Sign out</button>
       </section>
 
-      <section class="settings-section">
+      <section class="settings-section pref">
         <h3>Appearance</h3>
         <label class="field inline">
           <span>Theme <span class="info" tabindex="0" role="note" aria-label="Seasonal: colors change with the month" data-tip="Seasonal: colors change with the month">i</span></span>
@@ -306,7 +306,7 @@
 
       <section class="settings-section">
         <h3>Typing</h3>
-        <label class="field inline check-field">
+        <label class="field inline check-field pref">
           <span>Auto time <span class="info" tabindex="0" role="note" aria-label="“Dentist 1pm” (or “1p”) sets 1:00pm, keeps “Dentist” Only if the task has no time yet" data-tip="“Dentist 1pm” (or “1p”) sets 1:00pm, keeps “Dentist”.&#10;Only if the task has no time yet.">i</span></span>
           <input id="set-auto-time" type="checkbox">
         </label>
@@ -314,19 +314,19 @@
           <button type="button" id="detect-old-times" class="btn">Find times in old tasks</button>
           <span class="info" tabindex="0" role="note" aria-label="Moves times like “1pm” into the time slot Shows what it found first; Ctrl+Z undoes" data-tip="Moves times like “1pm” into the time slot.&#10;Shows what it found first; Ctrl+Z undoes.">i</span>
         </div>
-        <label class="field inline check-field">
+        <label class="field inline check-field pref">
           <span>Auto-capitalize <span class="info" tabindex="0" role="note" aria-label="“call mom” becomes “Call mom”" data-tip="“call mom” becomes “Call mom”">i</span></span>
           <input id="set-auto-cap" type="checkbox">
         </label>
       </section>
 
-      <section class="settings-section">
+      <section class="settings-section pref">
         <h3>Month colors <span class="info" tabindex="0" role="note" aria-label="Color of checked-off tasks Also the theme color for that month" data-tip="Color of checked-off tasks.&#10;Also the theme color for that month.">i</span></h3>
         <div id="set-month-colors" class="month-colors"></div>
         <button type="button" id="reset-colors" class="btn btn-quiet">Reset to defaults</button>
       </section>
 
-      <section class="settings-section">
+      <section class="settings-section pref">
         <h3>Tags</h3>
         <div id="set-tags" class="tag-editor"></div>
         <button type="button" id="add-tag" class="btn">+ Add tag</button>

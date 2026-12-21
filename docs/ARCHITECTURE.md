@@ -7,15 +7,16 @@ src/
   app/       Router and shell (navigation, page transitions)
   core/      Dates, local storage, theme, Supabase client, sign-in, list of modules
   ui/        Shared components and charts
-  modules/   dashboard, tally, tempo, plateful, habits, health, weather, news, insights, settings
-supabase/migrations/   Database schema and access rules
+  modules/   dashboard, tally, tempo, plateful, habits, mood, health, weather, news, insights, settings
+vendor/                Copies of Tally, Tempo and Plateful
+build/                 Turns those copies into modules
+supabase/              Database schema and access rules, Garmin import
 ```
 
 ## Decisions
 
-**One data hook per source.** Widgets and pages never know where data comes from. Placeholder
-data lives in `tally/sample.ts`, `tempo/workouts.ts`, `plateful/meals.ts` and `health/health.ts`.
-To connect a real source, change that file; its callers stay as they are.
+**One data hook per source.** Widgets and pages use `useTasks`, `useWorkouts`, `useMeals`, `useHealth`
+and so on, and never know where the data comes from. A source that isn't connected returns sample data.
 
 **Works without an account.** Habits are kept in the browser until you sign in, then in Supabase.
 Both use the same functions in `habits/model.ts`, so they behave the same way.
@@ -31,34 +32,45 @@ Browsers without it switch pages instantly. No animation library is needed.
 
 **Hand-written charts.** `ui/charts.tsx` covers columns, lines and scatter in a few hundred lines.
 
+**One look, from Tally.** `styles/base.css` holds Tally's colors, borders and sizes as variables. The
+`tempo-host.css` and `plateful-host.css` files map those apps onto them. Themes, including the seasonal
+ones, set `data-theme` and `data-seasonal` on `<html>`; the month's color is in `core/season.ts`.
+
+**One settings page.** Hosted apps hide the settings that the dashboard's page covers, and their gear
+opens the matching section. Changes go through each app's own settings, so they also apply in the
+standalone app. The dashboard's theme overrides theirs while they are hosted.
+
 ## Integrating the existing apps
 
 All the apps are served from `jackrwilson.github.io`, so in one browser they share storage. The
 dashboard can read their data without changing them, and the standalone apps keep working.
 It also means every key this app writes must start with `life.` (see `core/store.ts`).
 
-| App | Data today | First step | Later |
-| --- | --- | --- | --- |
-| Tally | `tally_data`, one JSON document per user, with a `version` for conflicts | **Done:** full app hosted, tasks edited in place (see below) | Move to `tasks` once Tally itself uses it |
-| Tempo | `localStorage['tempo.v1']` | Read it on the same device; ticks go through Tempo's own format | Sync through `workouts` |
-| Plateful | IndexedDB (Dexie); already React and TypeScript | Move its `features/` in as a module | Sync through `meals` and `meal_plan_entries` |
+| App | Its own storage | Synced through |
+| --- | --- | --- |
+| Tally | `tally_data`, one document per user | `tally_data` |
+| Tempo | `localStorage['tempo.v1']` | `app_data`, one row per user, app and key |
+| Plateful | IndexedDB (Dexie) | `app_data`; photos in a private storage bucket |
 
-**One owner per record.** Until an app itself uses the shared tables, its current storage stays the
-source of truth. Copying records into both places would let them drift apart.
+**One owner per record.** Each app's own storage and format stay the source of truth. The dashboard
+reads and changes them through the app's own code, so records are never kept in two formats.
 
 ## Hosting an existing app
 
-The Tally tab is the real, unmodified Tally, running in the page without an iframe:
+The tabs are the real apps, running in the page without iframes. Tally and Tempo are plain HTML and
+JavaScript:
 
-- `vendor/tally` is a copy of the published files (`npm run update:tally`). Don't edit it by hand.
+- `vendor/` holds copies made with `npm run update:<app>`. Don't edit them by hand.
 - `build/hosted-app.ts` turns the page into a module. Its scripts run in one function with stand-ins
   for `window` and `document`; its CSS is limited to the app's element with `@scope`, and the
   dashboard's CSS (`src/styles`) is kept out of it.
 - `src/core/hosted.ts` provides the stand-ins. Lookups see only the app's element, and events stop
   while it is off screen, so its shortcuts never fire on other pages. The app keeps its state.
-- Tally uses the dashboard's Supabase connection, so there is one sign-in.
+- They use the dashboard's Supabase connection, so there is one sign-in.
+- Each app checks for a host object (`TALLY_HOST`, `TEMPO_HOSTED`) that the dashboard provides. Without
+  it, the app behaves as it always has.
 
-Tempo is plain HTML and JavaScript too, so it can be hosted the same way. Plateful is already React.
+Plateful is already React, so its source is built with the dashboard and mounted as a component.
 `@scope` needs Chrome 118, Safari 17.4 or Firefox 146.
 
 ## How Tally editing works
@@ -75,11 +87,15 @@ elsewhere. `tally/sync.ts` never saves a copy it merged itself:
 ## Garmin
 
 ```
-Scheduled job -> Edge Function (holds the key) -> activities, health_daily, sync_runs -> dashboard (read only)
+Dashboard opens or "Sync now" -> Edge Function (holds the key) -> activities, health_daily, sync_runs -> dashboard
 ```
 
-- The key is an Edge Function secret (`supabase secrets set`), never a `VITE_` variable.
-- Imports upsert on `(user_id, source, external_id)` or `(user_id, date)`, so repeats don't duplicate.
-- `sync_runs` provides the sync status shown in Settings.
-- The function writes to one fixed user id, so nobody else's account can use the key.
-- **Check first:** confirm what Garmin's API access offers a personal account before building this.
+- `supabase/functions/garmin-sync` uses Garmin's free Personal API. Setup is in the README.
+- The function accepts only the account in `GARMIN_OWNER`, so nobody else can use the key.
+- Browsers can read these tables but not write them.
+- Each sync fetches the last few days again, since watches sync late. Repeats update rows, never add any.
+- `sync_runs` provides the status shown in Settings, and skips automatic syncs less than ten minutes after the last one.
+
+## Mood
+
+`mood_entries` uses the scale of the Hourly Mood Check phone app: seven levels, stored as -3 to +3.

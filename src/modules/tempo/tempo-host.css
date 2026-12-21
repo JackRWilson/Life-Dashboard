@@ -1,18 +1,73 @@
-/* Where Tempo sits inside the dashboard. */
+/* Where Tempo sits inside the dashboard, and how it takes on the dashboard's look. */
 .hosted > [data-hosted='tempo'] {
   color-scheme: inherit; /* the dashboard's theme */
   position: relative;
   height: calc(100dvh - var(--nav-h));
   min-height: 0;
   padding-bottom: 0;
+  font-size: 1rem;
+  --bg: inherit; --bar: inherit; --line: inherit; --hover: inherit; --ink: inherit; --accent: inherit;
+  --panel: var(--surface); --side: var(--raised); --soft: var(--row); --input: var(--surface);
+  --strong: var(--ink); --mut: var(--muted); --ok: var(--good);
+  --btn: var(--accent); --btn-h: color-mix(in oklab, var(--accent) 88%, #000); --on: var(--on-accent);
+  --status: var(--bg); --status-ink: var(--muted);
+  --mono: var(--font); --ui: var(--font);
 }
 [data-hosted='tempo'] .modal { left: var(--nav-w); }
 .hosted > [data-hosted='tempo'].lock .modal { z-index: 60; }
 
+/* Shapes and sizes as in Tally */
+[data-hosted='tempo'] h1 { font-size: 1.7rem; }
+[data-hosted='tempo'] :is(h2, .th h2, .wkbar b, .ex h3) { font-size: 1.15rem; }
+[data-hosted='tempo'] :is(h3, .metrics b, .stats b, .dh b, .step li, .wh p, ul.dots li) { font-size: 1rem; }
+[data-hosted='tempo'] .kpis b { font-size: 1.5rem; }
+[data-hosted='tempo'] :is(.btn, .lnk, .note, .chk, .fld input, .fld select, .fld textarea, .set input, .set select, .goal) { font-size: 1rem; }
+[data-hosted='tempo'] :is(.panel, .back.big, .modal .sheet) { border-radius: var(--radius); }
+[data-hosted='tempo'] .panel { padding: 12px; }
+[data-hosted='tempo'] :is(.srow, .facts div, .metrics div, .kpis div, .stats div, .note, .ico) { border-radius: 6px; }
+[data-hosted='tempo'] :is(.srow, .facts div, .stats div) { background: var(--row); }
+[data-hosted='tempo'] .srow:hover { background: var(--hover); }
+[data-hosted='tempo'] .btn { border-radius: var(--radius-s); font-weight: 400; }
+[data-hosted='tempo'] .btn.ghost { background: var(--raised); }
+[data-hosted='tempo'] .btn.ghost:hover { border-color: var(--muted); }
+[data-hosted='tempo'] .btn.done { color: var(--on-accent); }
+[data-hosted='tempo'] :is(.fld, .set, .pick) :is(input, select, textarea, button) { border-radius: var(--radius-s); }
+[data-hosted='tempo'] .pick button[aria-pressed='true'] { color: var(--on-accent); }
+[data-hosted='tempo'] .day { padding: 0 10px 10px; overflow: hidden; }
+[data-hosted='tempo'] .day .dh { margin: 0 -10px 8px; padding: 5px 10px; min-height: 0; align-items: center; background: var(--bar); border-bottom: 1px solid var(--bar-line); }
+[data-hosted='tempo'] .day.now .dh { background: var(--month); border-color: transparent; }
+[data-hosted='tempo'] .day.now .dh :is(b, span) { color: #202124; }
+[data-hosted='tempo'] .tabs { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius-s); overflow: hidden; background: var(--raised); }
+[data-hosted='tempo'] .tabs button { min-height: 28px; margin: 0; border: 0; }
+[data-hosted='tempo'] .tabs button + button { border-left: 1px solid var(--line); }
+[data-hosted='tempo'] .tabs [aria-selected='true'] { background: var(--pressed); color: var(--ink); font-weight: 700; }
+
+/* The clock during a workout stays dark, for its white numbers. */
+[data-hosted='tempo'] .status.wk { background: light-dark(#2c2c2c, #333333); }
+
+/* Tempo's own bar, in the dashboard's colors */
+[data-hosted='tempo'] .nav { background: var(--bg); }
+[data-hosted='tempo'] .nav a { color: var(--muted); }
+[data-hosted='tempo'] .nav :is(a.on, a:hover) { color: var(--ink); }
+
+@media (min-width: 900px) {
+  [data-hosted='tempo'] .nav { border-right: 1px solid var(--line); }
+  [data-hosted='tempo'] .nav a { margin: 0 6px; min-height: 38px; border-left: 0; border-radius: var(--radius-s); }
+  [data-hosted='tempo'] .nav a.on { background: var(--pressed); }
+  [data-hosted='tempo'] .nav svg { width: 20px; height: 20px; }
+  [data-hosted='tempo'] .btn { min-height: 30px; }
+  [data-hosted='tempo'] .btn.sm { min-height: 28px; }
+  [data-hosted='tempo'] .srow { min-height: 44px; padding: 5px 9px; }
+  [data-hosted='tempo'] .ico { width: 28px; height: 28px; }
+  [data-hosted='tempo'] .ico.xs { width: auto; height: auto; }
+  [data-hosted='tempo'] :is(.fld, .set) :is(input, select) { min-height: 32px; }
+  [data-hosted='tempo'] .pick button { min-height: 32px; }
+}
 /* With the dashboard's bar at the bottom, Tempo's own tabs go on top instead of stacking two bars. */
 @media (max-width: 899px) {
-  .hosted > [data-hosted='tempo'] .nav { order: -1; }
+  .hosted > [data-hosted='tempo'] .nav { order: -1; border-bottom: 1px solid var(--line); }
   .hosted > [data-hosted='tempo'] .nav a { border-top: 0; border-bottom: 2px solid transparent; }
-  .hosted > [data-hosted='tempo'] .nav a.on { border-bottom-color: #fff; }
+  .hosted > [data-hosted='tempo'] .nav a.on { border-bottom-color: var(--accent); }
   .hosted > [data-hosted='tempo'] .status { padding-bottom: 0; }
+  [data-hosted='tempo'] :is(.fld, .set) :is(input, select, textarea) { font-size: 16px; } /* stops iOS zooming in */
 }

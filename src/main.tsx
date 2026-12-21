@@ -1,4 +1,3 @@
-import '@fontsource-variable/figtree'
 import '@/styles/base.css'
 import '@/styles/shell.css'
 import '@/styles/modules.css'

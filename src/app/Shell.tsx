@@ -1,13 +1,14 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import { NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router'
+import { NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router'
 import { MODULES, moduleByPath, type ModuleInfo } from '@/core/modules'
+import { settingsLink } from '@/core/settingsLink'
 import { prefetchPages } from './router'
 
 function NavItem({ item }: { item: ModuleInfo }) {
   const Icon = item.icon
   return (
     <NavLink to={item.path} end={item.path === '/'} viewTransition className="nav-item" data-module={item.id} title={item.name}>
-      <Icon size={20} strokeWidth={1.9} aria-hidden />
+      <Icon size={17} strokeWidth={1.9} aria-hidden />
       <span>{item.name}</span>
     </NavLink>
   )
@@ -17,6 +18,8 @@ const pick = (...ids: string[]) => MODULES.filter((m) => ids.includes(m.id))
 
 export function Shell() {
   const { pathname } = useLocation()
+  const navigate = useNavigate()
+  useEffect(() => { settingsLink.open = (section) => void navigate(`/settings#${section}`, { viewTransition: true }) }, [navigate])
   const current = moduleByPath(pathname)
   const index = current ? MODULES.indexOf(current) : 0
   const previous = useRef(index)

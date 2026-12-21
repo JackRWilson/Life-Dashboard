@@ -4,7 +4,7 @@
   'use strict';
 
   // ---------- Constants ----------
-  const APP_VERSION = '1.43.1'; // shown in the bottom bar; see CHANGELOG.md
+  const APP_VERSION = '1.44.0'; // shown in the bottom bar; see CHANGELOG.md
   const STORAGE_KEY = 'todoCalendar.v1';
   const VIEW_KEY = 'todoCalendar.view';
   const BACKUPS_TO_KEEP = 30;
@@ -1765,8 +1765,12 @@
   const THEMES = ['light', 'dark', 'seasonal', 'seasonal-dark'];
   const THEME_ICON = { light: '☀', dark: '☾', seasonal: '❀', 'seasonal-dark': '✾' };
   const THEME_NAME = { light: 'Light', dark: 'Dark', seasonal: 'Seasonal', 'seasonal-dark': 'Seasonal dark' };
+  // Inside the Life Dashboard, theme and settings are chosen there, once for every app:
+  // window.TALLY_HOST = { theme(), setTheme(t), onTheme(fn), openSettings(page) -> handled? }.
+  const HOST = window.TALLY_HOST || null;
+  const chosenTheme = () => (HOST ? HOST.theme() : state.settings.theme) || 'system';
   const currentTheme = () => {
-    const t = state.settings.theme;
+    const t = chosenTheme();
     return THEMES.includes(t) ? t : (systemDark.matches ? 'dark' : 'light');
   };
   function applyTheme() {
@@ -1778,10 +1782,12 @@
     renderSeason();
   }
   function setTheme(t) {
+    if (HOST) return HOST.setTheme(t); // it calls applyTheme back
     state.settings.theme = t;
     persist();
     applyTheme();
   }
+  if (HOST) HOST.onTheme(applyTheme);
   function stepTheme(delta) {
     const i = THEMES.indexOf(currentTheme());
     setTheme(THEMES[(i + delta + THEMES.length) % THEMES.length]);
@@ -1795,7 +1801,7 @@
     if (!$('#theme-menu').hidden) renderThemeMenu();
   }
   function renderThemeMenu() {
-    const cur = state.settings.theme || 'system';
+    const cur = chosenTheme();
     const item = (value, icon, name) => el('button', {
       type: 'button', role: 'menuitemradio', class: 'theme-item', 'aria-checked': String(cur === value),
       onclick: () => { closeThemeMenu(); setTheme(value); },
@@ -1861,7 +1867,7 @@
 
   function openSettings() {
     $('#settings-dialog h2').after($('#account-section')); // (the notes settings borrow it)
-    $('#set-theme').value = state.settings.theme || 'system';
+    $('#set-theme').value = chosenTheme();
     $('#set-min-rows').value = state.settings.minRows;
     $('#set-continuous').checked = !!state.settings.continuous;
     $('#set-buddy').checked = state.settings.buddy !== false;
@@ -1874,9 +1880,18 @@
     settingsDialog.showModal();
   }
   // The Notes page has its own settings.
-  $('#settings-btn').addEventListener('click', () => (page === 'notes' ? openNotesSettings() : openSettings()));
+  $('#settings-btn').addEventListener('click', () => {
+    if (HOST && HOST.openSettings(page)) return;
+    settingsDialog.classList.remove('tools');
+    if (page === 'notes') openNotesSettings(); else openSettings();
+  });
+  /** For the dashboard's settings: what only Tally itself can do. */
+  window.TallyApp = {
+    openTools() { settingsDialog.classList.add('tools'); openSettings(); },
+    exportNotes: () => $('#nset-export').click(),
+  };
 
-  $('#set-theme').addEventListener('change', (e) => { state.settings.theme = e.target.value; persist(); applyTheme(); });
+  $('#set-theme').addEventListener('change', (e) => setTheme(e.target.value));
   $('#set-min-rows').addEventListener('change', (e) => {
     state.settings.minRows = Math.max(1, Math.min(20, Number(e.target.value) || 1));
     persist(); render();

@@ -284,3 +284,6 @@ dialog.sheet.full[open] { display: flex; }
   background: #2a2b2f; color: #f1f1f3; box-shadow: var(--shadow); font-size: 15px;
 }
 .toast button { margin-left: auto; color: oklch(from var(--month) 0.82 0.12 h); font-weight: 700; }
+
+/* Opened from the Life Dashboard's settings: only what is not set there. */
+.sheet.tools .pref { display: none; }

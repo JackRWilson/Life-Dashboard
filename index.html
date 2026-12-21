@@ -10,7 +10,9 @@
       // Apply a saved theme before first paint, so the page never flashes.
       try {
         var t = JSON.parse(localStorage.getItem('life.theme'))
-        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t
+        var d = document.documentElement.dataset
+        if (t && t !== 'system') d.theme = /dark$/.test(t) ? 'dark' : 'light'
+        if (/^seasonal/.test(t)) d.seasonal = ''
       } catch (e) {}
     </script>
   </head>
