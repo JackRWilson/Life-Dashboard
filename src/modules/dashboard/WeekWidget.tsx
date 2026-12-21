@@ -1,0 +1,73 @@
+import { Check } from 'lucide-react'
+import { Link } from 'react-router'
+import { formatDate, range, useToday, weekStart, type DateKey } from '@/core/dates'
+import { moduleById, type ModuleId } from '@/core/modules'
+import { keptRate, statusOn, useHabits } from '@/modules/habits'
+import { useMeals } from '@/modules/plateful/meals'
+import { taskCounts, useTasks } from '@/modules/tally/tasks'
+import { useWorkouts } from '@/modules/tempo/workouts'
+import { Card } from '@/ui/ui'
+
+/** Every app's week side by side: days across, apps down. */
+export function WeekWidget() {
+  const today = useToday()
+  const days = range(weekStart(today), 7)
+  const { habits, logs } = useHabits()
+  const workouts = useWorkouts()
+  const meals = useMeals()
+  useTasks() // re-render when tasks change
+
+  const rows: { id: ModuleId; cell(d: DateKey): React.ReactNode }[] = [
+    { id: 'tally', cell: (d) => {
+      const { done, total } = taskCounts(d)
+      if (!total) return <span className="muted">No tasks</span>
+      return <><span className="meter"><i style={{ width: `${(done / total) * 100}%` }} /></span>{d <= today ? `${done} of ${total} done` : `${total} planned`}</>
+    } },
+    { id: 'tempo', cell: (d) => {
+      const w = workouts.on(d)
+      if (!w) return <span className="muted">Rest day</span>
+      return <>{w.title}{w.done && <Check className="done-mark" size={15} strokeWidth={2.8} aria-label="completed" />}</>
+    } },
+    { id: 'plateful', cell: (d) => meals.on(d).at(-1)?.name ?? <span className="muted">Not planned</span> },
+    { id: 'habits', cell: (d) => {
+      if (d === today) {
+        const due = habits.filter((h) => h.kind === 'build').map((h) => statusOn(h, logs, d, today)).filter((s) => s !== 'off')
+        const done = due.filter((s) => s === 'done').length
+        if (due.length) return <><span className="meter"><i style={{ width: `${(done / due.length) * 100}%` }} /></span>{done} of {due.length} done</>
+      }
+      const rate = keptRate(habits, logs, [d], today)
+      if (rate === null) return <span className="muted">–</span>
+      return <><span className="meter"><i style={{ width: `${rate * 100}%` }} /></span>{Math.round(rate * 100)}% kept</>
+    } },
+  ]
+
+  return (
+    <Card title="This week" sample>
+      <div className="scroll-x" tabIndex={0} role="region" aria-label="This week by app">
+        <table className="week">
+          <thead>
+            <tr>
+              <td />
+              {days.map((d) => (
+                <th key={d} scope="col" data-today={d === today || undefined} aria-current={d === today ? 'date' : undefined}>
+                  {formatDate(d, { weekday: 'short' })} <b>{Number(d.slice(8))}</b>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ id, cell }) => {
+              const m = moduleById(id)
+              return (
+                <tr key={id} data-module={id}>
+                  <th scope="row"><Link to={m.path} viewTransition><m.icon size={16} className="card-icon" aria-hidden /><span>{m.name}</span></Link></th>
+                  {days.map((d) => <td key={d} data-today={d === today || undefined}>{cell(d)}</td>)}
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  )
+}

@@ -1,0 +1,25 @@
+import { copyFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import react from '@vitejs/plugin-react'
+import type { Plugin } from 'vite'
+import { defineConfig } from 'vitest/config'
+
+// GitHub Pages serves project sites from /<repo-name>/. The deploy workflow sets
+// BASE_PATH from the repository name, so renaming the repo keeps working.
+const base = process.env.BASE_PATH ?? '/Life-Dashboard/'
+
+/** GitHub Pages has no rewrites: it serves 404.html for deep links such as /habits. */
+const spaFallback: Plugin = {
+  name: 'spa-fallback',
+  apply: 'build',
+  writeBundle({ dir }) {
+    if (dir) copyFileSync(`${dir}/index.html`, `${dir}/404.html`)
+  },
+}
+
+export default defineConfig({
+  base,
+  resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  plugins: [react(), spaFallback],
+  test: { environment: 'jsdom' },
+})
