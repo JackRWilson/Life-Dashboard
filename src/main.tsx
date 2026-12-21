@@ -9,6 +9,8 @@ import { RouterProvider } from 'react-router/dom'
 import { router } from '@/app/router'
 import { AuthProvider } from '@/core/auth'
 import { HabitsProvider } from '@/modules/habits'
+import { HealthProvider } from '@/modules/health'
+import { MoodProvider } from '@/modules/mood'
 import { MealsProvider } from '@/modules/plateful'
 import { TasksProvider } from '@/modules/tally'
 import { WorkoutsProvider } from '@/modules/tempo'
@@ -20,7 +22,11 @@ createRoot(document.getElementById('root')!).render(
         <TasksProvider>
           <WorkoutsProvider>
             <MealsProvider>
-              <RouterProvider router={router} />
+              <HealthProvider>
+                <MoodProvider>
+                  <RouterProvider router={router} />
+                </MoodProvider>
+              </HealthProvider>
             </MealsProvider>
           </WorkoutsProvider>
         </TasksProvider>

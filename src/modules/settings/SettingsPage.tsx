@@ -8,6 +8,7 @@ import { isSupabaseConfigured } from '@/core/supabase'
 import { themeStore } from '@/core/theme'
 import { useLayout } from '@/modules/dashboard/widgets'
 import { useHabits } from '@/modules/habits'
+import { useHealth } from '@/modules/health'
 import { useMeals } from '@/modules/plateful'
 import { useTasks } from '@/modules/tally'
 import { useWorkouts } from '@/modules/tempo'
@@ -122,9 +123,35 @@ function Connections() {
         {MODULES.filter((m) => m.standaloneUrl).map((m) => (
           <Row key={m.id} title={m.name} detail={detail(m.id)} />
         ))}
-        <Row title="Garmin" detail="Not connected yet. Sync status and history import will appear here." />
+        <Garmin />
       </ul>
     </Card>
+  )
+}
+
+function Garmin() {
+  const { sync, sample, lastSync, error, syncNow } = useHealth()
+  const { user } = useAuth()
+  const [copied, setCopied] = useState(false)
+  if (sync === 'off') return <Row title="Garmin" detail="Sign in to see your health data and recorded activities here." />
+  if (sync === 'setup') {
+    return (
+      <Row title="Garmin" detail={<>{error && <>{error} </>}The import has to be switched on in Supabase once: publish the garmin-sync function and set its two secrets. The README has the steps. GARMIN_OWNER is your account id: <code>{user?.id}</code></>}>
+        <div className="actions">
+          <button className="btn" onClick={() => void navigator.clipboard.writeText(user?.id ?? '').then(() => setCopied(true))}>{copied ? 'Copied' : 'Copy account id'}</button>
+          <button className="btn" onClick={() => syncNow()}>Try again</button>
+        </div>
+      </Row>
+    )
+  }
+  const last = lastSync && new Date(lastSync).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+  return (
+    <Row title="Garmin" detail={sync === 'busy' ? 'Importing from Garmin…' : <>{sync === 'failed' && error ? <span className="error-text">{error} </span> : null}{last ? `Last synced ${last}.` : sample ? 'Nothing imported yet.' : ''}</>}>
+      <div className="actions">
+        <button className="btn" disabled={sync === 'busy'} onClick={() => syncNow(365)}>Import a year</button>
+        <button className="btn" disabled={sync === 'busy'} onClick={() => syncNow()}>Sync now</button>
+      </div>
+    </Row>
   )
 }
 

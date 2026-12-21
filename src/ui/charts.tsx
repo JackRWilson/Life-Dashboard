@@ -42,6 +42,7 @@ const extent = (values: (number | null)[]): [number, number] => {
   return known.length ? [Math.min(...known), Math.max(...known)] : [0, 1]
 }
 
+/** Needs at least two values. */
 export function Sparkline({ values }: { values: number[] }) {
   const [min, max] = extent(values)
   const x = (i: number) => 4 + (i / (values.length - 1)) * 92
@@ -100,6 +101,7 @@ interface PlotProps {
   height?: number
   yTicks: number[]
   format(v: number): string
+  formatTick?(v: number): string
   labels: string[]
   /** Horizontal center of item i, given the plot width. */
   center(i: number, width: number): number
@@ -108,7 +110,7 @@ interface PlotProps {
 }
 
 /** Axes and the shared hover and keyboard behavior for charts with a category x axis. */
-function Plot({ label, height = 200, yTicks, format, labels, center, tooltip, children }: PlotProps) {
+function Plot({ label, height = 200, yTicks, format, formatTick = format, labels, center, tooltip, children }: PlotProps) {
   const [ref, full] = useWidth()
   const [active, setActive] = useState<number | null>(null)
   const width = Math.max(0, full - M.left - M.right)
@@ -141,7 +143,7 @@ function Plot({ label, height = 200, yTicks, format, labels, center, tooltip, ch
             {yTicks.map((t) => (
               <g key={t}>
                 <line className={t === lo ? 'axis' : 'grid'} x2={width} y1={y(t)} y2={y(t)} />
-                <text className="tick" x={-8} y={y(t)} dy="0.32em" textAnchor="end">{format(t)}</text>
+                <text className="tick" x={-8} y={y(t)} dy="0.32em" textAnchor="end">{formatTick(t)}</text>
               </g>
             ))}
             {labels.map((l, i) => (n - 1 - i) % every === 0 && (
@@ -225,13 +227,19 @@ export function ColumnChart({ title, subtitle, labels, series, format = plain, h
   )
 }
 
-export function LineChart({ title, subtitle, labels, series, format = plain, height }: TimeChartProps) {
+export function LineChart({ title, subtitle, labels, series, format = plain, height, ticks: fixed, formatTick, connect }: TimeChartProps & {
+  /** For values on a fixed scale. */
+  ticks?: number[]
+  formatTick?(v: number): string
+  /** Draws the line across missing values, for things that are only measured now and then. */
+  connect?: boolean
+}) {
   const n = labels.length
   const center = (i: number, w: number) => (n > 1 ? (i * w) / (n - 1) : w / 2)
   return (
     <ChartFrame title={title} subtitle={subtitle} legend={series} table={tableOf(labels, series, format)}>
-      <Plot label={title} height={height} labels={labels} center={center} format={format}
-        yTicks={ticks(...extent(series.flatMap((s) => s.values)))}
+      <Plot label={title} height={height} labels={labels} center={center} format={format} formatTick={formatTick}
+        yTicks={fixed ?? ticks(...extent(series.flatMap((s) => s.values)))}
         tooltip={(i) => series.map((s) => tipRow(s.name, s.color, s.values[i] == null ? 'No data' : format(s.values[i]!)))}>
         {({ width, y, base, active }) => (
           <>
@@ -239,7 +247,7 @@ export function LineChart({ title, subtitle, labels, series, format = plain, hei
             {series.map((s) => {
               let pen = 'M'
               const d = s.values.map((v, i) => {
-                if (v === null) { pen = 'M'; return '' }
+                if (v === null) { if (!connect) pen = 'M'; return '' }
                 const point = `${pen}${center(i, width).toFixed(1)},${y(v).toFixed(1)}`
                 pen = 'L'
                 return point
@@ -249,6 +257,10 @@ export function LineChart({ title, subtitle, labels, series, format = plain, hei
               return (
                 <g key={s.name}>
                   <path className="line" d={d} stroke={s.color} />
+                  {/* A value with gaps on both sides has no line to show it. */}
+                  {s.values.map((v, i) => v !== null && i !== at && (connect ? s.values.includes(null) : s.values[i - 1] == null && s.values[i + 1] == null) && (
+                    <circle key={i} className="dot" cx={center(i, width)} cy={y(v)} r={3.5} fill={s.color} />
+                  ))}
                   {v != null && <circle className="dot" cx={center(at, width)} cy={y(v)} r={4.5} fill={s.color} />}
                 </g>
               )

@@ -40,7 +40,7 @@ export function Shell() {
         <div className="nav-group">{pick('home').map((m) => <NavItem key={m.id} item={m} />)}</div>
         <div className="nav-group nav-apps">
           <h2>Apps</h2>
-          {pick('tally', 'tempo', 'plateful', 'habits').map((m) => <NavItem key={m.id} item={m} />)}
+          {pick('tally', 'tempo', 'plateful', 'habits', 'mood').map((m) => <NavItem key={m.id} item={m} />)}
         </div>
         <div className="nav-group nav-more">
           {pick('insights', 'settings').map((m) => <NavItem key={m.id} item={m} />)}

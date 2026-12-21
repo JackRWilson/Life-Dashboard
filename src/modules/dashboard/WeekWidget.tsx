@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { formatDate, range, useToday, weekStart, type DateKey } from '@/core/dates'
 import { moduleById, type ModuleId } from '@/core/modules'
 import { keptRate, statusOn, useHabits } from '@/modules/habits'
+import { meanScore, MoodDot, moodOf, useMood } from '@/modules/mood'
 import { useMeals } from '@/modules/plateful'
 import { useTasks } from '@/modules/tally'
 import { useWorkouts } from '@/modules/tempo'
@@ -16,6 +17,7 @@ export function WeekWidget() {
   const workouts = useWorkouts()
   const meals = useMeals()
   const tasks = useTasks()
+  const mood = useMood()
 
   const rows: { id: ModuleId; cell(d: DateKey): React.ReactNode }[] = [
     { id: 'tally', cell: (d) => {
@@ -45,10 +47,14 @@ export function WeekWidget() {
       if (rate === null) return <span className="muted">–</span>
       return <><span className="meter"><i style={{ width: `${rate * 100}%` }} /></span>{Math.round(rate * 100)}% kept</>
     } },
+    { id: 'mood', cell: (d) => {
+      const average = meanScore(mood.on(d))
+      return average === null ? <span className="muted">–</span> : <span className="mood-line"><MoodDot color={moodOf(average).color} />{moodOf(average).label}</span>
+    } },
   ]
 
   return (
-    <Card title="This week" sample={tasks.sample || workouts.sample || meals.sample}>
+    <Card title="This week" sample={tasks.sample || workouts.sample || meals.sample || mood.sample}>
       <div className="scroll-x" tabIndex={0} role="region" aria-label="This week by app">
         <table className="week">
           <thead>

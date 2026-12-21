@@ -35,6 +35,7 @@
 [data-module='tempo'] { --mod: light-dark(#1f6cc7, #5ba5f3); }
 [data-module='plateful'] { --mod: light-dark(#b8480c, #f38a51); }
 [data-module='habits'] { --mod: light-dark(#6a4ce2, #a595f3); }
+[data-module='mood'] { --mod: light-dark(#ad3a72, #ec8ab5); }
 
 *, *::before, *::after { box-sizing: border-box; }
 body {

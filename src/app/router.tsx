@@ -10,6 +10,7 @@ const pages: Record<string, () => Promise<{ default: ComponentType }>> = {
   tempo: () => import('@/modules/tempo/TempoPage'),
   plateful: () => import('@/modules/plateful/PlatefulPage'),
   habits: () => import('@/modules/habits/HabitsPage'),
+  mood: () => import('@/modules/mood/MoodPage'),
   insights: () => import('@/modules/insights/InsightsPage'),
   settings: () => import('@/modules/settings/SettingsPage'),
 }

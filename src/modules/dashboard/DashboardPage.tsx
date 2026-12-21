@@ -21,7 +21,7 @@ function useDaySummary(today: string) {
     training.status === 'ready' && (!workouts.length ? 'rest day' : toDo.length ? `${names} for ${formatMinutes(toDo.reduce((n, w) => n + w.minutes, 0))}` : `${names} completed`),
     meal && `${meal.name.toLowerCase()} to cook`,
   ].filter(Boolean).join(', ')
-  return text.charAt(0).toUpperCase() + text.slice(1) + '.'
+  return text && text.charAt(0).toUpperCase() + text.slice(1) + '.'
 }
 
 export function DashboardPage() {

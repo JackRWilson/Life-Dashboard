@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
-import { addDays, formatDate, useToday } from '@/core/dates'
+import { addDays, formatDate, formatMinutes, useToday } from '@/core/dates'
+import { useHealth } from '@/modules/health'
 import { Card, Check } from '@/ui/ui'
 import { useWorkouts } from './WorkoutsProvider'
 
@@ -11,6 +12,7 @@ export function WorkoutWidget() {
   const tomorrow = addDays(today, 1)
   const { on, setDone, sample, status, error } = useWorkouts()
   const workouts = on(today)
+  const recorded = useHealth().activitiesOn(today)
   const next = workouts.find((w) => !w.done && !w.optional) ?? workouts.find((w) => !w.done)
 
   return (
@@ -41,6 +43,16 @@ export function WorkoutWidget() {
             <span className="muted">{formatDate(tomorrow, { weekday: 'short' })}: {on(tomorrow).map((w) => w.title).join(', ') || 'Rest day'}</span>
           </div>
         </>}
+      {recorded.length > 0 && (
+        <>
+          <h3>Recorded by Garmin</h3>
+          <ul className="recorded">
+            {recorded.map((a) => (
+              <li key={a.id}><span className="grow">{a.name ?? a.sport}</span><span className="muted">{[a.miles && a.miles >= 0.1 && `${a.miles.toFixed(1)} mi`, formatMinutes(a.minutes), a.avgHr && `${a.avgHr} bpm`].filter(Boolean).join(', ')}</span></li>
+            ))}
+          </ul>
+        </>
+      )}
     </Card>
   )
 }

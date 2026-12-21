@@ -1,8 +1,8 @@
 import {
-  ChartLine, House, ListTodo, Repeat2, Settings, Dumbbell, UtensilsCrossed, type LucideIcon,
+  ChartLine, House, ListTodo, Repeat2, Settings, Smile, Dumbbell, UtensilsCrossed, type LucideIcon,
 } from 'lucide-react'
 
-export type ModuleId = 'home' | 'tally' | 'tempo' | 'plateful' | 'habits' | 'insights' | 'settings'
+export type ModuleId = 'home' | 'tally' | 'tempo' | 'plateful' | 'habits' | 'mood' | 'insights' | 'settings'
 
 export interface ModuleInfo {
   id: ModuleId
@@ -20,6 +20,7 @@ export const MODULES: ModuleInfo[] = [
   { id: 'tempo', path: '/tempo', name: 'Tempo', icon: Dumbbell, standaloneUrl: 'https://jackrwilson.github.io/Tempo/' },
   { id: 'plateful', path: '/plateful', name: 'Plateful', icon: UtensilsCrossed, standaloneUrl: 'https://jackrwilson.github.io/Plateful/' },
   { id: 'habits', path: '/habits', name: 'Habits', icon: Repeat2 },
+  { id: 'mood', path: '/mood', name: 'Mood', icon: Smile },
   { id: 'insights', path: '/insights', name: 'Insights', icon: ChartLine },
   { id: 'settings', path: '/settings', name: 'Settings', icon: Settings },
 ]

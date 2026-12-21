@@ -1,7 +1,8 @@
 import type { ComponentType } from 'react'
 import { createStore, useStore } from '@/core/store'
 import { HabitsWidget } from '@/modules/habits'
-import { HealthWidget } from '@/modules/health/HealthWidget'
+import { HealthWidget } from '@/modules/health'
+import { MoodWidget } from '@/modules/mood'
 import { NewsWidget } from '@/modules/news/NewsWidget'
 import { MealsWidget } from '@/modules/plateful'
 import { TasksWidget } from '@/modules/tally'
@@ -25,8 +26,9 @@ export const WIDGETS: Widget[] = [
   { id: 'week', name: 'This week', span: 3, component: WeekWidget },
   { id: 'meals', name: 'Meals', span: 1, component: MealsWidget },
   { id: 'health', name: 'Health', span: 2, component: HealthWidget },
+  { id: 'mood', name: 'Mood', span: 1, component: MoodWidget },
   { id: 'weather', name: 'Weather', span: 1, component: WeatherWidget },
-  { id: 'news', name: 'News', span: 2, component: NewsWidget },
+  { id: 'news', name: 'News', span: 1, component: NewsWidget },
 ]
 
 interface Layout { order: string[]; hidden: string[] }

@@ -1,19 +1,87 @@
 import { fromKey, type DateKey } from '@/core/dates'
 import { noise } from '@/core/random'
 
-/** Placeholder daily health data, shaped like the health_daily table Garmin will fill. */
+/** One day from Garmin. Null means the watch did not measure it. */
 export interface HealthDay {
-  sleepMinutes: number
-  sleepScore: number
-  restingHr: number
-  hrv: number
-  steps: number
-  stress: number
-  bodyBattery: number
-  weightLb: number
+  sleepMinutes: number | null
+  sleepScore: number | null
+  restingHr: number | null
+  hrv: number | null
+  steps: number | null
+  stress: number | null
+  bodyBattery: number | null
+  weightLb: number | null
 }
 
-export function healthOn(date: DateKey): HealthDay {
+export const NO_HEALTH: HealthDay = {
+  sleepMinutes: null, sleepScore: null, restingHr: null, hrv: null, steps: null, stress: null, bodyBattery: null, weightLb: null,
+}
+
+/** A recorded swim, ride, run or gym session. */
+export interface Activity {
+  id: string
+  sport: string
+  name: string | null
+  date: DateKey
+  minutes: number
+  miles: number | null
+  avgHr: number | null
+  calories: number | null
+}
+
+export interface HealthRow {
+  date: DateKey
+  sleep_minutes: number | null
+  sleep_score: number | null
+  resting_hr: number | null
+  hrv_ms: number | null
+  steps: number | null
+  stress_avg: number | null
+  body_battery_high: number | null
+  weight_kg: number | string | null
+}
+
+export interface ActivityRow {
+  external_id: string
+  sport: string
+  name: string | null
+  local_date: DateKey
+  duration_s: number
+  distance_m: number | string | null
+  avg_hr: number | null
+  calories: number | null
+}
+
+export const healthFromRow = (r: HealthRow): HealthDay => ({
+  sleepMinutes: r.sleep_minutes,
+  sleepScore: r.sleep_score,
+  restingHr: r.resting_hr,
+  hrv: r.hrv_ms,
+  steps: r.steps,
+  stress: r.stress_avg,
+  bodyBattery: r.body_battery_high,
+  weightLb: r.weight_kg === null ? null : Math.round(Number(r.weight_kg) * 22.0462) / 10,
+})
+
+export const activityFromRow = (r: ActivityRow): Activity => ({
+  id: r.external_id,
+  sport: r.sport,
+  name: r.name,
+  date: r.local_date,
+  minutes: Math.round(r.duration_s / 60),
+  miles: r.distance_m === null ? null : Number(r.distance_m) / 1609.344,
+  avgHr: r.avg_hr,
+  calories: r.calories,
+})
+
+/** Mean of the values that exist. */
+export function average(values: (number | null)[]): number | null {
+  const known = values.filter((v) => v !== null)
+  return known.length ? known.reduce((a, b) => a + b, 0) / known.length : null
+}
+
+/** Placeholder data, until Garmin is connected. */
+export function sampleHealthOn(date: DateKey): HealthDay {
   const day = Math.round(fromKey(date).getTime() / 86_400_000)
   const sleep = noise(date + 'sleep')
   const wave = Math.sin(day / 17)

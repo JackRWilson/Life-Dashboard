@@ -1,0 +1,3 @@
+[functions.garmin-sync]
+# The function checks the signed-in user itself, and only accepts one.
+verify_jwt = false
