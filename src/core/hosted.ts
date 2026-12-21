@@ -19,6 +19,7 @@ export interface HostedEnv {
   cancelAnimationFrame: typeof window.cancelAnimationFrame
   matchMedia: typeof window.matchMedia
   location: Location
+  history: History
   self: unknown
 }
 
@@ -26,12 +27,12 @@ export interface HostedPage {
   page: string
   html: string
   metas: string
-  run(env: HostedEnv): void
+  run(env: HostedEnv): void | Promise<void>
 }
 
 export interface HostedApp {
   /** Runs the app without showing it, e.g. so widgets can use its data. Showing it does this too. */
-  start(): void
+  start(): void | Promise<void>
   show(parent: HTMLElement): void
   hide(): void
   /** What the app put on its window. */
@@ -39,7 +40,7 @@ export interface HostedApp {
   /** For apps that keep the current page in location.hash. */
   hash: string
   /** Called when the app itself goes to another page. */
-  onHash: ((hash: string) => void) | null
+  onHash: ((hash: string, replace: boolean) => void) | null
 }
 
 type Listener = EventListenerOrEventListenerObject
@@ -163,6 +164,9 @@ export function hostApp({ page, html, metas, run }: HostedPage, globals: Record<
   })
 
   let hash = ''
+  /** Pages before this one, and how many of them are entries in the browser's history. */
+  const past: string[] = []
+  let steps = 0
   function setHash(next: string) {
     next = next && !next.startsWith('#') ? `#${next}` : next
     if (next === '#') next = ''
@@ -172,12 +176,46 @@ export function hostApp({ page, html, metas, run }: HostedPage, globals: Record<
     if (started) setTimeout(() => hashListeners.forEach((fn) => fn(new Event('hashchange'))))
     return true
   }
-  const goTo = (next: string) => { if (setHash(next) && active) app.onHash?.(hash) }
-  const location: Location = !ownHash ? window.location : new Proxy(window.location, {
-    get: (target, key) => (key === 'hash' ? hash : read(target, key)),
-    set(target, key, value) {
+  function goTo(next: string, replace = false) {
+    const from = hash
+    if (!setHash(next)) return
+    if (!replace) past.push(from)
+    if (!active) return
+    if (!replace) steps++
+    app.onHash?.(hash, replace)
+  }
+  const isHash = (url: unknown): url is string => typeof url === 'string' && url.startsWith('#')
+  const history: History = !ownHash ? window.history : new Proxy(window.history, {
+    get(target, key) {
+      if (key === 'pushState') {
+        return (state: unknown, title: string, url?: string) => {
+          if (!isHash(url)) return target.pushState(state, title, url)
+          // Unlike setting location.hash, this makes no hashchange event.
+          hash = url
+          steps++
+          app.onHash?.(url, false)
+        }
+      }
+      if (key === 'back') {
+        return () => {
+          // Only go back in the browser while that stays inside this app.
+          if (steps > 0) target.back()
+          else goTo(past.pop() ?? '', true)
+        }
+      }
+      return read(target, key)
+    },
+  })
+  const location: Location = !ownHash ? window.location : new Proxy({} as Location, {
+    // Not a stand-in for the real one, whose methods can't be replaced.
+    get(_, key) {
+      if (key === 'hash') return hash
+      if (key === 'replace') return (url: string) => (isHash(url) ? goTo(url, true) : window.location.replace(url))
+      return read(window.location, key)
+    },
+    set(_, key, value) {
       if (key === 'hash') goTo(String(value))
-      else Reflect.set(target, key, value, target)
+      else Reflect.set(window.location, key, value, window.location)
       return true
     },
   })
@@ -190,7 +228,7 @@ export function hostApp({ page, html, metas, run }: HostedPage, globals: Record<
     })
   }
 
-  const ownWindow: Record<PropertyKey, unknown> = { ...globals, ...events(window), ...frames, ...media, document: documentProxy, location }
+  const ownWindow: Record<PropertyKey, unknown> = { ...globals, ...events(window), ...frames, ...media, document: documentProxy, location, history }
   const windowProxy = new Proxy(window, {
     get: (_, key) => (key in ownWindow ? ownWindow[key] : read(window, key)),
     set(_, key, value) {
@@ -206,17 +244,25 @@ export function hostApp({ page, html, metas, run }: HostedPage, globals: Record<
     exports: ownWindow,
     onHash: null,
     get hash() { return hash },
-    set hash(next) { setHash(next) },
+    set hash(next) {
+      const from = hash
+      if (!setHash(next)) return
+      if (hash === past.at(-1)) {
+        past.pop()
+        steps = Math.max(0, steps - 1)
+      } else past.push(from)
+    },
     start() {
       if (started) return
       started = true
-      run({ ...events(window), ...frames, ...media, window: windowProxy, self: windowProxy, document: documentProxy, location })
+      return run({ ...events(window), ...frames, ...media, window: windowProxy, self: windowProxy, document: documentProxy, location, history })
     },
     show(parent) {
       parent.append(host)
       active = true
+      steps = 0
       host.focus({ preventScroll: true })
-      if (!started) return app.start()
+      if (!started) return void app.start()
       const callbacks = waiting
       waiting = []
       callbacks.forEach((fn) => window.requestAnimationFrame(fn))

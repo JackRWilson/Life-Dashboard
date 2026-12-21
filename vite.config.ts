@@ -1,7 +1,7 @@
 import { copyFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
-import type { Plugin } from 'vite'
+import { defaultClientConditions, type Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 import { hostedApps } from './build/hosted-app.ts'
 
@@ -20,7 +20,12 @@ const spaFallback: Plugin = {
 
 export default defineConfig({
   base,
-  resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  worker: { format: 'es' },
+  resolve: {
+    // Plateful's photo reader fetches its runtime from Plateful's own site instead of bundling a copy.
+    conditions: ['onnxruntime-web-use-extern-wasm', ...defaultClientConditions],
+    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+  },
   plugins: [hostedApps(), react(), spaFallback],
   // Real light-dark(): the build's stand-in for older browsers breaks when an app inherits the theme.
   // Hosting apps needs @scope, so older browsers are out anyway.

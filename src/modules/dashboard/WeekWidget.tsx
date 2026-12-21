@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { formatDate, range, useToday, weekStart, type DateKey } from '@/core/dates'
 import { moduleById, type ModuleId } from '@/core/modules'
 import { keptRate, statusOn, useHabits } from '@/modules/habits'
-import { useMeals } from '@/modules/plateful/meals'
+import { useMeals } from '@/modules/plateful'
 import { useTasks } from '@/modules/tally'
 import { useWorkouts } from '@/modules/tempo'
 import { Card } from '@/ui/ui'
@@ -30,7 +30,11 @@ export function WeekWidget() {
       if (!list.length) return <span className="muted">Rest day</span>
       return list.map((w) => <div key={w.id}>{w.title}{w.done && <Check className="done-mark" size={15} strokeWidth={2.8} aria-label="completed" />}</div>)
     } },
-    { id: 'plateful', cell: (d) => meals.on(d).at(-1)?.name ?? <span className="muted">Not planned</span> },
+    { id: 'plateful', cell: (d) => {
+      if (meals.status === 'loading' || meals.status === 'failed') return <span className="muted">–</span>
+      const list = meals.on(d)
+      return list.length ? list.map((m) => <div key={m.id}>{m.name}</div>) : <span className="muted">Not planned</span>
+    } },
     { id: 'habits', cell: (d) => {
       if (d === today) {
         const due = habits.filter((h) => h.kind === 'build').map((h) => statusOn(h, logs, d, today)).filter((s) => s !== 'off')
@@ -44,7 +48,7 @@ export function WeekWidget() {
   ]
 
   return (
-    <Card title="This week" sample>
+    <Card title="This week" sample={tasks.sample || workouts.sample || meals.sample}>
       <div className="scroll-x" tabIndex={0} role="region" aria-label="This week by app">
         <table className="week">
           <thead>

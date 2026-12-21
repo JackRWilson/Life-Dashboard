@@ -1,26 +1,32 @@
+import { Link } from 'react-router'
 import { addDays, formatMinutes, useToday } from '@/core/dates'
 import { Card } from '@/ui/ui'
-import { useMeals, type PlannedMeal } from './meals'
-
-export function MealList({ meals }: { meals: PlannedMeal[] }) {
-  if (!meals.length) return <p className="muted">Nothing is planned.</p>
-  return (
-    <ul className="rows">
-      {meals.map((m) => (
-        <li key={m.id}><span className="grow">{m.name}</span><span className="muted">{formatMinutes(m.minutes)}</span></li>
-      ))}
-    </ul>
-  )
-}
+import { useMeals } from './MealsProvider'
 
 export function MealsWidget() {
   const today = useToday()
-  const { on, sample } = useMeals()
-  const next = on(addDays(today, 1)).at(-1)
+  const { on, sample, status, error } = useMeals()
+  const meals = on(today)
+  const next = on(addDays(today, 1)).map((m) => m.name).join(', ')
   return (
     <Card title="Meals" module="plateful" sample={sample} className="fill">
-      <MealList meals={on(today)} />
-      {next && <p className="card-footer muted">Tomorrow: {next.name}</p>}
+      {status === 'loading' ? <p className="muted">Loading meals…</p>
+        : status === 'failed' ? <p className="error-text" role="alert">Plateful could not be loaded. {error ?? 'Reload to try again.'}</p>
+        : status === 'empty' ? <p className="muted">There are no meals in this account yet. <Link to="/plateful#/meals" viewTransition>Add some in Plateful</Link>, or sign in there on the device that has them.</p>
+        : <>
+          {meals.length ? (
+            <ul className="rows">
+              {meals.map((m) => (
+                <li key={m.id}>
+                  <Link className="grow row-link" to={sample ? '/plateful' : `/plateful#/meals/${m.id}`} viewTransition>{m.name}</Link>
+                  {m.minutes && <span className="muted">{formatMinutes(m.minutes)}</span>}
+                </li>
+              ))}
+            </ul>
+          ) : <p className="muted">Nothing is planned. <Link to="/plateful#/plan" viewTransition>Plan a meal</Link></p>}
+          {error && <p className="error-text" role="alert">{error}</p>}
+          {next && <p className="card-footer muted">Tomorrow: {next}</p>}
+        </>}
     </Card>
   )
 }

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { formatDate, formatMinutes, useToday, weekStart } from '@/core/dates'
 import { ensureSampleWeek, useTasks } from '@/modules/tally'
 import { useWorkouts } from '@/modules/tempo'
-import { useMeals } from '@/modules/plateful/meals'
+import { useMeals } from '@/modules/plateful'
 import { PageHeader } from '@/ui/ui'
 import { useLayout } from './widgets'
 

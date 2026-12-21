@@ -159,3 +159,7 @@ i[data-level] { background: color-mix(in oklab, var(--mod) var(--heat), var(--su
   .habit-toggle { width: 38px; height: 38px; }
   .heatmap { gap: 2px; } .heatmap i { border-radius: 2px; }
 }
+
+/* Meals */
+.row-link { color: inherit; text-decoration: none; }
+.row-link:hover { text-decoration: underline; }

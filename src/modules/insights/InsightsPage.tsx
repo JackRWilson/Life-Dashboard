@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { addDays, formatMinutes, range, shortDate, useToday, weekStart, type DateKey } from '@/core/dates'
 import { keptRate, useHabits } from '@/modules/habits'
 import { healthOn } from '@/modules/health/health'
-import { wasPlanned } from '@/modules/plateful/meals'
+import { useMeals } from '@/modules/plateful'
 import { useTasks } from '@/modules/tally'
 import { useWorkouts, type Workout } from '@/modules/tempo'
 import { ColumnChart, LineChart, ScatterChart, type Point } from '@/ui/charts'
@@ -27,6 +27,7 @@ export default function InsightsPage() {
   const { habits, logs, sample } = useHabits()
   const taskList = useTasks()
   const workouts = useWorkouts()
+  const meals = useMeals()
   const trainedOn = (d: DateKey) => workouts.on(d).filter((w) => w.done)
   const [span, setSpan] = useState<'4' | '12' | '26'>('12')
 
@@ -50,7 +51,7 @@ export default function InsightsPage() {
   // Today is left out of habit rates until it is over.
   const kept = weeks.map((w) => { const r = keptRate(habits, logs, w.filter((d) => d < today), today); return r === null ? null : r * 100 })
 
-  const own = [!taskList.sample && 'tasks', !workouts.sample && 'workouts', !sample && 'habits'].filter((x) => x !== false)
+  const own = [!taskList.sample && 'tasks', !workouts.sample && 'workouts', !meals.sample && 'meals', !sample && 'habits'].filter((x) => x !== false)
   const list = own.length > 1 ? `${own.slice(0, -1).join(', ')} and ${own.at(-1)}` : own[0] ?? ''
   const days = weeks.flat()
   const overall = keptRate(habits, logs, days.filter((d) => d < today), today)
@@ -89,7 +90,7 @@ export default function InsightsPage() {
           {/* Tempo plans runs and rides by time, so real distances have to come from Garmin. */}
           {workouts.sample && <ColumnChart title="Mileage" subtitle="Running and cycling, miles per week" labels={labels}
             series={SPORTS.slice(0, 2).map((s) => ({ name: s.name, color: s.color, values: training.map((w) => sum(w.filter((t) => t.kind === s.id).map((t) => t.miles ?? 0))) }))} />}
-          <ColumnChart title="Meal planning" subtitle="Days with a planned meal, per week" labels={labels} series={[{ name: 'Days planned', color: BLUE, values: weeks.map((w) => w.filter(wasPlanned).length) }]} />
+          <ColumnChart title="Meal planning" subtitle="Days with a planned meal, per week" labels={labels} series={[{ name: 'Days planned', color: BLUE, values: weeks.map((w) => w.filter((d) => meals.on(d).length).length) }]} />
         </div>
 
         <h2 className="section-title">Health</h2>

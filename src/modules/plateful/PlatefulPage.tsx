@@ -1,26 +1,9 @@
-import { formatDate, range, useToday, weekStart } from '@/core/dates'
-import { AppPending } from '@/ui/AppPending'
-import { Card, PageHeader } from '@/ui/ui'
-import { MealList } from './MealsWidget'
-import { useMeals } from './meals'
+import { HostedView } from '@/ui/HostedView'
+import { startPlateful } from './app'
 
+const start = () => startPlateful().then((p) => p.app)
+
+/** The real Plateful app, running inside the dashboard. Its source is in vendor/plateful. */
 export default function PlatefulPage() {
-  const today = useToday()
-  const { on } = useMeals()
-  return (
-    <>
-      <PageHeader title="Plateful">Weekly meal planning and shopping lists.</PageHeader>
-      <AppPending app="plateful">
-        This is a preview of the week with sample meals. Your real recipes, plan and shopping list are still in the Plateful app.
-      </AppPending>
-      <div className="day-grid">
-        {range(weekStart(today), 7).map((d) => (
-          <Card key={d} title={formatDate(d, { weekday: 'long' })} className={d === today ? 'is-today' : ''}
-            aside={<span className="muted">{formatDate(d, { month: 'short', day: 'numeric' })}</span>}>
-            <MealList meals={on(d)} />
-          </Card>
-        ))}
-      </div>
-    </>
-  )
+  return <HostedView name="Plateful" start={start} />
 }

@@ -12,7 +12,10 @@ import { excludeHosted, scopePage } from './scope-css.ts'
  */
 const PREFIX = 'virtual:hosted/'
 /** Everything the function shadows. src/core/hosted.ts provides these. */
-const SHADOWED = ['window', 'document', 'addEventListener', 'removeEventListener', 'requestAnimationFrame', 'cancelAnimationFrame', 'matchMedia', 'location', 'self']
+const SHADOWED = ['window', 'document', 'addEventListener', 'removeEventListener', 'requestAnimationFrame', 'cancelAnimationFrame', 'matchMedia', 'location', 'history', 'self']
+/** Apps with a build step run from source: vendor/<folder>/src/main.tsx. Imported as virtual:hosted/<folder>/app. */
+const ENV = 'virtual:hosted-env/'
+const PWA = 'virtual:pwa-register/react'
 const MIME: Record<string, string> = { '.png': 'image/png', '.svg': 'image/svg+xml' }
 
 export function hostedApps(): Plugin {
@@ -24,11 +27,32 @@ export function hostedApps(): Plugin {
     return { dir, page: page === 'index' ? app : page, html: readFileSync(resolve(dir, `${page}.html`), 'utf8') }
   }
 
+  /** Which source-hosted app a file belongs to. */
+  const sourceApp = (id: string) => /\/vendor\/([^/]+)\/src\//.exec(id.replaceAll('\\', '/'))?.[1]
+
   return {
     name: 'hosted-apps',
     enforce: 'pre',
-    resolveId: (id) => (id.startsWith(PREFIX) ? `\0${id}` : undefined),
+    resolveId(id, importer) {
+      if (id.startsWith(PREFIX) || id.startsWith(ENV) || id === PWA) return `\0${id}`
+      // Hosted apps use the dashboard's fonts.
+      if (id.startsWith('@fontsource') && importer && sourceApp(importer)) return `\0${PREFIX}no-font`
+    },
     load(id) {
+      if (id === `\0${PWA}`) return 'export const useRegisterSW = () => ({ needRefresh: [false], updateServiceWorker: async () => {} })'
+      if (id === `\0${PREFIX}no-font`) return ''
+      if (id.startsWith(`\0${ENV}`)) return `export let ${SHADOWED.join(', ')}\nexport const provide = (env) => { ({ ${SHADOWED.join(', ')} } = env) }`
+      const app = /^\0virtual:hosted\/([^/]+)\/app$/.exec(id)?.[1]
+      if (app) {
+        return `import { provide } from '${ENV}${app}'
+export const page = ${JSON.stringify(app)}
+export const html = '<div id="root"></div>'
+export const metas = '<meta name="theme-color">'
+export async function run(env) {
+  provide(env)
+  await import(${JSON.stringify(resolve(vendor, app, 'src/main.tsx').replaceAll('\\', '/'))})
+}`
+      }
       if (!id.startsWith(`\0${PREFIX}`)) return
       const { dir, page, html } = parse(id)
       const read = (file: string) => {
@@ -64,6 +88,16 @@ ${scripts.join('\n')}
 }`
     },
     transform(code, id) {
+      const app = sourceApp(id)
+      if (app && /\.css$/.test(id)) return { code: scopePage(code, `[data-hosted='${app}']`), map: null }
+      if (app && /\.tsx?$/.test(id)) {
+        const { version } = JSON.parse(readFileSync(resolve(vendor, app, 'package.json'), 'utf8')) as { version: string }
+        const site = `https://jackrwilson.github.io/${app[0]!.toUpperCase()}${app.slice(1)}/`
+        const own = code.replaceAll('__APP_VERSION__', JSON.stringify(version)).replaceAll('import.meta.env.BASE_URL', JSON.stringify(site))
+        // The app's window, document and so on are the stand-ins, as for plain apps.
+        const used = SHADOWED.filter((n) => new RegExp(`(?<![.\\w$'"\\-/])${n}\\b(?!['":])`).test(own))
+        return { code: used.length ? `import { ${used.join(', ')} } from '${ENV}${app}';${own}` : own, map: null }
+      }
       if (/\/src\/styles\/[^/]+\.css$/.test(id.replaceAll('\\', '/'))) return { code: excludeHosted(code), map: null }
     },
   }

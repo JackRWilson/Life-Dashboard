@@ -19,7 +19,7 @@ export function HostedView({ name, start, onShow }: { name: string; start(): Pro
     start().then((ready) => {
       if (left || !ref.current) return
       shown = ready
-      ready.onHash = (next) => navigate({ hash: next }, { preventScrollReset: true })
+      ready.onHash = (next, replace) => navigate({ hash: next }, { replace, preventScrollReset: true })
       // An address with a page in it wins; otherwise the app is where you left it.
       if (latest.current.hash) ready.hash = latest.current.hash
       else if (ready.hash) navigate({ hash: ready.hash }, { replace: true, preventScrollReset: true })

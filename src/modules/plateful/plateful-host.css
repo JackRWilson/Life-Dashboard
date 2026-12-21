@@ -1,0 +1,7 @@
+/* Where Plateful sits inside the dashboard. */
+.hosted > [data-hosted='plateful'] {
+  color-scheme: inherit; /* the dashboard's theme */
+  --bottom: var(--nav-h);
+}
+[data-hosted='plateful'] .add-item { left: var(--nav-w); }
+[data-hosted='plateful'] .toast-region { left: calc(var(--nav-w) + 16px); }

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Download, ExternalLink } from 'lucide-react'
+import { ArrowDown, ArrowUp, Download } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useAuth } from '@/core/auth'
 import { toKey } from '@/core/dates'
@@ -8,6 +8,7 @@ import { isSupabaseConfigured } from '@/core/supabase'
 import { themeStore } from '@/core/theme'
 import { useLayout } from '@/modules/dashboard/widgets'
 import { useHabits } from '@/modules/habits'
+import { useMeals } from '@/modules/plateful'
 import { useTasks } from '@/modules/tally'
 import { useWorkouts } from '@/modules/tempo'
 import { Card, Check, PageHeader, Segmented } from '@/ui/ui'
@@ -80,11 +81,11 @@ function Account() {
         {!isSupabaseConfigured ? (
           <Row title="Sign-in is not set up" detail="Your habits are saved in this browser only. Add a Supabase project to sync them between devices; the README has the steps." />
         ) : auth.status === 'signed-in' ? (
-          <Row title={auth.user?.email ?? 'Signed in'} detail="Your habits, tasks and workouts sync to your account.">
+          <Row title={auth.user?.email ?? 'Signed in'} detail="Your habits, tasks, workouts and meals sync to your account.">
             <button className="btn" onClick={auth.signOut}>Sign out</button>
           </Row>
         ) : (
-          <Row title="Not signed in" detail="Sign in to see your tasks and workouts and sync your habits.">
+          <Row title="Not signed in" detail="Sign in to see your tasks, workouts and meals and sync your habits.">
             <button className="btn primary" disabled={auth.status === 'loading'} onClick={auth.signIn}>Sign in with Google</button>
           </Row>
         )}
@@ -97,6 +98,7 @@ function Account() {
 function Connections() {
   const tasks = useTasks()
   const workouts = useWorkouts()
+  const meals = useMeals()
   const detail = (id: string) => {
     if (id === 'tempo') {
       if (workouts.sample) return 'Sign in to see your workouts here.'
@@ -104,7 +106,12 @@ function Connections() {
       if (workouts.error) return workouts.error
       return workouts.status === 'ready' ? 'Connected. Workouts sync both ways.' : workouts.status === 'failed' ? 'Could not be loaded.' : 'Connecting…'
     }
-    if (id !== 'tally') return 'Not connected yet. The dashboard shows sample data.'
+    if (id === 'plateful') {
+      if (meals.sample) return 'Sign in to see your meals here.'
+      if (meals.status === 'empty') return 'No meals in this account yet.'
+      if (meals.error) return meals.error
+      return meals.status === 'ready' ? 'Connected. Meals and lists sync both ways.' : meals.status === 'failed' ? 'Could not be loaded.' : 'Connecting…'
+    }
     if (tasks.sample) return 'Sign in to see your Tally tasks here.'
     if (tasks.status === 'missing') return 'No Tally data in this account yet.'
     return tasks.status === 'ready' ? 'Connected. Tasks sync both ways.' : tasks.status === 'failed' ? 'Could not be reached.' : 'Connecting…'
@@ -113,9 +120,7 @@ function Connections() {
     <Card title="Connected apps">
       <ul className="rows settings-rows">
         {MODULES.filter((m) => m.standaloneUrl).map((m) => (
-          <Row key={m.id} title={m.name} detail={detail(m.id)}>
-            {m.id === 'plateful' && <a className="btn" href={m.standaloneUrl} target="_blank" rel="noreferrer">Open app<ExternalLink size={16} aria-hidden /></a>}
-          </Row>
+          <Row key={m.id} title={m.name} detail={detail(m.id)} />
         ))}
         <Row title="Garmin" detail="Not connected yet. Sync status and history import will appear here." />
       </ul>
