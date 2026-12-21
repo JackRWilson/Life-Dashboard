@@ -73,6 +73,7 @@ main:focus { outline: none; }
 .btn.primary:hover:not(:disabled) { background: color-mix(in oklab, var(--ink) 86%, var(--bg)); }
 .btn.quiet { border-color: transparent; background: none; color: var(--muted); }
 .btn.danger { background: light-dark(#b3261e, #c93a31); border-color: transparent; color: #fff; }
+.text-btn { padding: 0; border: 0; background: none; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .danger-text.btn { color: var(--danger); }
 .btn.is-done { color: var(--mod); border-color: currentColor; background: none; }
 .icon-btn {

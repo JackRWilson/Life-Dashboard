@@ -8,6 +8,7 @@ import { isSupabaseConfigured } from '@/core/supabase'
 import { themeStore } from '@/core/theme'
 import { useLayout } from '@/modules/dashboard/widgets'
 import { useHabits } from '@/modules/habits'
+import { useTasks } from '@/modules/tally'
 import { Card, Check, PageHeader, Segmented } from '@/ui/ui'
 
 function Row({ title, detail, children }: { title: string; detail?: ReactNode; children?: ReactNode }) {
@@ -78,11 +79,11 @@ function Account() {
         {!isSupabaseConfigured ? (
           <Row title="Sign-in is not set up" detail="Your habits are saved in this browser only. Add a Supabase project to sync them between devices; the README has the steps." />
         ) : auth.status === 'signed-in' ? (
-          <Row title={auth.user?.email ?? 'Signed in'} detail="Your habits sync to your account.">
+          <Row title={auth.user?.email ?? 'Signed in'} detail="Your habits and Tally tasks sync to your account.">
             <button className="btn" onClick={auth.signOut}>Sign out</button>
           </Row>
         ) : (
-          <Row title="Not signed in" detail="Sign in to sync your habits between devices.">
+          <Row title="Not signed in" detail="Sign in to see your Tally tasks and sync your habits.">
             <button className="btn primary" disabled={auth.status === 'loading'} onClick={auth.signIn}>Sign in with Google</button>
           </Row>
         )}
@@ -93,11 +94,18 @@ function Account() {
 }
 
 function Connections() {
+  const tasks = useTasks()
+  const detail = (id: string) => {
+    if (id !== 'tally') return 'Not connected yet. The dashboard shows sample data.'
+    if (tasks.sample) return 'Sign in to see your Tally tasks here.'
+    if (tasks.status === 'missing') return 'No Tally data in this account yet.'
+    return tasks.status === 'ready' ? 'Connected. Tasks sync both ways.' : tasks.status === 'failed' ? 'Could not be reached.' : 'Connecting…'
+  }
   return (
     <Card title="Connected apps">
       <ul className="rows settings-rows">
         {MODULES.filter((m) => m.standaloneUrl).map((m) => (
-          <Row key={m.id} title={m.name} detail="Not connected yet. The dashboard shows sample data.">
+          <Row key={m.id} title={m.name} detail={detail(m.id)}>
             <a className="btn" href={m.standaloneUrl} target="_blank" rel="noreferrer">Open app<ExternalLink size={16} aria-hidden /></a>
           </Row>
         ))}
@@ -131,7 +139,7 @@ function Data() {
           <button className="btn" onClick={download}><Download size={16} aria-hidden />Download</button>
         </Row>
         <Row title="Reset this browser" detail={confirming
-          ? 'This deletes the settings, tasks and habits saved in this browser. Habits synced to an account stay there. Tally, Tempo and Plateful are not affected.'
+          ? 'This deletes the settings, sample tasks and habits saved in this browser. Habits and tasks in your account stay there. Tally, Tempo and Plateful are not affected.'
           : 'Start over with the sample data and the default layout.'}>
           {confirming ? (
             <div className="actions">

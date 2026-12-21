@@ -1,15 +1,17 @@
 import { useToday } from '@/core/dates'
 import { Card } from '@/ui/ui'
 import { TaskList } from './TaskList'
-import { useTasks } from './tasks'
+import { useTasks } from './TasksProvider'
+import { TasksStatus } from './TasksStatus'
 
 export function TasksWidget() {
   const today = useToday()
   const tasks = useTasks()
-  const items = tasks.on(today)
+  const { done, total } = tasks.counts(today)
   return (
-    <Card title="Tasks" module="tally" sample={tasks.sample} className="fill"
-      aside={items.length > 0 && <span className="muted">{items.filter((t) => t.done).length} of {items.length} done</span>}>
+    <Card title="Tasks" module="tally" sample={tasks.sample}
+      aside={total > 0 && <span className="muted">{done} of {total} done</span>}>
+      <TasksStatus />
       <TaskList date={today} />
     </Card>
   )

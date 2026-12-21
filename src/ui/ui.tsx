@@ -43,8 +43,8 @@ export function Card({ title, module, sample, aside, className = '', children }:
   )
 }
 
-export function Check({ checked, label, onChange }: { checked: boolean; label: string; onChange(): void }) {
-  return <input type="checkbox" className="check" checked={checked} onChange={onChange} aria-label={label} />
+export function Check({ checked, label, disabled, onChange }: { checked: boolean; label: string; disabled?: boolean; onChange(): void }) {
+  return <input type="checkbox" className="check" checked={checked} disabled={disabled} onChange={onChange} aria-label={label} />
 }
 
 export function Segmented<T extends string>({ label, value, options, onChange }: {

@@ -4,7 +4,7 @@ import { formatDate, range, useToday, weekStart, type DateKey } from '@/core/dat
 import { moduleById, type ModuleId } from '@/core/modules'
 import { keptRate, statusOn, useHabits } from '@/modules/habits'
 import { useMeals } from '@/modules/plateful/meals'
-import { taskCounts, useTasks } from '@/modules/tally/tasks'
+import { useTasks } from '@/modules/tally'
 import { useWorkouts } from '@/modules/tempo/workouts'
 import { Card } from '@/ui/ui'
 
@@ -15,11 +15,12 @@ export function WeekWidget() {
   const { habits, logs } = useHabits()
   const workouts = useWorkouts()
   const meals = useMeals()
-  useTasks() // re-render when tasks change
+  const tasks = useTasks()
 
   const rows: { id: ModuleId; cell(d: DateKey): React.ReactNode }[] = [
     { id: 'tally', cell: (d) => {
-      const { done, total } = taskCounts(d)
+      if (tasks.status !== 'ready') return <span className="muted">–</span>
+      const { done, total } = tasks.counts(d)
       if (!total) return <span className="muted">No tasks</span>
       return <><span className="meter"><i style={{ width: `${(done / total) * 100}%` }} /></span>{d <= today ? `${done} of ${total} done` : `${total} planned`}</>
     } },

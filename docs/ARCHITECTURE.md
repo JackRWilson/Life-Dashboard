@@ -14,7 +14,7 @@ supabase/migrations/   Database schema and access rules
 ## Decisions
 
 **One data hook per source.** Widgets and pages never know where data comes from. Placeholder
-data lives in `tally/tasks.ts`, `tempo/workouts.ts`, `plateful/meals.ts` and `health/health.ts`.
+data lives in `tally/sample.ts`, `tempo/workouts.ts`, `plateful/meals.ts` and `health/health.ts`.
 To connect a real source, change that file; its callers stay as they are.
 
 **Works without an account.** Habits are kept in the browser until you sign in, then in Supabase.
@@ -39,12 +39,23 @@ It also means every key this app writes must start with `life.` (see `core/store
 
 | App | Data today | First step | Later |
 | --- | --- | --- | --- |
-| Tally | `tally_data`, one JSON document per user, with a `version` for conflicts | Read it, and write ticks back using the same version check | Move to `tasks` once Tally itself uses it |
+| Tally | `tally_data`, one JSON document per user, with a `version` for conflicts | **Done:** tasks are read and edited in place (see below) | Notes and month view; move to `tasks` once Tally itself uses it |
 | Tempo | `localStorage['tempo.v1']` | Read it on the same device; ticks go through Tempo's own format | Sync through `workouts` |
 | Plateful | IndexedDB (Dexie); already React and TypeScript | Move its `features/` in as a module | Sync through `meals` and `meal_plan_entries` |
 
 **One owner per record.** Until an app itself uses the shared tables, its current storage stays the
 source of truth. Copying records into both places would let them drift apart.
+
+## How Tally editing works
+
+`tally_data` holds a user's whole Tally in one document, so a careless save could undo changes made
+elsewhere. `tally/sync.ts` never saves a copy it merged itself:
+
+- Each click is a small operation (`tally/ops.ts`) applied to the latest version. The save only goes
+  through if that version is still current; otherwise it reloads and applies the operation again.
+- Notes, settings and unknown fields pass through unchanged.
+- It never creates a document, and becomes read-only if `version` is not the format in `tally/core.ts`.
+  **When Tally's format changes, update `TALLY_FORMAT` and the rules there.**
 
 ## Garmin
 

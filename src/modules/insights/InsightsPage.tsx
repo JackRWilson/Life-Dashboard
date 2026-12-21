@@ -3,7 +3,7 @@ import { addDays, formatMinutes, range, shortDate, useToday, weekStart, type Dat
 import { keptRate, useHabits } from '@/modules/habits'
 import { healthOn } from '@/modules/health/health'
 import { wasPlanned } from '@/modules/plateful/meals'
-import { taskCounts, useTasks } from '@/modules/tally/tasks'
+import { useTasks } from '@/modules/tally'
 import { trainedOn, type Sport } from '@/modules/tempo/workouts'
 import { ColumnChart, LineChart, ScatterChart, type Point } from '@/ui/charts'
 import { PageHeader, SampleTag, Segmented } from '@/ui/ui'
@@ -24,7 +24,7 @@ const mean = (values: number[]) => sum(values) / values.length
 export default function InsightsPage() {
   const today = useToday()
   const { habits, logs, sample } = useHabits()
-  useTasks() // re-render when tasks change
+  const taskList = useTasks()
   const [span, setSpan] = useState<'4' | '12' | '26'>('12')
 
   // Whole weeks, ending with the current one. Days that haven't happened are left out.
@@ -39,7 +39,7 @@ export default function InsightsPage() {
   const labels = weeks.map((w) => shortDate(w[0]!))
 
   const tasks = weeks.map((w) => {
-    const counts = w.map(taskCounts)
+    const counts = w.map(taskList.counts)
     return { done: sum(counts.map((c) => c.done)), total: sum(counts.map((c) => c.total)) }
   })
   const training = weeks.map((w) => w.flatMap((d) => trainedOn(d) ?? []))
@@ -47,6 +47,7 @@ export default function InsightsPage() {
   // Today is left out of habit rates until it is over.
   const kept = weeks.map((w) => { const r = keptRate(habits, logs, w.filter((d) => d < today), today); return r === null ? null : r * 100 })
 
+  const own = [!taskList.sample && 'Tasks', !sample && (taskList.sample ? 'Habits' : 'habits')].filter(Boolean)
   const days = weeks.flat()
   const overall = keptRate(habits, logs, days.filter((d) => d < today), today)
   const totals = [
@@ -63,7 +64,7 @@ export default function InsightsPage() {
           { value: '4', label: '4 weeks' }, { value: '12', label: '12 weeks' }, { value: '26', label: '26 weeks' },
         ]} />
       }>
-        <SampleTag /> {sample ? 'All charts use sample data for now.' : 'Habits are yours. The other charts use sample data for now.'}
+        <SampleTag /> {own.length ? `${own.join(' and ')} are yours. The rest is sample data for now.` : 'All charts use sample data for now.'}
       </PageHeader>
 
       <div className="stack">
@@ -73,7 +74,7 @@ export default function InsightsPage() {
           ))}
         </section>
 
-        <Compare days={days} habitRate={(d) => { const r = d < today ? keptRate(habits, logs, [d], today) : null; return r === null ? null : r * 100 }} />
+        <Compare days={days} own={{ tasks: !taskList.sample, habits: !sample }} tasksDone={(d) => taskList.counts(d).done} habitRate={(d) => { const r = d < today ? keptRate(habits, logs, [d], today) : null; return r === null ? null : r * 100 }} />
 
         <h2 className="section-title">Your apps</h2>
         <div className="chart-grid">
@@ -107,7 +108,13 @@ export default function InsightsPage() {
 interface Metric { id: string; name: string; value(d: DateKey): number | null; format?(v: number): string }
 
 /** Any two daily numbers against each other, on the same day or the day after. */
-function Compare({ days, habitRate }: { days: DateKey[]; habitRate(d: DateKey): number | null }) {
+function Compare({ days, own, tasksDone, habitRate }: {
+  days: DateKey[]
+  /** Which metrics are the user's real data, by id. */
+  own: Record<string, boolean>
+  tasksDone(d: DateKey): number
+  habitRate(d: DateKey): number | null
+}) {
   const metrics: Metric[] = [
     { id: 'sleep', name: 'Sleep', value: (d) => healthOn(d).sleepMinutes, format: hours },
     { id: 'score', name: 'Sleep score', value: (d) => healthOn(d).sleepScore },
@@ -116,7 +123,7 @@ function Compare({ days, habitRate }: { days: DateKey[]; habitRate(d: DateKey): 
     { id: 'stress', name: 'Stress', value: (d) => healthOn(d).stress },
     { id: 'steps', name: 'Steps', value: (d) => healthOn(d).steps },
     { id: 'training', name: 'Training minutes', value: (d) => trainedOn(d)?.minutes ?? 0 },
-    { id: 'tasks', name: 'Tasks completed', value: (d) => taskCounts(d).done },
+    { id: 'tasks', name: 'Tasks completed', value: tasksDone },
     { id: 'habits', name: 'Habits kept', value: habitRate, format: percent },
   ]
   const [xId, setX] = useState('score')
@@ -146,7 +153,7 @@ function Compare({ days, habitRate }: { days: DateKey[]; habitRate(d: DateKey): 
       </div>
       <ScatterChart
         title={`${x.name} and ${y.name}${lag === '1' ? ' the day after' : ''}`}
-        subtitle={r === null ? 'Not enough data to compare yet.' : `${describeCorrelation(r)}. r = ${r.toFixed(2)} over ${points.length} days. Includes sample data.`}
+        subtitle={r === null ? 'Not enough data to compare yet.' : `${describeCorrelation(r)}. r = ${r.toFixed(2)} over ${points.length} days.${own[xId] && own[yId] ? '' : ' Includes sample data.'}`}
         points={points} xName={x.name} yName={y.name} formatX={x.format} formatY={y.format}
       />
     </div>

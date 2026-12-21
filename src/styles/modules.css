@@ -22,7 +22,12 @@
 .row-action { position: absolute; right: -6px; background: var(--surface); opacity: 0; }
 li:hover > .row-action, .row-action:focus-visible, li:focus-within > .row-action { opacity: 1; }
 @media (hover: none) { .row-action { position: static; margin-right: -8px; opacity: 1; } }
-.add-row { display: flex; align-items: center; gap: 11px; margin-top: auto; padding-top: 8px; color: var(--muted); }
+.list-end { margin-top: auto; padding-top: 8px; }
+.undo { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: var(--radius-s); background: var(--hover); font-size: 14px; }
+.undo span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag-dot { flex: none; width: 8px; height: 8px; border-radius: 4px; }
+.muted-icon { flex: none; color: var(--muted); }
+.add-row { display: flex; align-items: center; gap: 11px; color: var(--muted); }
 .add-row input { flex: 1; min-width: 0; min-height: 36px; padding: 4px 6px; margin-left: -6px; border: 0; border-radius: 6px; background: none; color: var(--ink); }
 .add-row input::placeholder { color: var(--muted); }
 

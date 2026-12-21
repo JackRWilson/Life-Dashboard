@@ -2,8 +2,8 @@
 
 One place for tasks (Tally), training (Tempo), meals (Plateful), habits and health.
 
-**Working now:** the dashboard with customizable widgets, the Habits app, Insights, Settings and themes.
-**Sample data for now:** tasks, workouts, meals, health, weather and news. These are labeled "Sample" in the app.
+**Working now:** the dashboard with customizable widgets, your Tally tasks (when signed in), the Habits app, Insights, Settings and themes.
+**Sample data for now:** workouts, meals, health, weather and news. These are labeled "Sample" in the app.
 
 ## Run it
 
@@ -16,9 +16,9 @@ npm run build
 
 It works without any setup. Habits are saved in the browser until you add Supabase.
 
-## Sync habits with Supabase (optional)
+## Tally tasks and synced habits (optional)
 
-You can use the project Tally already uses.
+Use the Supabase project Tally already uses. That is how the dashboard sees your tasks.
 
 1. In the **SQL Editor**, run the files in `supabase/migrations` in order.
 2. Under **Authentication > URL Configuration**, add these redirect URLs:

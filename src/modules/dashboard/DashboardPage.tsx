@@ -1,21 +1,24 @@
 import { ArrowLeft, ArrowRight, Check, EyeOff, Plus, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { formatDate, formatMinutes, useToday, weekStart } from '@/core/dates'
-import { ensureWeek, useTasks } from '@/modules/tally/tasks'
+import { ensureSampleWeek, useTasks } from '@/modules/tally'
 import { useWorkouts } from '@/modules/tempo/workouts'
 import { useMeals } from '@/modules/plateful/meals'
 import { PageHeader } from '@/ui/ui'
 import { useLayout } from './widgets'
 
 function useDaySummary(today: string) {
-  const left = useTasks().on(today).filter((t) => !t.done).length
+  const tasks = useTasks()
+  const { done, total } = tasks.counts(today)
+  const left = total - done
   const workout = useWorkouts().on(today)
   const meal = useMeals().on(today).at(-1)
-  return [
-    left ? `${left} ${left === 1 ? 'task' : 'tasks'} left` : 'All tasks done',
+  const text = [
+    tasks.status === 'ready' && (left ? `${left} ${left === 1 ? 'task' : 'tasks'} left` : total ? 'All tasks done' : 'No tasks today'),
     !workout ? 'rest day' : workout.done ? `${workout.title.toLowerCase()} completed` : `${workout.title.toLowerCase()} for ${formatMinutes(workout.minutes)}`,
     meal && `${meal.name.toLowerCase()} to cook`,
-  ].filter(Boolean).join(', ') + '.'
+  ].filter(Boolean).join(', ')
+  return text.charAt(0).toUpperCase() + text.slice(1) + '.'
 }
 
 export function DashboardPage() {
@@ -25,7 +28,7 @@ export function DashboardPage() {
   const [dragging, setDragging] = useState<string | null>(null)
   const summary = useDaySummary(today)
 
-  useEffect(() => ensureWeek(weekStart(today)), [today])
+  useEffect(() => ensureSampleWeek(weekStart(today)), [today])
 
   return (
     <>
