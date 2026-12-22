@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight, Trash2 } from 'lucide-react'
+import { MoodStatus } from '@/app/PageStatus'
 import { useState } from 'react'
 import { addDays, formatDate, formatTime, range, shortDate, useToday } from '@/core/dates'
 import { LineChart } from '@/ui/charts'
@@ -57,6 +58,7 @@ export default function MoodPage() {
   if (loading) return <><PageHeader title="Mood" /><p className="muted">Loading moods…</p></>
   return (
     <>
+      <MoodStatus />
       <PageHeader title="Mood" actions={
         <>
           <button className="icon-btn" aria-label="Previous day" onClick={() => setPicked(addDays(day, -1))}><ChevronLeft size={20} /></button>

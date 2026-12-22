@@ -1,9 +1,10 @@
 /* For every app hosted in the dashboard. Each app's own styles come from its source, unchanged. */
 
 /* Nothing inherited from the dashboard. The apps' own rules are stronger than :where(). */
-:where([data-hosted]) { all: initial; display: block; }
+/* Orbit's bottom bar (the buddy's page) is Orbit's own, so it is left out. */
+:where([data-hosted]:not([data-hosted='buddy'])) { all: initial; display: block; }
 .hosted > [data-hosted] { min-height: 100dvh; outline: none; }
 
 /* Only one app animates at a time: the dashboard between pages, a hosted app within its own. */
-:root:not([data-vt]) [data-hosted] * { view-transition-name: none !important; }
+:root:not([data-vt]) [data-hosted]:not([data-hosted='buddy']) * { view-transition-name: none !important; }
 :root[data-vt] :is(.page, .nav) { view-transition-name: none; }

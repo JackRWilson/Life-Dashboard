@@ -1,4 +1,7 @@
+import { useEffect, useState } from 'react'
+import { tallyBuddy, useLentToBar } from '@/app/OrbitBar'
 import { hostApp, type HostedApp } from '@/core/hosted'
+import { useWide } from '@/core/useWide'
 import { settingsLink } from '@/core/settingsLink'
 import { getSupabase, isSupabaseConfigured, isSignedIn } from '@/core/supabase'
 import { themeStore, type Theme } from '@/core/theme'
@@ -19,6 +22,8 @@ async function load(): Promise<HostedApp> {
   // Tally gets the dashboard's own connection, so signing in to one signs in to both.
   return hostApp(page, {
     ...(client && { supabase: { createClient: () => client } }),
+    // Tally's buddy is Orbit's, on Orbit's bottom bar.
+    OrbitBuddy: tallyBuddy,
     TALLY_HOST: {
       theme: themeStore.get,
       setTheme: (t: Theme) => themeStore.set(t),
@@ -55,5 +60,9 @@ const onShow = () => {
 
 /** The real Tally app, running inside the dashboard. Its source is in vendor/tally. */
 export default function TallyPage() {
+  const [app, setApp] = useState<HostedApp | null>(null)
+  useEffect(() => void startTally().then(setApp, () => {}), [])
+  // Tally's own bottom bar becomes Orbit's while you're here.
+  useLentToBar(app, 'footer.statusbar', useWide())
   return <HostedView name="Tally" start={startTally} onShow={onShow} />
 }

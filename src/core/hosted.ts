@@ -41,6 +41,11 @@ export interface HostedApp {
   hash: string
   /** Called when the app itself goes to another page. */
   onHash: ((hash: string, replace: boolean) => void) | null
+  /**
+   * Shows one of the app's elements somewhere else on the page, such as Orbit's bottom bar, while the
+   * app is on screen. The app still finds it. Returns a function that puts it back.
+   */
+  lend(selector: string, into: HTMLElement): () => void
 }
 
 type Listener = EventListenerOrEventListenerObject
@@ -64,7 +69,7 @@ const media = { matchMedia: matchMediaWithTheme }
  * `ownHash`: the app uses location.hash for its pages. It gets one of its own, so the dashboard's
  * router stays in charge of the address bar.
  */
-export function hostApp({ page, html, metas, run }: HostedPage, globals: Record<string, unknown>, { ownHash = false } = {}): HostedApp {
+export function hostApp({ page, html, metas, run }: HostedPage, globals: Record<string, unknown>, { ownHash = false, takeFocus = true } = {}): HostedApp {
   const host = document.createElement('div')
   host.dataset.hosted = page
   host.tabIndex = -1
@@ -142,13 +147,27 @@ export function hostApp({ page, html, metas, run }: HostedPage, globals: Record<
     set: (_, key, value) => Reflect.set(host, key, value, host),
   })
 
-  const find = (selector: string) => host.querySelector(selector) ?? head.querySelector(selector)
+  /** Elements shown elsewhere for now (lend), still part of the app. */
+  const lent = new Set<Element>()
+  const inLent = (selector: string) => {
+    for (const el of lent) {
+      const hit = el.matches(selector) ? el : el.querySelector(selector)
+      if (hit) return hit
+    }
+    return null
+  }
+  const find = (selector: string) => host.querySelector(selector) ?? inLent(selector) ?? head.querySelector(selector)
   const ownDocument: Record<PropertyKey, unknown> = {
     ...events(document),
     body: host,
     documentElement: rootElement,
     querySelector: find,
-    querySelectorAll: (selector: string) => host.querySelectorAll(selector),
+    querySelectorAll: (selector: string) => {
+      if (!lent.size) return host.querySelectorAll(selector)
+      const all = [...host.querySelectorAll(selector)]
+      for (const el of lent) all.push(...(el.matches(selector) ? [el] : []), ...el.querySelectorAll(selector))
+      return all as unknown as NodeListOf<Element>
+    },
     getElementById: (id: string) => find(`#${CSS.escape(id)}`),
   }
   const documentProxy = new Proxy(document, {
@@ -243,6 +262,25 @@ export function hostApp({ page, html, metas, run }: HostedPage, globals: Record<
   const app: HostedApp = {
     exports: ownWindow,
     onHash: null,
+    lend(selector, into) {
+      const el = host.querySelector(selector)
+      if (!el) return () => {}
+      const spot = document.createComment(selector)
+      el.replaceWith(spot)
+      // Wrapped in an element marked as the app's, so its styles still apply.
+      const wrap = document.createElement('div')
+      wrap.dataset.hosted = page
+      wrap.className = 'lent'
+      wrap.append(el)
+      into.append(wrap)
+      lent.add(el)
+      return () => {
+        lent.delete(el)
+        if (spot.isConnected) spot.replaceWith(el)
+        else host.append(el)
+        wrap.remove()
+      }
+    },
     get hash() { return hash },
     set hash(next) {
       const from = hash
@@ -261,7 +299,7 @@ export function hostApp({ page, html, metas, run }: HostedPage, globals: Record<
       parent.append(host)
       active = true
       steps = 0
-      host.focus({ preventScroll: true })
+      if (takeFocus) host.focus({ preventScroll: true })
       if (!started) return void app.start()
       const callbacks = waiting
       waiting = []

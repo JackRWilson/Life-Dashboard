@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { InsightsStatus } from '@/app/PageStatus'
 import { addDays, formatMinutes, range, shortDate, useToday, weekStart, type DateKey } from '@/core/dates'
 import { keptRate, useHabits } from '@/modules/habits'
 import { average, useHealth, type HealthDay } from '@/modules/health'
@@ -72,6 +73,7 @@ export default function InsightsPage() {
 
   return (
     <>
+      <InsightsStatus />
       <PageHeader title="Insights" actions={
         <Segmented label="Time range" value={span} onChange={setSpan} options={[
           { value: '4', label: '4 weeks' }, { value: '12', label: '12 weeks' }, { value: '26', label: '26 weeks' },

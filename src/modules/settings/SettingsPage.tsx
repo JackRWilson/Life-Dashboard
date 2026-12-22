@@ -55,10 +55,10 @@ function Appearance() {
   return (
     <Card title="Everywhere">
       <ul className="rows settings-rows">
-        <Row title="Theme" detail="For the dashboard and every app. Seasonal takes its colors from the month.">
+        <Row title="Theme" detail="For all of Orbit. Seasonal takes its colors from the month.">
           <Segmented label="Theme" value={theme} onChange={themeStore.set} options={THEMES} />
         </Row>
-        <Row title="Week starts on" detail="For the dashboard, Habits, Insights and Plateful. Tally’s calendar always starts on Sunday, and Tempo plans from Monday.">
+        <Row title="Week starts on" detail="For Home, Habits, Insights and Plateful. Tally’s calendar always starts on Sunday, and Tempo plans from Monday.">
           <Segmented label="Week starts on" value={String(weekStart) as '0' | '1'} onChange={(d) => weekStartStore.set(d === '0' ? 0 : 1)}
             options={[{ value: '1', label: 'Monday' }, { value: '0', label: 'Sunday' }]} />
         </Row>
@@ -193,7 +193,7 @@ function Data() {
     const local = Object.fromEntries(localKeys().map((k) => [k, JSON.parse(localStorage.getItem(k) ?? 'null') as unknown]))
     const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), habits, logs, local }, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
-    const a = Object.assign(document.createElement('a'), { href: url, download: `life-dashboard-${toKey(new Date())}.json` })
+    const a = Object.assign(document.createElement('a'), { href: url, download: `orbit-${toKey(new Date())}.json` })
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }

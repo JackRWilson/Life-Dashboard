@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { HabitsStatus } from '@/app/PageStatus'
 import { useState } from 'react'
 import { addDays, formatDate, range, shortDate, useToday, weekStart, type DateKey } from '@/core/dates'
 import { Card, PageHeader } from '@/ui/ui'
@@ -46,6 +47,7 @@ export default function HabitsPage() {
 
   return (
     <>
+      <HabitsStatus />
       <PageHeader title="Habits" actions={add}>
         {habits.length > 0 && `${percent(keptRate(habits, logs, last30, today))} kept over the last 30 days.`}
       </PageHeader>

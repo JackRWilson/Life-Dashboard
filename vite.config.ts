@@ -1,4 +1,4 @@
-import { copyFileSync } from 'node:fs'
+import { copyFileSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defaultClientConditions, type Plugin } from 'vite'
@@ -18,8 +18,11 @@ const spaFallback: Plugin = {
   },
 }
 
+const versionOf = (file: string) => (JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8')) as { version: string }).version
+
 export default defineConfig({
   base,
+  define: { __ORBIT_VERSION__: JSON.stringify(versionOf('./package.json')), __PLATEFUL_VERSION__: JSON.stringify(versionOf('./vendor/plateful/package.json')) },
   worker: { format: 'es' },
   resolve: {
     // Plateful's photo reader fetches its runtime from Plateful's own site instead of bundling a copy.

@@ -1,0 +1,53 @@
+/* Orbit's bottom bar and Tally's buddy (OrbitBar.tsx). Not in src/styles, so it also reaches inside the bar. */
+:root { --bar-h: 30px; }
+.orbit-bar .statusbar {
+  position: fixed; z-index: 9; left: var(--nav-w); right: 0; bottom: 0; height: var(--bar-h);
+  display: flex; align-items: center; gap: 12px; padding: 0 12px;
+  border-top: 1px solid var(--line); background: var(--bg); color: var(--muted); font-size: 0.92rem; white-space: nowrap;
+}
+.orbit-bar .sb-app { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; height: 100%; overflow-x: clip; overflow-y: visible; } /* menus (Tally's theme menu) open upward */
+/* An app's own bar, lent to this one: none of the app's page-wide styles, just its bar. */
+.orbit-bar .sb-app > .lent { all: unset; display: flex; align-items: center; flex: 1; min-width: 0; height: 100%; overflow-x: clip; overflow-y: visible; }
+/* Where the buddy sits when it has nothing better to do. */
+.orbit-bar .sb-home { flex: none; width: 1px; height: 1px; margin-right: 46px; }
+.orbit-bar .sb-item { display: inline-flex; align-items: center; gap: 6px; }
+.orbit-bar .sb-item b { color: var(--ink); font-weight: 600; }
+.orbit-bar .sb-right { margin-left: auto; }
+.orbit-bar .sb-meter { display: inline-block; width: 70px; height: 5px; border-radius: 3px; overflow: hidden; background: color-mix(in oklab, var(--accent) 20%, var(--surface)); }
+.orbit-bar .sb-meter i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.orbit-bar a { color: inherit; }
+
+/* The buddy, as in Tally's styles.css. Above the sidebar, which it walks up to but never behind. */
+.orbit-bar .buddy {
+  position: fixed; left: 0; top: 0; width: 80px; height: 80px; z-index: 20;
+  overflow: visible; pointer-events: none; will-change: transform; view-transition-name: buddy;
+  --buddy-limb: light-dark(#5a4a3c, #cdbfb0);
+}
+.orbit-bar .buddy .bd-hit { fill: transparent; pointer-events: all; cursor: grab; touch-action: none; }
+.orbit-bar .buddy .bd-limb { stroke: var(--bd-limb, var(--buddy-limb)); stroke-width: 2; stroke-linecap: round; fill: none; }
+.orbit-bar .buddy .bd-hand { fill: var(--bd-limb, var(--buddy-limb)); }
+.orbit-bar .buddy .bd-face { fill: #2a2420; }
+.orbit-bar .buddy .bd-face .bd-line { fill: none; stroke: #2a2420; stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
+.orbit-bar .buddy-held, .orbit-bar .buddy-held * { cursor: grabbing !important; user-select: none; }
+:root:has(.orbit-bar .buddy-held) { cursor: grabbing; user-select: none; }
+.orbit-bar .buddy.bd-glow .bd-face { fill: #ffcf5a; filter: drop-shadow(0 0 1.5px #ffae00) drop-shadow(0 0 3px #ff8a00); }
+.orbit-bar .buddy.bd-glow .bd-face .bd-line { stroke: #ffcf5a; }
+.orbit-bar .buddy.bd-twinkle .bd-orn { animation: bd-twinkle .45s steps(1) infinite; }
+.orbit-bar .buddy.bd-twinkle .bd-orn:nth-of-type(2n) { animation-delay: .22s; }
+@keyframes bd-twinkle { 50% { filter: brightness(1.9) drop-shadow(0 0 1.5px #fff6b0); } }
+.orbit-bar .buddy .bd-star, .orbit-bar .buddy .bd-hat { transition: opacity .2s; }
+.orbit-bar .buddy.bd-capped .bd-star, .orbit-bar .buddy.bd-capped .bd-hat { opacity: 0; }
+.orbit-bar .buddy-fx { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 20; pointer-events: none; overflow: visible; color: var(--muted); view-transition-name: buddy-fx; }
+.orbit-bar .buddy-fx .bd-z { font: italic 700 9px/1 var(--font); }
+::view-transition-group(buddy), ::view-transition-group(buddy-fx) { animation: none; z-index: 100; }
+::view-transition-old(buddy), ::view-transition-old(buddy-fx) { display: none; }
+::view-transition-new(buddy), ::view-transition-new(buddy-fx) { animation: none; }
+@media print { .orbit-bar { display: none; } }
+
+/* Phones: the bar's details are left out, and the buddy stands on the tab bar. */
+@media (max-width: 820px) {
+  :root { --bar-h: 0px; }
+  .orbit-bar .statusbar { left: 0; bottom: var(--nav-h); height: 0; padding: 0; border: 0; background: none; }
+  .orbit-bar .sb-app { display: none; }
+  .orbit-bar .sb-home { margin: 0 40px 0 auto; }
+}

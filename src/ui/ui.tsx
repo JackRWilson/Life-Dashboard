@@ -1,17 +1,28 @@
 import { X } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
-import { Link } from 'react-router'
-import { moduleById, type ModuleId } from '@/core/modules'
+import { Link, useLocation } from 'react-router'
+import { moduleById, moduleByPath, type ModuleId } from '@/core/modules'
 
-export function PageHeader({ title, children, actions }: { title: string; children?: ReactNode; actions?: ReactNode }) {
+/**
+ * The top of every page, laid out like Tally's: the app's name on the left, the page's own title in
+ * the middle, its actions on the right. `children` is a line of detail under it.
+ */
+export function PageHeader({ title, children, actions, tools }: { title: string; children?: ReactNode; actions?: ReactNode; tools?: ReactNode }) {
+  const { pathname } = useLocation()
+  const info = moduleByPath(pathname)
+  const named = !info || info.name === title
   return (
-    <header className="page-header">
-      <div>
-        <h1>{title}</h1>
-        {children && <p>{children}</p>}
-      </div>
-      {actions && <div className="actions">{actions}</div>}
-    </header>
+    <>
+      <header className="topbar">
+        <div className="topbar-left">
+          {info && <span className="brand"><info.icon size={20} strokeWidth={2} aria-hidden />{named ? <h1>{title}</h1> : info.name}</span>}
+          {tools}
+        </div>
+        {named ? <span /> : <h1 className="topbar-title">{title}</h1>}
+        <div className="topbar-right">{actions}</div>
+      </header>
+      {children && <p className="page-sub">{children}</p>}
+    </>
   )
 }
 

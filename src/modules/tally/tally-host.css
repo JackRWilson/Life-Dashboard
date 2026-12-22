@@ -9,3 +9,8 @@
 .hosted > [data-hosted='mobile'] { --safe-b: var(--nav-h); }
 .hosted > [data-hosted='mobile'].kb-up { --safe-b: 0px; }
 :root:has([data-hosted='mobile'].kb-up) .nav { display: none; }
+
+/* Orbit shows the seasonal particles on every page, so Tally's own stay off. */
+[data-hosted] .season-fx { display: none; }
+/* Tally's bottom bar, lent to Orbit's (TallyPage.tsx): it fills Orbit's bar instead of the window. */
+.orbit-bar [data-hosted='tally'] .statusbar { position: static; flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; }

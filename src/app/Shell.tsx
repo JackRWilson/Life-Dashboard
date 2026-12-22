@@ -1,8 +1,11 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router'
 import { MODULES, moduleByPath, type ModuleInfo } from '@/core/modules'
 import { settingsLink } from '@/core/settingsLink'
+import { OrbitLogo } from '@/ui/OrbitLogo'
+import { BarSlotProvider, OrbitBar } from './OrbitBar'
 import { prefetchPages } from './router'
+import { SeasonFx } from './SeasonFx'
 
 function NavItem({ item }: { item: ModuleInfo }) {
   const Icon = item.icon
@@ -28,7 +31,7 @@ export function Shell() {
   useLayoutEffect(() => {
     document.documentElement.dataset.nav = index < previous.current ? 'back' : 'forward'
     previous.current = index
-    document.title = current && current.id !== 'home' ? `${current.name} · Life Dashboard` : 'Life Dashboard'
+    document.title = current && current.id !== 'home' ? `${current.name} · Orbit` : 'Orbit'
   }, [index, current])
 
   useEffect(() => {
@@ -36,23 +39,34 @@ export function Shell() {
     return () => clearTimeout(timer)
   }, [])
 
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+
   return (
+    <BarSlotProvider value={slot}>
     <div className="shell">
       <a className="skip-link" href="#main">Skip to content</a>
       <nav className="nav" aria-label="Main">
+        <div className="nav-brand"><OrbitLogo size={26} /><span>Orbit</span></div>
         <div className="nav-group">{pick('home').map((m) => <NavItem key={m.id} item={m} />)}</div>
         <div className="nav-group nav-apps">
           <h2>Apps</h2>
           {pick('tally', 'tempo', 'plateful', 'habits', 'mood').map((m) => <NavItem key={m.id} item={m} />)}
         </div>
         <div className="nav-group nav-more">
-          {pick('insights', 'settings').map((m) => <NavItem key={m.id} item={m} />)}
+          {pick('insights').map((m) => <NavItem key={m.id} item={m} />)}
+        </div>
+        <div className="nav-group nav-end">
+          {pick('settings').map((m) => <NavItem key={m.id} item={m} />)}
+          <p className="nav-version" title={`Orbit version ${__ORBIT_VERSION__}`}>Orbit v{__ORBIT_VERSION__}</p>
         </div>
       </nav>
       <main id="main" className="page" data-module={current?.id} tabIndex={-1}>
         <Outlet />
       </main>
+      <OrbitBar onSlot={setSlot} />
+      <SeasonFx />
       <ScrollRestoration />
     </div>
+    </BarSlotProvider>
   )
 }

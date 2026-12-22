@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight, Check, EyeOff, Plus, SlidersHorizontal } from 'lucide-react'
+import { HomeStatus } from '@/app/PageStatus'
 import { useEffect, useState } from 'react'
 import { formatDate, formatMinutes, useToday, weekStart } from '@/core/dates'
 import { ensureSampleWeek, useTasks } from '@/modules/tally'
@@ -36,6 +37,7 @@ export function DashboardPage() {
 
   return (
     <>
+      <HomeStatus />
       <PageHeader
         title={formatDate(today, { weekday: 'long', month: 'long', day: 'numeric' })}
         actions={

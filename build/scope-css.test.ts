@@ -19,5 +19,5 @@ it('keeps animations and page transition layers outside the scope', () => {
 })
 
 it('keeps the dashboard’s styles out of hosted apps but applies them to the root', () => {
-  expect(flat(excludeHosted(':root { --a: 1 }'))).toBe('@scope (:root) to ([data-hosted]) { :scope { --a: 1 } }')
+  expect(flat(excludeHosted(':root { --a: 1 }'))).toBe("@scope (:root) to ([data-hosted]:not([data-hosted='buddy'])) { :scope { --a: 1 } }")
 })

@@ -30,7 +30,7 @@ export const scopePage = (css: string, host: string) =>
 
 /** Keeps the dashboard's own CSS out of hosted apps. */
 export const excludeHosted = (css: string) =>
-  wrap(css, '(:root) to ([data-hosted])', (rule) => {
+  wrap(css, "(:root) to ([data-hosted]:not([data-hosted='buddy']))", (rule) => {
     // Inside @scope, plain selectors only match descendants of the root, not the root itself.
     rule.selector = rule.selector.replace(/:root/g, ':scope')
   })

@@ -1,10 +1,10 @@
 # Architecture
 
-One React app, one repository, one Supabase project. Each app is a module under `src/modules`.
+Orbit is one React app, one repository, one Supabase project. Each app is a module under `src/modules`.
 
 ```
 src/
-  app/       Router and shell (navigation, page transitions)
+  app/       Router and shell (sidebar, bottom bar and buddy, seasonal particles, page transitions)
   core/      Dates, local storage, theme, Supabase client, sign-in, list of modules
   ui/        Shared components and charts
   modules/   dashboard, tally, tempo, plateful, habits, mood, health, weather, news, insights, settings
@@ -39,6 +39,12 @@ ones, set `data-theme` and `data-seasonal` on `<html>`; the month's color is in 
 **One settings page.** Hosted apps hide the settings that the dashboard's page covers, and their gear
 opens the matching section. Changes go through each app's own settings, so they also apply in the
 standalone app. The dashboard's theme overrides theirs while they are hosted.
+
+**One bottom bar, one buddy.** Every page shares Orbit's bottom bar (`app/OrbitBar.tsx`). Tally's buddy
+stands on it: Tally's own `buddy.js` runs once for all of Orbit as the hosted page `tally/buddy`, and the
+Tally page gets it as its `TallyBuddy`, so Tally never runs a second one. Pages put their details in the
+bar with `<BarContent>`. Tally and Tempo lend their own status bars to it (`HostedApp.lend`), so their
+buttons keep working. Seasonal particles (`app/SeasonFx.tsx`) cover every page; hosted apps' own stay off.
 
 ## Integrating the existing apps
 

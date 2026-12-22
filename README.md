@@ -1,4 +1,4 @@
-# Life Dashboard
+# Orbit
 
 One app for tasks and notes (Tally), training (Tempo), meals and shopping (Plateful), habits, mood and health.
 
@@ -51,12 +51,12 @@ The import runs in `garmin-sync`, which alone holds the Garmin key.
 
 2. In Supabase, under **Edge Functions > Secrets**, add:
    - `GARMIN_KEY`: your Personal API key
-   - `GARMIN_OWNER`: your account id, shown in the dashboard under **Settings > Account > Garmin**
+   - `GARMIN_OWNER`: your account id, shown in Orbit under **Settings > Account > Garmin**
 
    Never put the key in GitHub or in a variable that starts with `VITE_`.
 3. Press **Sync now** in the same place. The first import covers six months; **Import a year** goes further back.
 
-After that it syncs when you open the dashboard. Garmin's keys expire and Garmin emails a week before. Replace
+After that it syncs when you open Orbit. Garmin's keys expire and Garmin emails a week before. Replace
 `GARMIN_KEY` with the new key then.
 
 ## Hourly Mood watch app
@@ -74,7 +74,7 @@ Their tabs run copies kept in `vendor/`. After changing one of them:
 
 ```sh
 npm run update:tally   # or update:tempo, update:plateful
-npm test               # checks that the dashboard still follows their rules
+npm test               # checks that Orbit still follows their rules
 ```
 
 This copies the last commit of the branch checked out in the folder next to this one, such as `../Tally`.

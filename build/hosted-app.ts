@@ -18,12 +18,23 @@ const ENV = 'virtual:hosted-env/'
 const PWA = 'virtual:pwa-register/react'
 const MIME: Record<string, string> = { '.png': 'image/png', '.svg': 'image/svg+xml' }
 
+/**
+ * Tally's buddy runs once for all of Orbit, standing on Orbit's bottom bar: virtual:hosted/tally/buddy.
+ * Its page is that bar. Inside Tally itself, the buddy's scripts are left out and TallyBuddy is
+ * Orbit's buddy, so Tally still drives it (its month, celebrating, on or off).
+ */
+const BUDDY_SCRIPTS = /^assets\/buddy(-acts)?\.js$/
+const BUDDY_PAGE = `<html><body><footer class="statusbar"><div class="sb-app"></div><span id="app-version" class="sb-home"></span></footer>
+<script src="assets/buddy-acts.js"></script><script src="assets/buddy.js"></script></body></html>`
+const BUDDY_BRIDGE = 'window.TallyBuddy = window.OrbitBuddy;'
+
 export function hostedApps(): Plugin {
   const vendor = resolve(import.meta.dirname, '../vendor')
   const parse = (id: string) => {
     const [app, page] = id.slice(id.indexOf(PREFIX) + PREFIX.length).replace(/\.css$/, '').split('/') as [string, string]
     const dir = resolve(vendor, app)
     // An app with a single page goes by its own name.
+    if (app === 'tally' && page === 'buddy') return { dir, page, html: BUDDY_PAGE }
     return { dir, page: page === 'index' ? app : page, html: readFileSync(resolve(dir, `${page}.html`), 'utf8') }
   }
 
@@ -72,8 +83,11 @@ export async function run(env) {
 
       // Scripts share values as window.Name and then use plain Name.
       const names = new Set<string>()
-      const scripts = files(/<script src="([^"]+)"/g).map((f) => {
-        const code = read(f)
+      const ownBuddy = dir.endsWith('tally') && page !== 'buddy'
+      const sources = files(/<script src="([^"]+)"/g)
+      if (ownBuddy && sources.some((f) => BUDDY_SCRIPTS.test(f))) sources.unshift(BUDDY_BRIDGE)
+      const scripts = sources.filter((f) => !(ownBuddy && BUDDY_SCRIPTS.test(f))).map((f) => {
+        const code = f === BUDDY_BRIDGE ? f : read(f)
         const own = [...code.matchAll(/\b(?:window|self)\.([A-Z]\w*) =(?!=)/g)].map((m) => m[1]!)
         own.forEach((n) => names.add(n))
         return `${code}\n;${own.map((n) => `${n} = window.${n};`).join('')}`
