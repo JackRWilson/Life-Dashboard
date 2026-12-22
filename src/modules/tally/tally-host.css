@@ -16,3 +16,6 @@
 .orbit-bar [data-hosted='tally'] .statusbar { position: static; flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; }
 /* Orbit's Settings and sidebar cover the theme, so the bar leaves it out. */
 .orbit-bar [data-hosted='tally'] .theme-switch { display: none; }
+/* Today's progress in the middle of Orbit's bar, between equal sides. */
+.orbit-bar [data-hosted='tally'] .statusbar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.orbit-bar [data-hosted='tally'] .sb-progress { justify-self: center; }

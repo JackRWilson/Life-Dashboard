@@ -1,3 +1,4 @@
+import { TallyStatus } from '@/app/PageStatus'
 import { useEffect, useState } from 'react'
 import { tallyBuddy, useLentToBar } from '@/app/OrbitBar'
 import { hostApp, type HostedApp } from '@/core/hosted'
@@ -63,6 +64,11 @@ export default function TallyPage() {
   const [app, setApp] = useState<HostedApp | null>(null)
   useEffect(() => void startTally().then(setApp, () => {}), [])
   // Tally's own bottom bar becomes Orbit's while you're here.
-  useLentToBar(app, 'footer.statusbar', useWide())
-  return <HostedView name="Tally" start={startTally} onShow={onShow} />
+  const lent = useLentToBar(app, 'footer.statusbar', useWide())
+  return (
+    <>
+      {!lent && <TallyStatus />}
+      <HostedView name="Tally" start={startTally} onShow={onShow} />
+    </>
+  )
 }

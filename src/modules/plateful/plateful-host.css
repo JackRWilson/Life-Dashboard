@@ -78,3 +78,12 @@
   [data-hosted='plateful'] .tabs a { min-height: 40px; padding: 0 12px; }
   [data-hosted='plateful'] :is(input:not([type='checkbox'], [type='file']), select, textarea) { font-size: 16px; } /* stops iOS zooming in */
 }
+
+/* In Orbit, the plan, meals and shopping list use the whole window, like Orbit's own pages. */
+@media (min-width: 821px) {
+  [data-hosted='plateful'] :is(.page.plan, .page.groceries, .page.page-wide) { max-width: none; padding-inline: 16px; }
+}
+
+/* Plateful's pages and week changes enter like Orbit's tabs */
+[data-hosted='plateful'] .slide:is(.next, .previous) { animation-duration: var(--orbit-time); animation-timing-function: var(--orbit-ease); }
+[data-hosted='plateful'] main > .page { animation: orbit-in var(--orbit-time) var(--orbit-ease); --orbit-from: 0px; }

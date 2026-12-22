@@ -8,6 +8,7 @@ import '@/modules/dashboard/widgets'
 import '@/modules/news/news'
 import '@/modules/weather/weather'
 import { OrbitLogo } from '@/ui/OrbitLogo'
+import { NavAccount } from './NavAccount'
 import { BarSlotProvider, OrbitBar } from './OrbitBar'
 import { prefetchPages } from './router'
 import { SeasonFx } from './SeasonFx'
@@ -70,8 +71,9 @@ export function Shell() {
           {pick('insights').map((m) => <NavItem key={m.id} item={m} />)}
         </div>
         <div className="nav-group nav-end">
+          {/* On phones Settings is a tab like the others; wider, it's the gear beside your account. */}
           {pick('settings').map((m) => <NavItem key={m.id} item={m} />)}
-          <p className="nav-version" title={`Orbit version ${__ORBIT_VERSION__}`}>Orbit v{__ORBIT_VERSION__}</p>
+          <NavAccount />
         </div>
       </nav>
       <main id="main" className="page" data-module={current?.id} tabIndex={-1}>

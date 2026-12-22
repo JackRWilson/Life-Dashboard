@@ -93,3 +93,19 @@
   .hosted > [data-hosted='tempo'] .status { padding-bottom: 0; }
   [data-hosted='tempo'] :is(.fld, .set) :is(input, select, textarea) { font-size: 16px; } /* stops iOS zooming in */
 }
+
+/* Tabs like Tally's: no white text on hover, and the page you're on is the pressed one. */
+.hosted > [data-hosted='tempo'] .nav a:hover { color: var(--ink); background: var(--surface); border-color: var(--line); }
+.hosted > [data-hosted='tempo'] .nav a.on, .hosted > [data-hosted='tempo'] .nav a.on:hover { background: var(--pressed); color: var(--ink); border-color: var(--line); }
+/* Settings is a round icon in the corner, as in Tally (it opens Orbit's Settings). */
+.hosted > [data-hosted='tempo'] .nav a[href='#prefs'] {
+  margin-left: auto; width: 32px; min-height: 32px; height: 32px; padding: 0; gap: 0; border-radius: 50%; font-size: 0;
+}
+.hosted > [data-hosted='tempo'] .nav a[href='#progress'] { border-radius: 0 var(--radius-s) var(--radius-s) 0; }
+/* Where you are is clear from the tabs; the "Tempo › Today" trail isn't needed. */
+[data-hosted='tempo'] .crumb { display: none; }
+/* Phones reach Settings from Orbit's tab bar. */
+@media (max-width: 820px) { .hosted > [data-hosted='tempo'] .nav a[href='#prefs'] { display: none; } }
+
+/* Tempo's own view changes use Orbit's timing */
+[data-hosted='tempo'] :is(.in-right, .in-left, .in-open, .in-back) { animation-duration: var(--orbit-time); animation-timing-function: var(--orbit-ease); }

@@ -95,3 +95,22 @@ export function InsightsStatus() {
 export function SettingsStatus() {
   return <BarContent><OrbitVersion /></BarContent>
 }
+
+/** While Tally starts: today's tasks, where Tally's own bar shows them. */
+export function TallyStatus() {
+  const today = useToday()
+  const { done, total } = useTasks().counts(today)
+  return <BarContent><span className="sb-item">{total ? <>Today <b>{done}/{total}</b><Meter done={done} total={total} /></> : 'Nothing planned today'}</span></BarContent>
+}
+
+/** While Tempo starts: the week's sessions, then its version. */
+export function TempoStatus() {
+  const today = useToday()
+  const { on } = useWorkouts()
+  const week = range(weekStart(today), 7).flatMap((d) => on(d)).filter((w) => !w.optional || w.done)
+  return (
+    <BarContent>
+      <span className="sb-item">This week <b>{week.filter((w) => w.done).length}/{week.length}</b> done</span>
+    </BarContent>
+  )
+}

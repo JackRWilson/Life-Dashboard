@@ -56,3 +56,6 @@
 }
 /* A page's details sit in the middle, clear of the corner where browsers show a link's address. */
 .orbit-bar .sb-app > .sb-item:not(.sb-version):first-child { margin-left: auto; }
+/* The buddy's body stops at the sidebar, but some tricks swing props or effects past it: the sidebar
+   is drawn above, so they tuck behind its edge instead of covering it. */
+@media (min-width: 821px) { .nav { z-index: 25; } }

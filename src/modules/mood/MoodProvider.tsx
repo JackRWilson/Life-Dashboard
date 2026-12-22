@@ -73,7 +73,16 @@ export function MoodProvider({ children }: { children: ReactNode }) {
     refresh()
     // Moods logged on another device show up when you come back.
     document.addEventListener('visibilitychange', refresh)
-    return () => { left = true; document.removeEventListener('visibilitychange', refresh) }
+    // And every hour while Orbit stays open: just after the watch asks (at :59), so its answer shows up.
+    let timer: ReturnType<typeof setTimeout>
+    const hourly = () => {
+      const next = new Date()
+      next.setMinutes(1, 30, 0)
+      if (next.getTime() <= Date.now()) next.setHours(next.getHours() + 1)
+      timer = setTimeout(() => { refresh(); hourly() }, next.getTime() - Date.now())
+    }
+    hourly()
+    return () => { left = true; clearTimeout(timer); document.removeEventListener('visibilitychange', refresh) }
   }, [userId])
 
   const value = useMemo<MoodApi>(() => {

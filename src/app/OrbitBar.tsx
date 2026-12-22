@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router'
 import { hostApp, type HostedApp } from '@/core/hosted'
@@ -45,13 +45,20 @@ export function BarContent({ children }: { children: ReactNode }) {
   return slot ? createPortal(children, slot) : null
 }
 
-/** Shows a page's details, or lends it an element of a hosted app (Tally's and Tempo's own bars). */
+/**
+ * Lends the bar an element of a hosted app (Tally's and Tempo's own bars). Returns whether it's there yet:
+ * the app may still be starting, and the page shows its own summary until then.
+ */
 export function useLentToBar(app: HostedApp | null, selector: string, when = true) {
   const slot = useBarSlot()
+  const [lent, setLent] = useState(false)
   useEffect(() => {
     if (!app || !slot || !when) return
-    return app.lend(selector, slot)
+    const giveBack = app.lend(selector, slot)
+    setLent(true)
+    return () => { giveBack(); setLent(false) }
   }, [app, slot, selector, when])
+  return lent
 }
 
 export function OrbitBar({ onSlot }: { onSlot(slot: HTMLElement | null): void }) {

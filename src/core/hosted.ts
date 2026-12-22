@@ -157,8 +157,22 @@ export function hostApp({ page, html, metas, run }: HostedPage, globals: Record<
     return null
   }
   const find = (selector: string) => host.querySelector(selector) ?? inLent(selector) ?? head.querySelector(selector)
+  /** The real <head>, except that tab icons stay the app's own: Orbit's icon is the one in the tab. */
+  const isIcon = (n: unknown) => n instanceof HTMLLinkElement && /\bicon\b/.test(n.rel)
+  const headProxy = new Proxy(document.head, {
+    get(target, key) {
+      if (key === 'append' || key === 'appendChild') {
+        return (...nodes: Node[]) => {
+          for (const n of nodes) (isIcon(n) ? head : target).append(n)
+          return nodes[0]
+        }
+      }
+      return read(target, key)
+    },
+  })
   const ownDocument: Record<PropertyKey, unknown> = {
     ...events(document),
+    head: headProxy,
     body: host,
     documentElement: rootElement,
     querySelector: find,

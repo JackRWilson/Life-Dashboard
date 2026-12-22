@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import type { ReactNode } from 'react'
 import { addDays, formatDate, formatMinutes, range, useToday } from '@/core/dates'
 import { useHealth } from '@/modules/health'
 import { Sparkline } from '@/ui/charts'
@@ -19,7 +20,8 @@ export function TempoCoach() {
   // Samples are for looking at: they never change the real plan.
   const live = !health.sample && !workouts.sample && workouts.app !== null
   const easeable = ready && (ready.level === 'easy' || ready.level === 'rest') ? toEase(todays) : []
-  const week = range(addDays(today, -6), 7)
+  const doneToday = matchRecorded(todays, health.activitiesOn(today))
+  const week = range(addDays(today, -6), 6)
   const recorded = week.flatMap((d) => matchRecorded(workouts.on(d), health.activitiesOn(d)).map((m) => ({ ...m, date: d })))
     .filter((m) => m.activity.sport in KIND).reverse()
   const garminRest = restingFromGarmin(days.slice(0, -1))
@@ -63,8 +65,30 @@ export function TempoCoach() {
         {easeable.length > 0 && !live && <p className="muted">Easing works once Tempo has your plan and Garmin is synced.</p>}
       </Card>
 
-      <Card title="Recorded by Garmin" aside={<span className="muted">Last 7 days</span>}>
-        {!recorded.length ? <p className="muted">No runs, rides, swims or strength sessions recorded this week.</p> : (
+      {doneToday.length > 0 && (
+        <Card title="Recorded today">
+          {doneToday.map(({ activity: a, session: s }) => {
+            const speed = a.miles ? pace(a.sport, a.minutes, a.miles) : null
+            return (
+              <div key={a.id} className="coach-done">
+                <p><b>{a.name || KIND[a.sport] || a.sport}</b>{s && <span className="muted"> · for {s.title}</span>}</p>
+                <dl className="coach-stats">
+                  <Stat label="Time" value={formatMinutes(a.minutes)} />
+                  {a.miles ? <Stat label="Distance" value={`${a.miles.toFixed(2)} mi`} /> : null}
+                  {speed && <Stat label={a.sport === 'bike' ? 'Speed' : 'Pace'} value={speed} />}
+                  {a.avgHr !== null && <Stat label="Avg heart rate" value={`${a.avgHr} bpm`} />}
+                  {a.calories !== null && <Stat label="Calories" value={a.calories.toLocaleString()} />}
+                  {s && <Stat label="Vs plan" value={<>{formatMinutes(s.minutes)} planned <Diff planned={s.minutes} actual={a.minutes} /></>} />}
+                </dl>
+                {s && !s.done && <div className="card-footer"><button className="btn" disabled={!live} onClick={() => workouts.setDone(s.id, true)}>Mark {s.title} done</button></div>}
+              </div>
+            )
+          })}
+        </Card>
+      )}
+
+      <Card title="Recorded by Garmin" aside={<span className="muted">Past 6 days</span>}>
+        {!recorded.length ? <p className="muted">No runs, rides, swims or strength sessions recorded in the past few days.</p> : (
           <ul className="coach-list">
             {recorded.map(({ activity: a, session: s, date }) => (
               <li key={a.id}>
@@ -100,6 +124,18 @@ function Metric({ label, unit, values, format = (v) => v.toLocaleString() }: { l
       {known.length > 1 && <Sparkline values={known} />}
     </div>
   )
+}
+
+function Stat({ label, value }: { label: string; value: ReactNode }) {
+  return <div><dt>{label}</dt><dd>{value}</dd></div>
+}
+
+/** Minutes per mile for runs and walks, miles per hour for rides; nothing for the rest. */
+function pace(sport: string, minutes: number, miles: number): string | null {
+  if (sport === 'bike') return `${(miles / (minutes / 60)).toFixed(1)} mph`
+  if (sport !== 'run' && sport !== 'walk') return null
+  const per = minutes / miles, m = Math.floor(per), sec = Math.round((per - m) * 60)
+  return sec === 60 ? `${m + 1}:00 /mi` : `${m}:${String(sec).padStart(2, '0')} /mi`
 }
 
 function Diff({ planned, actual }: { planned: number; actual: number }) {
