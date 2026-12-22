@@ -8,3 +8,18 @@
 /* Only one app animates at a time: the dashboard between pages, a hosted app within its own. */
 :root:not([data-vt]) [data-hosted]:not([data-hosted='buddy']) * { view-transition-name: none !important; }
 :root[data-vt] :is(.page, .nav) { view-transition-name: none; }
+
+/* Here, not in src/styles, as those don't reach inside the apps. Tally, Tempo and Plateful: their cards rise in the same way each time you open their tab, for a moment only
+   (data-entering, HostedView.tsx), so a change made later in the app never replays it. Tally's month comes in row by row. */
+.hosted[data-entering] :is([data-hosted='tally'] :is(.day, .mini-month, .sticky, .page-tile, .notes-folders, .page-paper),
+  [data-hosted='tempo'] .panel, [data-hosted='plateful'] .card) { animation: glass-rise 520ms var(--orbit-ease) both; }
+.hosted[data-entering] [data-hosted='tally'] :is(.day, .mini-month, .sticky, .page-tile) {
+  &:nth-child(n + 8) { animation-delay: 50ms; } &:nth-child(n + 15) { animation-delay: 100ms; } &:nth-child(n + 22) { animation-delay: 150ms; }
+  &:nth-child(n + 29) { animation-delay: 200ms; } &:nth-child(n + 36) { animation-delay: 250ms; } &:nth-child(n + 43) { animation-delay: 300ms; }
+}
+.hosted[data-entering] :is([data-hosted='tempo'] .panel, [data-hosted='plateful'] .card) {
+  &:nth-child(2) { animation-delay: 50ms; } &:nth-child(3) { animation-delay: 100ms; } &:nth-child(4) { animation-delay: 150ms; }
+  &:nth-child(5) { animation-delay: 200ms; } &:nth-child(n + 6) { animation-delay: 250ms; }
+}
+.hosted[data-entering] [data-hosted='tempo'] .today > .glance { animation-delay: 250ms; }
+@media (prefers-reduced-motion: reduce) { .hosted[data-entering] * { animation: none !important; } }

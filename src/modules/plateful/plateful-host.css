@@ -14,7 +14,8 @@
 
 /* Shapes as in Tally */
 [data-hosted='plateful'] :is(h1, h2, h3, legend, strong) { font-weight: 700; }
-[data-hosted='plateful'] .top-bar { background: color-mix(in srgb, var(--bg) 40%, transparent); backdrop-filter: var(--glass-blur); border-bottom: 0; }
+/* Its top bar paints Orbit's sky (styles/glass.css): it hides what scrolls under it without showing as a band. */
+[data-hosted='plateful'] .top-bar { background-color: var(--bg); background-image: var(--sky); background-size: var(--sky-size); background-position: 0 0; background-attachment: fixed; backdrop-filter: none; border-bottom: 0; }
 /* Laid out like Tally's top bar: logo and name, then the pages, settings on the right. */
 [data-hosted='plateful'] .top-bar-inner { gap: 0; }
 [data-hosted='plateful'] .top-bar-inner > img { order: 0; }
@@ -92,5 +93,7 @@
    and the bars that stay put are frosted. */
 .hosted > [data-hosted='plateful'] { background: transparent; }
 [data-hosted='plateful'] .card { background: var(--glass); border-color: var(--glass-line); box-shadow: var(--glass-edge), var(--glass-shadow); }
-[data-hosted='plateful'] :is(.editor > .sub-head, .add-item) { background: color-mix(in srgb, var(--bg) 40%, transparent); backdrop-filter: var(--glass-blur); }
+[data-hosted='plateful'] .editor > .sub-head { background-color: var(--bg); background-image: var(--sky); background-size: var(--sky-size); background-position: 0 0; background-attachment: fixed; backdrop-filter: none; }
+[data-hosted='plateful'] .add-item { background: color-mix(in srgb, var(--bg) 40%, transparent); backdrop-filter: var(--glass-blur); }
+@media (hover: none) { [data-hosted='plateful'] :is(.top-bar, .editor > .sub-head) { background: var(--bg); } }
 [data-hosted='plateful'] .add-item { border-top-color: var(--glass-line); }

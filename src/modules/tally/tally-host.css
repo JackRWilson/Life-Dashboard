@@ -45,10 +45,12 @@
 /* Glass, as on Orbit's own pages (styles/glass.css): Orbit's wash shows through the page, the cards are
    see-through and the bars that stay put are frosted. Tally's own states (selected, colored notes) still win. */
 .hosted > [data-hosted='tally'] { background: transparent; }
-[data-hosted='tally'] .topbar, [data-hosted='tally'] .notes-head { background: color-mix(in srgb, var(--page) 40%, transparent); backdrop-filter: var(--glass-blur); }
+/* Its top bar, the day names and the notes' heading paint Orbit's sky (styles/glass.css), so they hide what scrolls
+   under them without showing as a band, like Tempo's. */
+[data-hosted='tally'] :is(.topbar, .notes-head) { background-color: var(--bg); background-image: var(--sky); background-size: var(--sky-size); background-position: 0 0; background-attachment: fixed; backdrop-filter: none; }
 /* The day names: frosted a little past each side, so the gaps between columns are covered too. */
 [data-hosted='tally'] .dow { background: none; box-shadow: none; }
-[data-hosted='tally'] .dow::before { content: ''; position: absolute; z-index: -1; inset: 0 -3px; background: color-mix(in srgb, var(--page) 40%, transparent); backdrop-filter: var(--glass-blur); }
+[data-hosted='tally'] .dow::before { content: ''; position: absolute; z-index: -1; inset: 0 -3px; background-color: var(--bg); background-image: var(--sky); background-size: var(--sky-size); background-position: 0 0; background-attachment: fixed; backdrop-filter: none; }
 [data-hosted='tally'] :is(.day, .mini-month, .notes-folders, .sticky, .page-tile, .page-paper) {
   background: color-mix(in srgb, var(--cell) 58%, transparent); border-color: var(--glass-line);
   box-shadow: var(--glass-edge), var(--glass-shadow);
@@ -65,3 +67,7 @@
   --card: var(--orbit-surface); --text: var(--ink); --dim: var(--muted); --line: var(--grid);
   --accent-soft: var(--pressed); --ok: var(--good);
 }
+/* Phones don't pin a background to the window: there the bars are the plain night color. */
+@media (hover: none) { [data-hosted='tally'] :is(.topbar, .notes-head), [data-hosted='tally'] .dow::before { background: var(--bg); } }
+/* Tally on the phone: its header the same way. */
+[data-hosted='mobile'] .top { background: var(--bg); backdrop-filter: none; border-bottom: 0; }

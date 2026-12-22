@@ -11,7 +11,7 @@
   --cloud-1: light-dark(rgb(124 92 255 / 0.16), rgb(110 70 255 / 0.15));
   --cloud-2: light-dark(rgb(220 90 200 / 0.09), rgb(200 60 190 / 0.08));
   --cloud-3: light-dark(rgb(40 200 210 / 0.08), rgb(30 170 200 / 0.07));
-  --star: light-dark(transparent, rgb(255 255 255 / 0.6));
+  --star: light-dark(transparent, rgb(255 255 255 / 0.36));
 }
 :root[data-seasonal] {
   --glass: light-dark(color-mix(in srgb, var(--month) 8%, rgb(255 255 255 / 0.5)), color-mix(in srgb, var(--month) 6%, rgb(16 18 42 / 0.58)));
@@ -21,36 +21,32 @@
   --cloud-1: light-dark(color-mix(in oklab, var(--month) 55%, transparent), color-mix(in oklab, var(--month) 16%, transparent));
   --cloud-2: light-dark(color-mix(in oklab, var(--accent) 22%, transparent), color-mix(in oklab, var(--accent) 8%, transparent));
   --cloud-3: light-dark(color-mix(in oklab, var(--month) 40%, transparent), color-mix(in oklab, var(--month) 10%, transparent));
-  --star: light-dark(transparent, rgb(255 255 255 / 0.55));
+  --star: light-dark(transparent, rgb(255 255 255 / 0.33));
 }
 
-body {
-  background:
-    radial-gradient(55% 45% at 12% 8%, var(--cloud-1), transparent 70%),
-    radial-gradient(45% 40% at 88% 18%, var(--cloud-2), transparent 70%),
-    radial-gradient(70% 55% at 55% 105%, var(--cloud-3), transparent 70%),
-    var(--bg);
-  background-attachment: fixed;
-}
-/* Stars: a few fixed specks, brighter at night. */
-body::before {
-  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background:
+/* The sky: the nebula and a few fixed specks of stars, over the page color. One list, so the top bars can paint
+   exactly the same pixels as the page behind them (.sky below): they hide what scrolls under them, yet show no band. */
+:root {
+  --sky:
     radial-gradient(1px 1px at 12% 22%, var(--star), transparent 60%),
     radial-gradient(1px 1px at 38% 74%, var(--star), transparent 60%),
     radial-gradient(1.5px 1.5px at 66% 14%, var(--star), transparent 60%),
     radial-gradient(1px 1px at 82% 58%, var(--star), transparent 60%),
     radial-gradient(1.5px 1.5px at 24% 88%, var(--star), transparent 60%),
     radial-gradient(1px 1px at 92% 92%, var(--star), transparent 60%),
-    radial-gradient(1px 1px at 52% 42%, var(--star), transparent 60%);
-  background-size: 420px 420px, 380px 380px, 520px 520px, 460px 460px, 610px 610px, 340px 340px, 560px 560px;
-  opacity: 0.6;
+    radial-gradient(1px 1px at 52% 42%, var(--star), transparent 60%),
+    radial-gradient(55% 45% at 12% 8%, var(--cloud-1), transparent 70%),
+    radial-gradient(45% 40% at 88% 18%, var(--cloud-2), transparent 70%),
+    radial-gradient(70% 55% at 55% 105%, var(--cloud-3), transparent 70%);
+  --sky-size: 420px 420px, 380px 380px, 520px 520px, 460px 460px, 610px 610px, 340px 340px, 560px 560px, 100% 100%, 100% 100%, 100% 100%;
 }
+body, .topbar { background-color: var(--bg); background-image: var(--sky); background-size: var(--sky-size); background-position: 0 0; background-attachment: fixed; }
+/* Phones don't pin a background to the window, so there the bars are the plain night color. */
+@media (hover: none) { .topbar { background: var(--bg); } }
 
-/* The frame: sidebar, top bar and (orbit-bar.css) bottom bar are frosted, so pages scroll softly under them. */
+/* The frame: the sidebar and (orbit-bar.css) the bottom bar are frosted, so pages scroll softly under them. */
 .nav { background: color-mix(in srgb, var(--bg) 45%, transparent); border-right-color: var(--glass-line); backdrop-filter: var(--glass-blur); }
 .nav-item.active { background: var(--glass-strong); border-color: var(--glass-line); box-shadow: var(--glass-edge), 0 4px 14px -8px rgb(0 0 0 / 0.3); }
-.topbar { background: color-mix(in srgb, var(--bg) 40%, transparent); backdrop-filter: var(--glass-blur); }
 @media (max-width: 820px) { .nav { background: color-mix(in srgb, var(--surface) 60%, transparent); border-top-color: var(--glass-line); } }
 
 @scope (.shell) to ([data-hosted]) {
