@@ -4,7 +4,8 @@ import { addDays, toKey, type DateKey } from '@/core/dates'
 import { getSupabase } from '@/core/supabase'
 import { activityFromRow, healthFromRow, NO_HEALTH, sampleHealthOn, type Activity, type ActivityRow, type HealthDay, type HealthRow } from './health'
 
-const SYNC_AFTER_MINUTES = 60
+/** While Orbit is open. Supabase's schedule also syncs every 30 minutes while it's closed. */
+const SYNC_AFTER_MINUTES = 30
 /** Insights looks back 26 weeks at most. */
 const DAYS_KEPT = 200
 
@@ -118,7 +119,9 @@ export function HealthProvider({ children }: { children: ReactNode }) {
       void syncNow()
     }
     document.addEventListener('visibilitychange', back)
-    return () => { left = true; document.removeEventListener('visibilitychange', back) }
+    // And while it stays open in front of you.
+    const timer = setInterval(back, 60_000)
+    return () => { left = true; clearInterval(timer); document.removeEventListener('visibilitychange', back) }
   }, [userId, syncNow])
 
   const value = useMemo<HealthApi>(() => {

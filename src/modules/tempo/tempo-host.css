@@ -28,7 +28,7 @@
 [data-hosted='tempo'] :is(.srow, .facts div, .stats div) { background: var(--row); }
 [data-hosted='tempo'] .srow:hover { background: var(--hover); }
 [data-hosted='tempo'] .btn { border-radius: var(--radius-s); font-weight: 400; }
-[data-hosted='tempo'] .btn.ghost { background: var(--raised); }
+[data-hosted='tempo'] .btn.ghost { background: var(--glass-strong); }
 [data-hosted='tempo'] .btn.ghost:hover { border-color: var(--muted); }
 [data-hosted='tempo'] .btn.done { color: var(--on-accent); }
 [data-hosted='tempo'] :is(.fld, .set, .pick) :is(input, select, textarea, button) { border-radius: var(--radius-s); }
@@ -51,7 +51,7 @@
 [data-hosted='tempo'] .status { grid-area: 3 / 1; }
 [data-hosted='tempo'] .nav, [data-hosted='tempo'].inwk .nav {
   grid-area: 1 / 1; order: 0; display: flex; flex-direction: row; align-items: center; gap: 0; padding: 10px 16px;
-  border: 0; background: var(--bg);
+  border: 0; background: transparent;
 }
 [data-hosted='tempo'] .brand {
   display: flex; align-items: center; gap: 7px; margin-right: 14px; font-size: 17px; font-weight: 700; letter-spacing: .3px; color: var(--ink); user-select: none;
@@ -62,7 +62,7 @@
 }
 [data-hosted='tempo'] .nav a, [data-hosted='tempo'] .nav a:hover {
   flex: none; flex-direction: row; gap: 6px; min-height: 30px; margin: 0 0 0 -1px; padding: 0 12px; justify-content: center;
-  border: 1px solid var(--line); border-radius: 0; background: var(--surface); color: var(--muted); font: 400 1rem var(--font);
+  border: 1px solid var(--line); border-radius: 0; background: var(--glass-strong); color: var(--muted); font: 400 1rem var(--font);
 }
 [data-hosted='tempo'] .nav a:first-of-type { margin-left: 0; border-radius: var(--radius-s) 0 0 var(--radius-s); }
 [data-hosted='tempo'] .nav a:last-of-type { border-radius: 0 var(--radius-s) var(--radius-s) 0; }
@@ -95,7 +95,7 @@
 }
 
 /* Tabs like Tally's: no white text on hover, and the page you're on is the pressed one. */
-.hosted > [data-hosted='tempo'] .nav a:hover { color: var(--ink); background: var(--surface); border-color: var(--line); }
+.hosted > [data-hosted='tempo'] .nav a:hover { color: var(--ink); background: var(--glass-strong); border-color: var(--line); }
 .hosted > [data-hosted='tempo'] .nav a.on, .hosted > [data-hosted='tempo'] .nav a.on:hover { background: var(--pressed); color: var(--ink); border-color: var(--line); }
 /* Settings is a round icon in the corner, as in Tally (it opens Orbit's Settings). */
 .hosted > [data-hosted='tempo'] .nav a[href='#prefs'] {
@@ -115,3 +115,9 @@
 :root { --tempo-nav-h: 54px; }
 @media (min-width: 821px) { .hosted > [data-hosted='tempo'] .nav { box-sizing: border-box; height: var(--tempo-nav-h); } }
 .tempo-layout.with-coach [data-hosted='tempo'] main { margin-right: 320px; }
+
+/* Glass, as on Orbit's own pages (styles/glass.css): Orbit's wash shows through, the panels are see-through. */
+.hosted > [data-hosted='tempo'] { background: transparent; }
+[data-hosted='tempo'] .panel { background: var(--glass); border-color: var(--glass-line); box-shadow: var(--glass-edge), var(--glass-shadow); }
+[data-hosted='tempo'] :is(.metrics div, .kpis div) { background: var(--glass-strong); border-color: var(--glass-line); }
+[data-hosted='tempo'] .day:not(.now) .dh { background: color-mix(in srgb, var(--bar) 62%, transparent); border-bottom-color: color-mix(in srgb, var(--bar-line) 55%, transparent); }

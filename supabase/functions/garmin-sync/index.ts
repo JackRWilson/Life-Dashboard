@@ -4,6 +4,8 @@
  * Runs on Supabase, never in the browser. Secrets:
  *   GARMIN_KEY    the Personal API key
  *   GARMIN_OWNER  the user id allowed to use it; everyone else is refused
+ *   CRON_TOKEN    optional: a long random token that lets Supabase's schedule sync for the owner
+ *                 while Orbit is closed (migration 20261222000001_garmin_schedule.sql)
  *
  * Writes health_daily, activities and sync_runs with the service role. Browsers can only read those.
  * https://developer.garmin.com/gc-developer-program/personal/personal-api/
@@ -122,6 +124,14 @@ class Problem extends Error {
     this.code = code
   }
 }
+/** Compares without revealing, through timing, how much of the token was right. */
+function same(a: string, b: string): boolean {
+  const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b)
+  let diff = x.length ^ y.length
+  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0)
+  return diff === 0
+}
+
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' }
 const reply = (body: Json, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } })
 
@@ -142,6 +152,14 @@ export function createHandler(env: (name: string) => string | undefined, fetch: 
 
   /** Only the owner may sync. The token is checked with the sign-in service, not just decoded. */
   async function owner(request: Request): Promise<string> {
+    // The schedule has no sign-in, only its own token, and syncs for the owner.
+    const scheduled = request.headers.get('x-cron-token')
+    if (scheduled !== null) {
+      const token = env('CRON_TOKEN')?.trim(), allowed = env('GARMIN_OWNER')?.trim()
+      if (!token || token.length < 32 || !same(scheduled, token)) throw new Problem('Wrong schedule token.', 401, 'signed-out')
+      if (!allowed || !env('GARMIN_KEY')) throw new Problem('The Garmin secrets are not set yet.', 503, 'setup')
+      return allowed
+    }
     const authorization = request.headers.get('Authorization') ?? ''
     const response = await fetch(`${env('SUPABASE_URL')}/auth/v1/user`, { headers: { Authorization: authorization, apikey: env('SUPABASE_ANON_KEY') ?? env('SUPABASE_SERVICE_ROLE_KEY')! } })
     if (!response.ok) throw new Problem('Sign in first.', 401, 'signed-out')

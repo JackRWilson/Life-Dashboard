@@ -1,11 +1,11 @@
-import { Settings, UserRound } from 'lucide-react'
+import { UserRound } from 'lucide-react'
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useAuth } from '@/core/auth'
 
 /**
- * The foot of the sidebar: who's signed in (opening the account settings), Settings as an icon,
- * and Orbit's version. Buttons, not links, so no address pops up over the bottom bar on hover.
+ * The foot of the sidebar: who's signed in, opening the account settings. Settings sits above it, and
+ * Orbit's version is in Settings. A button, not a link, so no address pops up over the bottom bar on hover.
  */
 export function NavAccount() {
   const { status, user } = useAuth()
@@ -16,11 +16,10 @@ export function NavAccount() {
   const picture = meta.avatar_url ?? meta.picture
   const name = meta.full_name ?? meta.name ?? user?.email ?? ''
   const go = (to: string) => void navigate(to, { viewTransition: true })
-  const inSettings = pathname === '/settings'
 
   return (
     <div className="nav-account">
-      <button type="button" className="account" aria-current={inSettings && hash === '#account' ? 'page' : undefined}
+      <button type="button" className="account" aria-current={pathname === '/settings' && hash === '#account' ? 'page' : undefined}
         title={status === 'signed-in' ? `${name}: account settings` : 'Sign in'} onClick={() => go('/settings#account')}>
         <span className="avatar" aria-hidden>
           {status === 'signed-in' && picture && !broken
@@ -32,13 +31,6 @@ export function NavAccount() {
             : <b>{status === 'loading' ? 'Account' : 'Sign in'}</b>}
         </span>
       </button>
-      <div className="account-foot">
-        <p className="nav-version" title={`Orbit version ${__ORBIT_VERSION__}`}>Orbit v{__ORBIT_VERSION__}</p>
-        <button type="button" className="icon-btn account-gear" aria-label="Settings" title="Settings"
-          aria-current={inSettings ? 'page' : undefined} onClick={() => go('/settings')}>
-          <Settings size={17} strokeWidth={1.9} aria-hidden />
-        </button>
-      </div>
     </div>
   )
 }

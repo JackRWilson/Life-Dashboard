@@ -82,7 +82,9 @@ export function MoodProvider({ children }: { children: ReactNode }) {
       timer = setTimeout(() => { refresh(); hourly() }, next.getTime() - Date.now())
     }
     hourly()
-    return () => { left = true; clearTimeout(timer); document.removeEventListener('visibilitychange', refresh) }
+    // In between, every few minutes, so a late answer from the watch (sent once the phone is back) shows up too.
+    const often = setInterval(refresh, 5 * 60_000)
+    return () => { left = true; clearTimeout(timer); clearInterval(often); document.removeEventListener('visibilitychange', refresh) }
   }, [userId])
 
   const value = useMemo<MoodApi>(() => {

@@ -71,7 +71,7 @@ export function Shell() {
           {pick('insights').map((m) => <NavItem key={m.id} item={m} />)}
         </div>
         <div className="nav-group nav-end">
-          {/* On phones Settings is a tab like the others; wider, it's the gear beside your account. */}
+          {/* Settings, then your account. On phones the account is in Settings. */}
           {pick('settings').map((m) => <NavItem key={m.id} item={m} />)}
           <NavAccount />
         </div>

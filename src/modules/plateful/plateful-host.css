@@ -14,29 +14,29 @@
 
 /* Shapes as in Tally */
 [data-hosted='plateful'] :is(h1, h2, h3, legend, strong) { font-weight: 700; }
-[data-hosted='plateful'] .top-bar { background: var(--bg); border-bottom: 0; }
+[data-hosted='plateful'] .top-bar { background: color-mix(in srgb, var(--bg) 40%, transparent); backdrop-filter: var(--glass-blur); border-bottom: 0; }
 /* Laid out like Tally's top bar: logo and name, then the pages, settings on the right. */
 [data-hosted='plateful'] .top-bar-inner { gap: 0; }
 [data-hosted='plateful'] .top-bar-inner > img { order: 0; }
 [data-hosted='plateful'] .top-bar-inner::after { content: 'Plateful'; order: 1; margin: 0 14px 0 7px; font-size: 17px; font-weight: 700; letter-spacing: .3px; color: var(--ink); user-select: none; }
 [data-hosted='plateful'] .top-bar-inner > .tabs { order: 2; margin: 0 auto 0 0; }
 [data-hosted='plateful'] .top-bar-inner > .icon-btn { order: 3; }
-[data-hosted='plateful'] .tabs { display: inline-flex; flex: none; margin-inline: auto; gap: 0; border: 1px solid var(--line); border-radius: var(--radius-s); overflow: hidden; background: var(--raised); }
+[data-hosted='plateful'] .tabs { display: inline-flex; flex: none; margin-inline: auto; gap: 0; border: 1px solid var(--line); border-radius: var(--radius-s); overflow: hidden; background: var(--glass-strong); }
 [data-hosted='plateful'] .tabs a { min-height: 30px; padding: 0 16px; border-radius: 0; font-weight: 400; }
 [data-hosted='plateful'] .tabs a + a { border-left: 1px solid var(--line); }
 [data-hosted='plateful'] .tabs a[aria-current] { background: var(--pressed); color: var(--ink); font-weight: 700; }
 [data-hosted='plateful'] :is(.btn, .btn-small, .toast, .option, .segmented) { border-radius: var(--radius-s); }
-[data-hosted='plateful'] .btn { background: var(--raised); font-weight: 400; }
+[data-hosted='plateful'] .btn { background: var(--glass-strong); font-weight: 400; }
 [data-hosted='plateful'] .btn-primary { background: var(--accent); }
 [data-hosted='plateful'] .btn-danger { background: var(--danger); }
 [data-hosted='plateful'] .btn-text { background: none; }
-[data-hosted='plateful'] .segmented { padding: 0; gap: 0; overflow: hidden; background: var(--raised); }
+[data-hosted='plateful'] .segmented { padding: 0; gap: 0; overflow: hidden; background: var(--glass-strong); }
 [data-hosted='plateful'] .segmented button { border-radius: 0; }
 [data-hosted='plateful'] .segmented button + button { border-left: 1px solid var(--line); }
 [data-hosted='plateful'] .segmented [aria-pressed='true'] { background: var(--pressed); color: var(--ink); font-weight: 700; }
 [data-hosted='plateful'] :is(input:not([type='checkbox'], [type='file']), select, textarea) { border-color: var(--line); border-radius: var(--radius-s); }
 [data-hosted='plateful'] .chip[aria-pressed='true'] { background: var(--pressed); border-color: var(--line); color: var(--ink); font-weight: 700; }
-[data-hosted='plateful'] .days .day-head { background: var(--bar); border-radius: 9px 9px 0 0; }
+[data-hosted='plateful'] .days .day-head { background: color-mix(in srgb, var(--bar) 62%, transparent); border-radius: 9px 9px 0 0; }
 [data-hosted='plateful'] .days > .card { overflow: hidden; }
 [data-hosted='plateful'] .days .pills { padding-top: 10px; }
 [data-hosted='plateful'] .day-today .day-head { background: var(--month); color: #202124; }
@@ -87,3 +87,10 @@
 /* Plateful's pages and week changes enter like Orbit's tabs */
 [data-hosted='plateful'] .slide:is(.next, .previous) { animation-duration: var(--orbit-time); animation-timing-function: var(--orbit-ease); }
 [data-hosted='plateful'] main > .page { animation: orbit-in var(--orbit-time) var(--orbit-ease); --orbit-from: 0px; }
+
+/* Glass, as on Orbit's own pages (styles/glass.css): Orbit's wash shows through, the cards are see-through
+   and the bars that stay put are frosted. */
+.hosted > [data-hosted='plateful'] { background: transparent; }
+[data-hosted='plateful'] .card { background: var(--glass); border-color: var(--glass-line); box-shadow: var(--glass-edge), var(--glass-shadow); }
+[data-hosted='plateful'] :is(.editor > .sub-head, .add-item) { background: color-mix(in srgb, var(--bg) 40%, transparent); backdrop-filter: var(--glass-blur); }
+[data-hosted='plateful'] .add-item { border-top-color: var(--glass-line); }

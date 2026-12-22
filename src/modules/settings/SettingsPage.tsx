@@ -45,7 +45,7 @@ export default function SettingsPage() {
         <div className="scroll-tabs">
           <Segmented label="Section" value={section} options={SECTIONS} onChange={(s) => void navigate(`#${s}`, { replace: true })} />
         </div>
-        {section === 'general' && <><Appearance /><DashboardSettings /></>}
+        {section === 'general' && <><Appearance /><DashboardSettings /><About /></>}
         {section === 'tally' && <TallySection />}
         {section === 'notes' && <NotesSection />}
         {section === 'tempo' && <TempoSection />}
@@ -190,6 +190,19 @@ function Garmin() {
         <button className="btn" disabled={sync === 'busy'} onClick={() => syncNow()}>Sync now</button>
       </div>
     </Row>
+  )
+}
+
+/** Which version of Orbit, and of the apps it hosts, this is. */
+function About() {
+  return (
+    <Card title="About">
+      <ul className="rows settings-rows">
+        <Row title="Orbit" detail="Your dashboard"><span className="tag">v{__ORBIT_VERSION__}</span></Row>
+        <Row title="Tempo" detail="Training"><span className="tag">v{__TEMPO_VERSION__}</span></Row>
+        <Row title="Plateful" detail="Meals and shopping"><span className="tag">v{__PLATEFUL_VERSION__}</span></Row>
+      </ul>
+    </Card>
   )
 }
 

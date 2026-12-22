@@ -1,22 +1,48 @@
-/* Glass: Tally's layout, on frosted panels over a soft wash of the month's color.
-   Only Orbit's own pages: hosted apps keep their own look. The sidebar keeps its width. */
+/* Glass: Tally's layout, on frosted panels over a nebula and a few stars (the month's color in the seasonal
+   themes). Tally, Tempo and Plateful take the same glass in their *-host.css. The sidebar keeps its width. */
 :root {
-  --glass: light-dark(rgb(255 255 255 / 0.52), rgb(34 34 36 / 0.55));
-  --glass-strong: light-dark(rgb(255 255 255 / 0.72), rgb(40 40 42 / 0.75));
-  --glass-line: light-dark(rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.09));
-  --glass-edge: inset 0 1px 0 light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.06));
-  --glass-shadow: 0 10px 30px -12px light-dark(rgb(40 30 20 / 0.22), rgb(0 0 0 / 0.6));
+  --glass: light-dark(rgb(255 255 255 / 0.55), rgb(22 24 58 / 0.55));
+  --glass-strong: light-dark(rgb(255 255 255 / 0.74), rgb(32 35 78 / 0.72));
+  --glass-line: light-dark(rgb(255 255 255 / 0.78), rgb(190 180 255 / 0.12));
+  --glass-edge: inset 0 1px 0 light-dark(rgb(255 255 255 / 0.85), rgb(220 210 255 / 0.08));
+  --glass-shadow: 0 10px 30px -12px light-dark(rgb(40 25 110 / 0.25), rgb(0 0 0 / 0.7));
   --glass-blur: blur(18px) saturate(1.5);
+  /* The nebula: violet, magenta and teal clouds. */
+  --cloud-1: light-dark(rgb(124 92 255 / 0.32), rgb(110 70 255 / 0.30));
+  --cloud-2: light-dark(rgb(220 90 200 / 0.20), rgb(200 60 190 / 0.20));
+  --cloud-3: light-dark(rgb(40 200 210 / 0.18), rgb(30 170 200 / 0.16));
+  --star: light-dark(rgb(90 70 200 / 0.28), rgb(255 255 255 / 0.85));
 }
-:root[data-seasonal] { --glass: light-dark(color-mix(in srgb, var(--month) 8%, rgb(255 255 255 / 0.5)), color-mix(in srgb, var(--month) 6%, rgb(30 30 32 / 0.58))); }
+:root[data-seasonal] {
+  --glass: light-dark(color-mix(in srgb, var(--month) 8%, rgb(255 255 255 / 0.5)), color-mix(in srgb, var(--month) 6%, rgb(30 30 32 / 0.58)));
+  --glass-line: light-dark(rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.09));
+  --cloud-1: color-mix(in oklab, var(--month) 55%, transparent);
+  --cloud-2: color-mix(in oklab, var(--accent) 22%, transparent);
+  --cloud-3: color-mix(in oklab, var(--month) 40%, transparent);
+  --star: transparent;
+}
 
 body {
   background:
-    radial-gradient(55% 45% at 12% 8%, color-mix(in oklab, var(--month) 55%, transparent), transparent 70%),
-    radial-gradient(45% 40% at 88% 18%, color-mix(in oklab, var(--accent) 22%, transparent), transparent 70%),
-    radial-gradient(70% 55% at 55% 105%, color-mix(in oklab, var(--month) 40%, transparent), transparent 70%),
+    radial-gradient(55% 45% at 12% 8%, var(--cloud-1), transparent 70%),
+    radial-gradient(45% 40% at 88% 18%, var(--cloud-2), transparent 70%),
+    radial-gradient(70% 55% at 55% 105%, var(--cloud-3), transparent 70%),
     var(--bg);
   background-attachment: fixed;
+}
+/* Stars: a few fixed specks, brighter at night. */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(1px 1px at 12% 22%, var(--star), transparent 60%),
+    radial-gradient(1px 1px at 38% 74%, var(--star), transparent 60%),
+    radial-gradient(1.5px 1.5px at 66% 14%, var(--star), transparent 60%),
+    radial-gradient(1px 1px at 82% 58%, var(--star), transparent 60%),
+    radial-gradient(1.5px 1.5px at 24% 88%, var(--star), transparent 60%),
+    radial-gradient(1px 1px at 92% 92%, var(--star), transparent 60%),
+    radial-gradient(1px 1px at 52% 42%, var(--star), transparent 60%);
+  background-size: 420px 420px, 380px 380px, 520px 520px, 460px 460px, 610px 610px, 340px 340px, 560px 560px;
+  opacity: 0.8;
 }
 
 /* The frame: sidebar, top bar and (orbit-bar.css) bottom bar are frosted, so pages scroll softly under them. */
@@ -48,9 +74,14 @@ body {
   .home-kpi, .dashboard .widget { animation: glass-rise 520ms var(--orbit-ease) both; animation-delay: calc(var(--i, 0) * 45ms); }
   .dashboard .widget { animation-delay: calc(200ms + var(--i, 0) * 60ms); }
   .ring-fill { animation: ring-draw 1s var(--orbit-ease) both; }
+  /* Every other page's cards rise in the same way, one after another. */
+  .card:not(.widget .card, .settings .card) { animation: glass-rise 520ms var(--orbit-ease) both; }
+  .card:nth-child(2) { animation-delay: 50ms; } .card:nth-child(3) { animation-delay: 100ms; }
+  .card:nth-child(4) { animation-delay: 150ms; } .card:nth-child(5) { animation-delay: 200ms; }
+  .card:nth-child(6) { animation-delay: 250ms; } .card:nth-child(n + 7) { animation-delay: 300ms; }
 }
 @keyframes glass-rise { from { opacity: 0; translate: 0 14px; scale: 0.985; } }
 @keyframes ring-draw { from { stroke-dasharray: 0 999; } }
 @media (prefers-reduced-motion: reduce) {
-  .home-kpi, .dashboard .widget, .ring-fill { animation: none !important; }
+  .home-kpi, .dashboard .widget, .ring-fill, .card { animation: none !important; }
 }

@@ -33,7 +33,7 @@ describe('mapping', () => {
 })
 
 /** A stand-in for Garmin and the database. */
-function setup({ user = OWNER, env = {}, runs = [] as unknown[], garmin = 200 } = {}) {
+function setup({ user = OWNER, env = {}, runs = [] as unknown[], garmin = 200, cron = '' } = {}) {
   const calls: { url: string; auth: string; body?: string }[] = []
   const fake = (async (input: string, init: RequestInit = {}) => {
     const headers = init.headers as Record<string, string>
@@ -48,7 +48,7 @@ function setup({ user = OWNER, env = {}, runs = [] as unknown[], garmin = 200 } 
   }) as typeof fetch
   const vars: Record<string, string> = { SUPABASE_URL: 'https://db', SUPABASE_SERVICE_ROLE_KEY: 'service', GARMIN_KEY: 'secret', GARMIN_OWNER: OWNER, ...env }
   const handle = createHandler((n) => vars[n] || undefined, fake)
-  const post = async (body = {}) => { const r = await handle(new Request('https://fn', { method: 'POST', headers: { Authorization: 'Bearer user' }, body: JSON.stringify(body) })); return { status: r.status, body: await r.json() } }
+  const post = async (body = {}) => { const r = await handle(new Request('https://fn', { method: 'POST', headers: cron ? { 'x-cron-token': cron } : { Authorization: 'Bearer user' }, body: JSON.stringify(body) })); return { status: r.status, body: await r.json() } }
   return { calls, post }
 }
 const toGarmin = (calls: { url: string }[]) => calls.filter((c) => c.url.includes('garmin.com'))
@@ -82,6 +82,17 @@ describe('the function', () => {
     const soon = setup({ runs: [{ status: 'succeeded', started_at: at(4) }] })
     expect((await soon.post()).body.status).toBe('recent')
     expect(toGarmin(soon.calls)).toEqual([])
+  })
+  it('syncs for the owner on schedule, with the schedule token only', async () => {
+    const token = 'c'.repeat(40)
+    const scheduled = setup({ cron: token, env: { CRON_TOKEN: token } })
+    expect((await scheduled.post()).body).toMatchObject({ status: 'succeeded' })
+    expect(scheduled.calls.some((c) => c.url.includes('/auth/v1/user'))).toBe(false)
+    for (const options of [{ cron: 'wrong'.repeat(8), env: { CRON_TOKEN: token } }, { cron: token }]) {
+      const { calls, post } = setup(options)
+      expect((await post()).status).toBe(401)
+      expect(toGarmin(calls)).toEqual([])
+    }
   })
   it('records a failure', async () => {
     const { calls, post } = setup({ garmin: 429 })

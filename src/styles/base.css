@@ -1,29 +1,30 @@
-/* Tally's look for the whole dashboard: its colors, type and shapes (vendor/tally/assets/styles.css).
-   Hosted apps take these same variables in their *-host.css. */
+/* Tally's layout for the whole dashboard, in space colors: deep indigo nights, a violet accent (glass.css adds
+   the nebula and the stars). Hosted apps take these same variables in their *-host.css. The seasonal themes
+   tint everything with the month's color instead. */
 :root {
   color-scheme: light dark;
   --font: Arial, Helvetica, sans-serif;
   /* This month's color, set by src/core/season.ts. */
   --month: #b8b9da;
-  --accent: light-dark(oklch(from var(--month) 0.52 clamp(0.09, calc(c * 2), 0.18) h), oklch(from var(--month) 0.80 clamp(0.07, calc(c * 1.5), 0.15) h));
-  --on-accent: light-dark(#ffffff, #161616);
-  --pressed: color-mix(in srgb, var(--month) 45%, var(--surface));
+  --accent: light-dark(#6345d6, #a99bff);
+  --on-accent: light-dark(#ffffff, #120f2a);
+  --pressed: light-dark(color-mix(in srgb, #8b74ff 22%, var(--surface)), color-mix(in srgb, #8b74ff 30%, var(--surface)));
 
-  --bg: light-dark(#ebebeb, #141414);
-  --surface: light-dark(#ffffff, #1e1e1e);
-  --raised: light-dark(#ffffff, #262626);   /* dialogs, menus */
-  --row: light-dark(#f7f7f7, #252526);
-  --bar: light-dark(#d5d5d5, #363636);      /* a card's title bar */
-  --bar-line: light-dark(#bdbdbd, #4a4a4a);
-  --line: light-dark(#c9c9c9, #383838);     /* around cards and controls */
-  --grid: light-dark(#dedede, #333333);     /* between rows */
-  --line-strong: light-dark(#858585, #7c7c7c);
-  --hover: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.07));
-  --ink: light-dark(#202124, #e6e6e6);
-  --muted: light-dark(#656565, #9c9c9c);
+  --bg: light-dark(#e6e4f5, #080a1c);
+  --surface: light-dark(#ffffff, #141632);
+  --raised: light-dark(#ffffff, #1c1f40);   /* dialogs, menus */
+  --row: light-dark(#f5f3fd, #1a1c3a);
+  --bar: light-dark(#dcd7f5, #262a55);      /* a card's title bar */
+  --bar-line: light-dark(#c4bdea, #363b6e);
+  --line: light-dark(#d0cbec, #2a2e5c);     /* around cards and controls */
+  --grid: light-dark(#e4e0f6, #22254a);     /* between rows */
+  --line-strong: light-dark(#8984b6, #6e72a8);
+  --hover: light-dark(rgb(60 40 160 / 0.07), rgb(200 190 255 / 0.08));
+  --ink: light-dark(#1c1a38, #e9e8fb);
+  --muted: light-dark(#5e5a88, #9d9fcf);
   --danger: light-dark(#c5221f, #f28b82);
   --good: light-dark(#188038, #81c995);
-  --shadow: 0 6px 24px light-dark(rgb(0 0 0 / 0.18), rgb(0 0 0 / 0.5));
+  --shadow: 0 6px 24px light-dark(rgb(30 20 80 / 0.18), rgb(0 0 0 / 0.6));
 
   /* Validated for color-blind separation on both surfaces. Assign in order; never cycle. */
   --series-1: light-dark(#257de0, #338ced);
@@ -44,6 +45,11 @@
 :root[data-theme='dark'] { color-scheme: dark; }
 /* Seasonal: every surface is a shade of the month's color. */
 :root[data-seasonal] {
+  --accent: light-dark(oklch(from var(--month) 0.52 clamp(0.09, calc(c * 2), 0.18) h), oklch(from var(--month) 0.80 clamp(0.07, calc(c * 1.5), 0.15) h));
+  --on-accent: light-dark(#ffffff, #161616);
+  --pressed: color-mix(in srgb, var(--month) 45%, var(--surface));
+  --hover: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.07));
+  --line-strong: light-dark(#858585, #7c7c7c);
   --bg: light-dark(color-mix(in srgb, var(--month) 40%, #fff), color-mix(in srgb, var(--month) 13%, #121212));
   --surface: light-dark(color-mix(in srgb, var(--month) 6%, #fff), color-mix(in srgb, var(--month) 5%, #1c1c1c));
   --raised: light-dark(color-mix(in srgb, var(--month) 5%, #fff), #262626);

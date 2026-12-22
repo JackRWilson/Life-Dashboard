@@ -57,8 +57,18 @@ The import runs in `garmin-sync`, which alone holds the Garmin key.
    Never put the key in GitHub or in a variable that starts with `VITE_`.
 3. Press **Sync now** in the same place. The first import covers six months; **Import a year** goes further back.
 
-After that it syncs when you open Orbit. Garmin's keys expire and Garmin emails a week before. Replace
-`GARMIN_KEY` with the new key then.
+After that it syncs when you open Orbit and every 30 minutes while it's open. Garmin's keys expire and
+Garmin emails a week before. Replace `GARMIN_KEY` with the new key then.
+
+To sync every 30 minutes while Orbit is closed too, give Supabase's scheduler its own token:
+
+1. Make a long random token (at least 32 characters) and set it as the function secret `CRON_TOKEN`.
+2. In the SQL editor, keep the function's address and the same token in Vault:
+   ```sql
+   select vault.create_secret('https://<project>.supabase.co/functions/v1/garmin-sync', 'garmin_sync_url');
+   select vault.create_secret('<the token>', 'garmin_cron_token');
+   ```
+3. Publish `garmin-sync` again and run `supabase/migrations/20261222000001_garmin_schedule.sql`.
 
 ## Hourly Mood watch app
 
