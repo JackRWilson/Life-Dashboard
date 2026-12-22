@@ -5,6 +5,7 @@ import { ensureSampleWeek, useTasks } from '@/modules/tally'
 import { useWorkouts } from '@/modules/tempo'
 import { useMeals } from '@/modules/plateful'
 import { PageHeader } from '@/ui/ui'
+import { WidgetBoundary } from '@/ui/WidgetBoundary'
 import { useLayout } from './widgets'
 
 function useDaySummary(today: string) {
@@ -90,7 +91,7 @@ export function DashboardPage() {
               </div>
             )}
             {/* While arranging, the contents are not interactive. */}
-            <div className="widget-body" inert={editing}><Component /></div>
+            <div className="widget-body" inert={editing}><WidgetBoundary name={name}><Component /></WidgetBoundary></div>
           </div>
         ))}
       </div>

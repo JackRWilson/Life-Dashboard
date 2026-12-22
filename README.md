@@ -2,7 +2,8 @@
 
 One app for tasks and notes (Tally), training (Tempo), meals and shopping (Plateful), habits, mood and health.
 
-**Sample data for now:** weather and news. Anything else is labeled "Sample" until you sign in or start using it.
+Anything without real data yet is labeled "Sample" until you sign in or start using it.
+Weather comes from Open-Meteo for the city you choose in Settings; news is read from a few public RSS feeds.
 
 ## Run it
 
@@ -30,16 +31,23 @@ Use the Supabase project Tally already uses, so there is one account for everyth
 
 To bring in what is already in Tempo or Plateful on another device, open that app there and sign in from its settings.
 
+## Supabase functions
+
+Three small functions run on Supabase: `garmin-sync` (Garmin import), `mood-log` (moods from the watch)
+and `news` (headlines). Publish them all, and again after they change:
+
+```sh
+npx supabase login
+npx supabase functions deploy --project-ref <project id>
+```
+
+The project id is the part of your Supabase URL before `.supabase.co`.
+
 ## Garmin
 
-The import runs in a Supabase Edge Function, which alone holds the Garmin key.
+The import runs in `garmin-sync`, which alone holds the Garmin key.
 
-1. Publish the function:
-
-   ```sh
-   npx supabase login
-   npx supabase functions deploy garmin-sync --no-verify-jwt --project-ref <project id>
-   ```
+1. Publish the functions (above).
 
 2. In Supabase, under **Edge Functions > Secrets**, add:
    - `GARMIN_KEY`: your Personal API key
@@ -50,6 +58,15 @@ The import runs in a Supabase Edge Function, which alone holds the Garmin key.
 
 After that it syncs when you open the dashboard. Garmin's keys expire and Garmin emails a week before. Replace
 `GARMIN_KEY` with the new key then.
+
+## Hourly Mood watch app
+
+The watch app (in `../hourly-mood-watch`) asks at :59 each hour from 8:59 to 21:59 and sends each mood
+to `mood-log` through the Garmin Connect app on your phone. Moods wait on the watch when the phone is away.
+
+1. In Supabase, under **Edge Functions > Secrets**, add `MOOD_TOKEN`: the token in the watch app's
+   `source/Secrets.mc`. It can only add moods to your account. Never put it in GitHub.
+2. `GARMIN_OWNER` is the same secret the Garmin import uses.
 
 ## Update Tally, Tempo or Plateful
 

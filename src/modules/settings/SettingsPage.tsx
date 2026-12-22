@@ -13,6 +13,8 @@ import { useHealth } from '@/modules/health'
 import { useMeals } from '@/modules/plateful'
 import { useTasks } from '@/modules/tally'
 import { useWorkouts } from '@/modules/tempo'
+import { PlaceSearch } from '@/modules/weather/PlaceSearch'
+import { useWeatherSettings, weatherStore } from '@/modules/weather/weather'
 import { Card, Check, PageHeader, Segmented } from '@/ui/ui'
 import { NotesSection, PlatefulSection, TallySection, TempoSection } from './AppSettings'
 import { Row } from './Row'
@@ -60,8 +62,24 @@ function Appearance() {
           <Segmented label="Week starts on" value={String(weekStart) as '0' | '1'} onChange={(d) => weekStartStore.set(d === '0' ? 0 : 1)}
             options={[{ value: '1', label: 'Monday' }, { value: '0', label: 'Sunday' }]} />
         </Row>
+        <WeatherRows />
       </ul>
     </Card>
+  )
+}
+
+function WeatherRows() {
+  const { place, units } = useWeatherSettings()
+  const [changing, setChanging] = useState(false)
+  return (
+    <>
+      <Row title="Weather place" detail={<>{place ? <>{place.name}{place.region && `, ${place.region}`}</> : 'Not chosen yet.'} Forecasts come from Open-Meteo, which only learns this city.{(changing || !place) && <PlaceSearch onDone={() => setChanging(false)} />}</>}>
+        {place && <button className="btn" onClick={() => setChanging(!changing)}>{changing ? 'Cancel' : 'Change'}</button>}
+      </Row>
+      <Row title="Temperatures">
+        <Segmented label="Temperatures" value={units} onChange={(u) => weatherStore.set((s) => ({ ...s, units: u }))} options={[{ value: 'f', label: '°F' }, { value: 'c', label: '°C' }]} />
+      </Row>
+    </>
   )
 }
 

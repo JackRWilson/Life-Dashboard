@@ -1,40 +1,52 @@
+import { ExternalLink } from 'lucide-react'
 import { useState } from 'react'
-import { Card, Segmented } from '@/ui/ui'
+import { Card, Dialog, Segmented } from '@/ui/ui'
+import { age, topicStore, TOPICS, useNews, useTopic, type Story } from './news'
 
-/** Placeholder headlines, written to look like placeholders. RSS feeds arrive through an Edge Function later. */
-type Topic = 'technology' | 'space' | 'sports'
-const NEWS: Record<Topic, { title: string; age: string }[]> = {
-  technology: [
-    { title: 'Placeholder: a browser release adds new layout features', age: '2 h ago' },
-    { title: 'Placeholder: an open-source database reaches a major version', age: '4 h ago' },
-    { title: 'Placeholder: a chip maker describes its next process', age: '7 h ago' },
-    { title: 'Placeholder: a popular framework publishes its yearly survey', age: '9 h ago' },
-  ],
-  space: [
-    { title: 'Placeholder: a launch window opens for a lunar cargo flight', age: '1 h ago' },
-    { title: 'Placeholder: a telescope team shares a new deep-field image', age: '5 h ago' },
-    { title: 'Placeholder: a crew returns after six months in orbit', age: '8 h ago' },
-    { title: 'Placeholder: what to look for in this week’s night sky', age: '11 h ago' },
-  ],
-  sports: [
-    { title: 'Placeholder: last night’s scores and standings', age: '3 h ago' },
-    { title: 'Placeholder: a marathon field is announced', age: '6 h ago' },
-    { title: 'Placeholder: a racing team confirms its driver line-up', age: '10 h ago' },
-    { title: 'Placeholder: five matches to watch this weekend', age: '12 h ago' },
-  ],
-}
+const SHOWN = 5
 
 export function NewsWidget() {
-  const [topic, setTopic] = useState<Topic>('technology')
+  const topic = useTopic()
+  const news = useNews(topic)
+  const [open, setOpen] = useState<Story | null>(null)
+  const [all, setAll] = useState(false)
   return (
-    <Card title="News" sample aside={
-      <Segmented label="Topic" value={topic} onChange={setTopic} options={[
-        { value: 'technology', label: 'Technology' }, { value: 'space', label: 'Space' }, { value: 'sports', label: 'Sports' },
-      ]} />
-    }>
-      <ul className="rows news">
-        {NEWS[topic].map((n) => <li key={n.title}><span className="grow">{n.title}</span><span className="muted">{n.age}</span></li>)}
-      </ul>
+    <Card title="News" aside={<Segmented label="Topic" value={topic} onChange={(t) => { topicStore.set(t); setAll(false) }} options={TOPICS} />}>
+      {news.status === 'off' && <p className="muted">Sign in to see the latest headlines.</p>}
+      {news.status === 'loading' && <p className="muted">Loading headlines…</p>}
+      {news.status === 'failed' && <p className="muted">{news.error}</p>}
+      {news.status === 'ready' && (
+        <>
+          <ul className="rows news">
+            {(all ? news.stories : news.stories.slice(0, SHOWN)).map((s) => (
+              <li key={s.link}>
+                <button className="news-item" onClick={() => setOpen(s)}>
+                  <span className="grow">{s.title}</span>
+                  <span className="muted">{s.source}{s.published && ` · ${age(s.published)}`}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {news.stories.length === 0 && <p className="muted">No headlines right now.</p>}
+          {news.stories.length > SHOWN && <button className="btn quiet" onClick={() => setAll(!all)}>{all ? 'Fewer' : `${news.stories.length - SHOWN} more`}</button>}
+          {news.failed.length > 0 && <p className="muted">Not reachable right now: {news.failed.join(', ')}.</p>}
+        </>
+      )}
+      {open && <StoryDialog story={open} onClose={() => setOpen(null)} />}
     </Card>
+  )
+}
+
+function StoryDialog({ story, onClose }: { story: Story; onClose(): void }) {
+  return (
+    <Dialog title={story.source} onClose={onClose}>
+      <article className="story">
+        {story.image && <img src={story.image} alt="" referrerPolicy="no-referrer" loading="lazy" onError={(e) => { e.currentTarget.hidden = true }} />}
+        <h3>{story.title}</h3>
+        {story.published && <p className="muted">{new Date(story.published).toLocaleString(undefined, { weekday: 'long', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</p>}
+        {story.summary ? <p>{story.summary}</p> : <p className="muted">The feed gives no summary for this story.</p>}
+        <a className="btn primary" href={story.link} target="_blank" rel="noopener noreferrer">Read the full article <ExternalLink size={15} aria-hidden /></a>
+      </article>
+    </Dialog>
   )
 }

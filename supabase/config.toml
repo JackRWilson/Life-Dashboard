@@ -1,3 +1,11 @@
 [functions.garmin-sync]
 # The function checks the signed-in user itself, and only accepts one.
 verify_jwt = false
+
+[functions.mood-log]
+# The watch sends its own token; the function checks it.
+verify_jwt = false
+
+[functions.news]
+# Signed-in users only.
+verify_jwt = true

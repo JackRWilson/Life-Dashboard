@@ -98,4 +98,15 @@ Dashboard opens or "Sync now" -> Edge Function (holds the key) -> activities, he
 
 ## Mood
 
-`mood_entries` uses the scale of the Hourly Mood Check phone app: seven levels, stored as -3 to +3.
+`mood_entries` uses the scale of the Hourly Mood watch app: seven levels, stored as -3 to +3.
+
+The watch can't sign in with Google, so it sends a long random token to `mood-log` instead. The token can
+only add moods for `GARMIN_OWNER`. Each mood's id comes from its time, so a resend never adds a copy.
+
+## Weather and news
+
+- Weather comes straight from Open-Meteo in the browser: free, no key. It only gets the chosen city's
+  position, rounded to two decimals.
+- Browsers can't read most news feeds (no CORS), so the `news` function reads them. It only fetches the
+  feeds listed in it, only for signed-in users, and keeps them for ten minutes. Stories are shown as plain
+  text; links must be http or https and open in a new tab.
