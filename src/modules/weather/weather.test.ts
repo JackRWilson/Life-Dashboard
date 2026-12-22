@@ -19,8 +19,21 @@ group('weather', () => {
       current: { temperature_2m: 41.6, apparent_temperature: 36.2, weather_code: 3, is_day: 0 },
       daily: { time: ['2026-12-21', '2026-12-22'], weather_code: [3, 61], temperature_2m_max: [45.5, 44], temperature_2m_min: [33.4, 35], precipitation_probability_max: [5, null] },
     })
-    expect(f.now).toEqual({ temp: 42, feels: 36, code: 3, day: false })
-    expect(f.days[1]).toEqual({ date: '2026-12-22', code: 61, high: 44, low: 35, rain: 0 })
+    expect(f.now).toEqual({ temp: 42, feels: 36, code: 3, day: false, humidity: null, wind: null })
+    expect(f.days[1]).toEqual({ date: '2026-12-22', code: 61, high: 44, low: 35, rain: 0, sunrise: null, sunset: null })
+    expect(f.hours).toEqual([])
+  })
+  it('starts the hours at the current one', () => {
+    const time = Array.from({ length: 48 }, (_, i) => `2026-12-${21 + Math.floor(i / 24)}T${String(i % 24).padStart(2, '0')}:00`)
+    const f = toForecast({
+      current: { time: '2026-12-21T14:15', temperature_2m: 40, apparent_temperature: 38, weather_code: 0, is_day: 1, relative_humidity_2m: 55.4, wind_speed_10m: 7.6 },
+      hourly: { time, temperature_2m: time.map((_, i) => i), precipitation_probability: time.map(() => 10), weather_code: time.map(() => 0) },
+      daily: { time: ['2026-12-21'], weather_code: [0], temperature_2m_max: [45], temperature_2m_min: [30], precipitation_probability_max: [10], sunrise: ['2026-12-21T07:15'], sunset: ['2026-12-21T16:40'] },
+    })
+    expect(f.now).toMatchObject({ humidity: 55, wind: 8 })
+    expect(f.hours).toHaveLength(24)
+    expect(f.hours[0]).toEqual({ time: '2026-12-21T14:00', temp: 14, rain: 10, code: 0 })
+    expect(f.days[0]).toMatchObject({ sunrise: '2026-12-21T07:15', sunset: '2026-12-21T16:40' })
   })
 })
 

@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, Download } from 'lucide-react'
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
+import { SettingsStatus } from '@/app/PageStatus'
 import { useAuth } from '@/core/auth'
 import { toKey, weekStartStore } from '@/core/dates'
 import { MODULES } from '@/core/modules'
@@ -32,6 +33,7 @@ export default function SettingsPage() {
   const section = SECTIONS.find((s) => s.value === hash.slice(1))?.value ?? 'general'
   return (
     <>
+      <SettingsStatus />
       <PageHeader title="Settings" />
       <div className="settings">
         <div className="scroll-tabs">

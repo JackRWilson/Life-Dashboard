@@ -4,7 +4,7 @@ import { createStore } from '@/core/store'
 import type { TempoSession } from './app'
 
 /** Placeholder workouts, shown until Tempo has a plan. */
-type Plan = Omit<TempoSession, 'id' | 'done' | 'optional' | 'amount'> & { miles?: number }
+type Plan = Omit<TempoSession, 'id' | 'done' | 'optional' | 'amount' | 'intensity' | 'eased'> & { miles?: number }
 
 /** By weekday, Sunday first. Sunday is a rest day. */
 const WEEK: (Plan | null)[] = [
@@ -34,5 +34,5 @@ export function sampleOn(date: DateKey): (TempoSession & { miles: number })[] {
   const scale = done ? 1 + 0.12 * noise(date + 'length') : 1
   const minutes = Math.round(plan.minutes * scale)
   const miles = Math.round((plan.miles ?? 0) * scale * 10) / 10
-  return [{ ...plan, id: date, done, optional: false, minutes, miles, amount: `${formatMinutes(minutes)}${miles ? `, ${miles} mi` : ''}` }]
+  return [{ ...plan, id: date, done, optional: false, intensity: /tempo|long|strength/i.test(plan.title) ? 'hard' : 'easy', eased: false, minutes, miles, amount: `${formatMinutes(minutes)}${miles ? `, ${miles} mi` : ''}` }]
 }

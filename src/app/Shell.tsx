@@ -1,19 +1,32 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router'
+import { Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router'
 import { MODULES, moduleByPath, type ModuleInfo } from '@/core/modules'
 import { settingsLink } from '@/core/settingsLink'
+import { useSettingsSync } from '@/core/settingsSync'
+// Their settings follow the account (useSettingsSync), so they register before it starts.
+import '@/modules/dashboard/widgets'
+import '@/modules/news/news'
+import '@/modules/weather/weather'
 import { OrbitLogo } from '@/ui/OrbitLogo'
 import { BarSlotProvider, OrbitBar } from './OrbitBar'
 import { prefetchPages } from './router'
 import { SeasonFx } from './SeasonFx'
 
+/**
+ * A button, not a link: a link makes the browser show its address in the bottom-left corner on hover,
+ * over the bottom bar and the version.
+ */
 function NavItem({ item }: { item: ModuleInfo }) {
   const Icon = item.icon
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const active = item.path === '/' ? pathname === '/' : pathname === item.path || pathname.startsWith(`${item.path}/`)
   return (
-    <NavLink to={item.path} end={item.path === '/'} viewTransition className="nav-item" data-module={item.id} title={item.name}>
+    <button type="button" className={active ? 'nav-item active' : 'nav-item'} aria-current={active ? 'page' : undefined}
+      data-module={item.id} title={item.name} onClick={() => void navigate(item.path, { viewTransition: true })}>
       <Icon size={17} strokeWidth={1.9} aria-hidden />
       <span>{item.name}</span>
-    </NavLink>
+    </button>
   )
 }
 
@@ -24,6 +37,7 @@ export function Shell() {
   const navigate = useNavigate()
   useEffect(() => { settingsLink.open = (section) => void navigate(`/settings#${section}`, { viewTransition: true }) }, [navigate])
   const current = moduleByPath(pathname)
+  useSettingsSync()
   const index = current ? MODULES.indexOf(current) : 0
   const previous = useRef(index)
 
@@ -31,7 +45,7 @@ export function Shell() {
   useLayoutEffect(() => {
     document.documentElement.dataset.nav = index < previous.current ? 'back' : 'forward'
     previous.current = index
-    document.title = current && current.id !== 'home' ? `${current.name} · Orbit` : 'Orbit'
+    document.title = 'Orbit'
   }, [index, current])
 
   useEffect(() => {

@@ -20,7 +20,8 @@ It works without any setup. Data is then saved in the browser only.
 
 Use the Supabase project Tally already uses, so there is one account for everything.
 
-1. In the **SQL Editor**, run the files in `supabase/migrations` in order.
+1. In the **SQL Editor**, run the files in `supabase/migrations` in order. Later ones only add to earlier
+   ones, so after an update, run just the new files (0006 lets Orbit's settings follow you between devices).
 2. Under **Authentication > URL Configuration**, add these redirect URLs:
    - `http://localhost:5173/Life-Dashboard/**`
    - `https://<username>.github.io/Life-Dashboard/**`

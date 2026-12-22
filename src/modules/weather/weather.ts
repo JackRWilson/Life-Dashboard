@@ -1,5 +1,6 @@
 import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudMoon, CloudRain, CloudSnow, CloudSun, Moon, Sun, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { syncSetting } from '@/core/settingsSync'
 import { createStore, useStore } from '@/core/store'
 
 /**
@@ -8,11 +9,17 @@ import { createStore, useStore } from '@/core/store'
  */
 export interface Place { name: string; region: string; lat: number; lon: number }
 export interface WeatherSettings { place: Place | null; units: 'f' | 'c' }
-export const weatherStore = createStore<WeatherSettings>('weather', () => ({ place: null, units: 'f' }))
+export const weatherStore = syncSetting('weather', createStore<WeatherSettings>('weather', () => ({ place: null, units: 'f' })))
 export const useWeatherSettings = () => useStore(weatherStore)
 
-export interface Day { date: string; code: number; high: number; low: number; rain: number }
-export interface Forecast { now: { temp: number; feels: number; code: number; day: boolean }; days: Day[] }
+export interface Day { date: string; code: number; high: number; low: number; rain: number; sunrise: string | null; sunset: string | null }
+export interface Hour { time: string; temp: number; rain: number; code: number }
+export interface Forecast {
+  now: { temp: number; feels: number; code: number; day: boolean; humidity: number | null; wind: number | null }
+  /** The next 24 hours, from this one. */
+  hours: Hour[]
+  days: Day[]
+}
 
 /** WMO weather codes, as Open-Meteo reports them. */
 export function describe(code: number, day = true): { label: string; icon: LucideIcon } {
@@ -32,20 +39,29 @@ const round = (n: number) => Math.round(n * 100) / 100
 export function forecastUrl(place: Place, units: 'f' | 'c'): string {
   const q = new URLSearchParams({
     latitude: String(round(place.lat)), longitude: String(round(place.lon)),
-    current: 'temperature_2m,apparent_temperature,weather_code,is_day',
-    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
-    temperature_unit: units === 'f' ? 'fahrenheit' : 'celsius', timezone: 'auto', forecast_days: '5',
+    current: 'temperature_2m,apparent_temperature,weather_code,is_day,relative_humidity_2m,wind_speed_10m',
+    hourly: 'temperature_2m,precipitation_probability,weather_code',
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset',
+    temperature_unit: units === 'f' ? 'fahrenheit' : 'celsius', wind_speed_unit: units === 'f' ? 'mph' : 'kmh',
+    timezone: 'auto', forecast_days: '7',
   })
   return `https://api.open-meteo.com/v1/forecast?${q}`
 }
 
 /** Open-Meteo's answer in the widget's shape. */
 export function toForecast(data: any): Forecast {
-  const c = data.current, d = data.daily
+  const c = data.current, d = data.daily, h = data.hourly
+  const num = (v: unknown) => (typeof v === 'number' ? Math.round(v) : null)
+  // Hourly times are local to the place, like the current time Open-Meteo reports.
+  const nowHour = typeof c.time === 'string' ? c.time.slice(0, 13) : ''
+  const times: string[] = h?.time ?? []
+  const from = Math.max(0, times.findIndex((t) => t.slice(0, 13) === nowHour))
   return {
-    now: { temp: Math.round(c.temperature_2m), feels: Math.round(c.apparent_temperature), code: c.weather_code, day: c.is_day === 1 },
+    now: { temp: Math.round(c.temperature_2m), feels: Math.round(c.apparent_temperature), code: c.weather_code, day: c.is_day === 1, humidity: num(c.relative_humidity_2m), wind: num(c.wind_speed_10m) },
+    hours: times.slice(from, from + 24).map((time, i) => ({ time, temp: Math.round(h.temperature_2m[from + i]), rain: h.precipitation_probability?.[from + i] ?? 0, code: h.weather_code?.[from + i] ?? 0 })),
     days: (d.time as string[]).map((date, i) => ({
       date, code: d.weather_code[i], high: Math.round(d.temperature_2m_max[i]), low: Math.round(d.temperature_2m_min[i]), rain: d.precipitation_probability_max[i] ?? 0,
+      sunrise: d.sunrise?.[i] ?? null, sunset: d.sunset?.[i] ?? null,
     })),
   }
 }

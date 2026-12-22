@@ -13,6 +13,8 @@ export interface TempoApi {
   onChange(fn: () => void): void
   on(date: DateKey): TempoSession[]
   setDone(id: string, done: boolean): void
+  /** Swaps a session for Tempo's easier version, as its "Make easier" button does. */
+  ease(id: string): void
   settings(): TempoSettings
   setSetting(name: keyof TempoSettings, value: string): void
   /** Draws the app again unless the user is typing in it. */
@@ -40,6 +42,9 @@ export interface TempoSession {
   /** Distance and time as Tempo shows them. */
   amount: string
   steps: { name: string; detail: string }[]
+  intensity: 'easy' | 'moderate' | 'hard'
+  /** Swapped for Tempo's easier version ("Make easier"). */
+  eased: boolean
 }
 
 export interface Tempo { app: HostedApp; api: TempoApi }

@@ -14,3 +14,5 @@
 [data-hosted] .season-fx { display: none; }
 /* Tally's bottom bar, lent to Orbit's (TallyPage.tsx): it fills Orbit's bar instead of the window. */
 .orbit-bar [data-hosted='tally'] .statusbar { position: static; flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; }
+/* Orbit's Settings and sidebar cover the theme, so the bar leaves it out. */
+.orbit-bar [data-hosted='tally'] .theme-switch { display: none; }

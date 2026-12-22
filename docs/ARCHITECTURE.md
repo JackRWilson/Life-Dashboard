@@ -46,6 +46,14 @@ Tally page gets it as its `TallyBuddy`, so Tally never runs a second one. Pages 
 bar with `<BarContent>`. Tally and Tempo lend their own status bars to it (`HostedApp.lend`), so their
 buttons keep working. Seasonal particles (`app/SeasonFx.tsx`) cover every page; hosted apps' own stay off.
 
+**Settings follow the account.** Theme, week start, Home's layout, the news topic and the weather city are kept
+in this browser and in `app_data`'s "orbit" row (`core/settingsSync.ts`); for each, the copy changed last wins.
+
+**Garmin and training.** `modules/tempo/coach.ts` turns Garmin's sleep, HRV, resting heart rate and Body Battery
+into a readiness score against your own two-week baseline. Beside Tempo's Today and Progress (`TempoCoach.tsx`)
+it can ease today's harder sessions through Tempo's own "Make easier", tick off sessions Garmin recorded,
+and give Tempo Garmin's resting heart rate for its zones.
+
 ## Integrating the existing apps
 
 All the apps are served from `jackrwilson.github.io`, so in one browser they share storage. The

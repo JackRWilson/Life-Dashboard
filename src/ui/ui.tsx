@@ -7,10 +7,22 @@ import { moduleById, moduleByPath, type ModuleId } from '@/core/modules'
  * The top of every page, laid out like Tally's: the app's name on the left, the page's own title in
  * the middle, its actions on the right. `children` is a line of detail under it.
  */
-export function PageHeader({ title, children, actions, tools }: { title: string; children?: ReactNode; actions?: ReactNode; tools?: ReactNode }) {
+/** `lead`: the title is the page's headline, large on the left in place of the app's name (Home's date). */
+export function PageHeader({ title, children, actions, tools, lead }: { title: string; children?: ReactNode; actions?: ReactNode; tools?: ReactNode; lead?: boolean }) {
   const { pathname } = useLocation()
   const info = moduleByPath(pathname)
   const named = !info || info.name === title
+  if (lead) {
+    return (
+      <>
+        <header className="topbar topbar-lead">
+          <h1 className="topbar-headline">{title}</h1>
+          <div className="topbar-right">{actions}</div>
+        </header>
+        {children && <p className="page-sub">{children}</p>}
+      </>
+    )
+  }
   return (
     <>
       <header className="topbar">

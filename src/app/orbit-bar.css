@@ -9,7 +9,10 @@
 /* An app's own bar, lent to this one: none of the app's page-wide styles, just its bar. */
 .orbit-bar .sb-app > .lent { all: unset; display: flex; align-items: center; flex: 1; min-width: 0; height: 100%; overflow-x: clip; overflow-y: visible; }
 /* Where the buddy sits when it has nothing better to do. */
-.orbit-bar .sb-home { flex: none; width: 1px; height: 1px; margin-right: 46px; }
+/* Out of the flow, so pages' details reach the right edge; the buddy stands over it. */
+.orbit-bar .sb-home { position: absolute; right: 70px; bottom: 50%; width: 1px; height: 1px; }
+/* A page's version, flush right, after anything an app lends. */
+.orbit-bar .sb-version { order: 9; margin-left: auto; }
 .orbit-bar .sb-item { display: inline-flex; align-items: center; gap: 6px; }
 .orbit-bar .sb-item b { color: var(--ink); font-weight: 600; }
 .orbit-bar .sb-right { margin-left: auto; }
@@ -49,5 +52,7 @@
   :root { --bar-h: 0px; }
   .orbit-bar .statusbar { left: 0; bottom: var(--nav-h); height: 0; padding: 0; border: 0; background: none; }
   .orbit-bar .sb-app { display: none; }
-  .orbit-bar .sb-home { margin: 0 40px 0 auto; }
+  .orbit-bar .sb-home { right: 40px; }
 }
+/* A page's details sit in the middle, clear of the corner where browsers show a link's address. */
+.orbit-bar .sb-app > .sb-item:not(.sb-version):first-child { margin-left: auto; }

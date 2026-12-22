@@ -1,3 +1,4 @@
+import { syncSetting } from '@/core/settingsSync'
 import type { ComponentType } from 'react'
 import { createStore, useStore } from '@/core/store'
 import { HabitsWidget } from '@/modules/habits'
@@ -33,7 +34,7 @@ export const WIDGETS: Widget[] = [
 
 interface Layout { order: string[]; hidden: string[] }
 const DEFAULT: Layout = { order: WIDGETS.map((w) => w.id), hidden: [] }
-const store = createStore<Layout>('dashboard', () => DEFAULT)
+const store = syncSetting('dashboard', createStore<Layout>('dashboard', () => DEFAULT))
 
 /** Moves an item to the position of another one. */
 export function reorder(order: string[], id: string, target: string): string[] {
