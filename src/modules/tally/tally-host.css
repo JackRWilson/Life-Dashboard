@@ -31,6 +31,16 @@
   --day-border: var(--line); --row-bg: var(--row); --text: var(--ink); --text-dim: var(--muted); --ok: var(--good);
   --grid: inherit; --hover: inherit; --accent: inherit; --surface: inherit; --shadow: inherit; --danger: inherit;
 }
+/* Seasonal dark: Tally's days as a night sky in the viewed month's color, like Orbit's (base.css). Its own
+   seasonal-dark rule is as specific as a selector here can be, so :not(#…) adds the weight to win. */
+.hosted > [data-hosted='tally'][data-seasonal][data-theme='dark']:not(#orbit) {
+  --page: color-mix(in srgb, var(--month) 9%, #070818);
+  --cell: color-mix(in srgb, var(--month) 7%, #10122a); --cell-outside: color-mix(in srgb, var(--month) 4%, #0c0e22);
+  --date-bar: color-mix(in srgb, var(--month) 20%, #1d2042); --date-bar-outside: color-mix(in srgb, var(--month) 11%, #171a36);
+  --date-line: color-mix(in srgb, var(--month) 26%, #2c3060); --grid: color-mix(in srgb, var(--month) 9%, #1f2244);
+  --day-border: color-mix(in srgb, var(--month) 18%, #262a52); --row-bg: color-mix(in srgb, var(--month) 8%, #15172f);
+  --surface: color-mix(in srgb, var(--month) 6%, #171a36); --text: #e9e8fb; --text-dim: #a3a6d0;
+}
 
 /* Glass, as on Orbit's own pages (styles/glass.css): Orbit's wash shows through the page, the cards are
    see-through and the bars that stay put are frosted. Tally's own states (selected, colored notes) still win. */
@@ -46,3 +56,12 @@
 [data-hosted='tally'] .day.outside:not(.day-selected) { background: color-mix(in srgb, var(--cell-outside) 42%, transparent); }
 [data-hosted='tally'] .day.outside:not(.day-selected, .today) .day-head { background: color-mix(in srgb, var(--date-bar-outside) 62%, transparent); }
 [data-hosted='tally'] :is(.day-head, .mini-head) { background: color-mix(in srgb, var(--date-bar) 62%, transparent); }
+
+/* Tally on the phone, in Orbit's colors: its page shows Orbit's sky, its cards are Orbit's surfaces.
+   Its own dark theme is as specific as a selector here can be, so :not(#…) adds the weight to win. */
+.hosted > [data-hosted='mobile']:not(#orbit) {
+  background: transparent;
+  --bg: inherit; --accent: inherit; --danger: inherit; --shadow: inherit;
+  --card: var(--orbit-surface); --text: var(--ink); --dim: var(--muted); --line: var(--grid);
+  --accent-soft: var(--pressed); --ok: var(--good);
+}

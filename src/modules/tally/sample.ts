@@ -1,6 +1,6 @@
 import { addDays, toKey, weekStart, type DateKey } from '@/core/dates'
 import { hash } from '@/core/random'
-import { createStore } from '@/core/store'
+import { arrayOf, createStore, isRecord, isString } from '@/core/store'
 
 /** Placeholder tasks, shown until you sign in. Kept in this browser. */
 interface SampleTask {
@@ -41,8 +41,10 @@ function withSampleWeek(state: State, monday: DateKey): State {
   return { weeks: [...state.weeks, monday], tasks: [...state.tasks, ...added] }
 }
 
+const isTask = (t: unknown) => isRecord(t) && isString(t.id) && isString(t.title) && isString(t.date) && typeof t.done === 'boolean'
 export const sampleStore = createStore<State>('sample.tasks', () =>
-  withSampleWeek({ weeks: [], tasks: [] }, weekStart(toKey(new Date()))))
+  withSampleWeek({ weeks: [], tasks: [] }, weekStart(toKey(new Date()))),
+(v) => isRecord(v) && arrayOf(isString)(v.weeks) && arrayOf(isTask)(v.tasks))
 
 /** Adds the sample tasks of a week the first time it is shown. */
 export function ensureSampleWeek(monday: DateKey) {

@@ -16,6 +16,16 @@ npm run build
 
 It works without any setup. Data is then saved in the browser only.
 
+## On your phone
+
+Orbit installs as an app from the browser: it opens full screen from its own icon, and opens without a connection.
+
+- **iPhone:** open the site in Safari, tap **Share**, then **Add to Home Screen**.
+- **Android:** open it in Chrome, tap **⋮**, then **Install app** (or **Add to Home screen**).
+
+Sign in again inside the installed app: on iPhone it keeps its own sign-in, apart from Safari's. Updates arrive
+by themselves the next time it opens with a connection. The icon and the install details are in `public/`.
+
 ## Sign-in and syncing
 
 Use the Supabase project Tally already uses, so there is one account for everything.

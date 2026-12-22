@@ -1,6 +1,6 @@
 import { formatMinutes, toKey, weekday, type DateKey } from '@/core/dates'
 import { hash, noise } from '@/core/random'
-import { createStore } from '@/core/store'
+import { createStore, recordOf } from '@/core/store'
 import type { TempoSession } from './app'
 
 /** Placeholder workouts, shown until Tempo has a plan. */
@@ -24,7 +24,7 @@ const WEEK: (Plan | null)[] = [
 ]
 
 /** Days the user has ticked or unticked. Every other past day uses sample history. */
-export const sampleStore = createStore<Record<DateKey, boolean>>('sample.workouts', () => ({}))
+export const sampleStore = createStore<Record<DateKey, boolean>>('sample.workouts', () => ({}), recordOf((v) => typeof v === 'boolean'))
 
 export function sampleOn(date: DateKey): (TempoSession & { miles: number })[] {
   const plan = WEEK[weekday(date)]

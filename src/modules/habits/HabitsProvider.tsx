@@ -1,14 +1,16 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useAuth } from '@/core/auth'
 import type { DateKey } from '@/core/dates'
-import { createStore, useStore } from '@/core/store'
+import { arrayOf, createStore, isNumber, isRecord, isString, recordOf, useStore } from '@/core/store'
 import { getSupabase } from '@/core/supabase'
 import { withHabit, withoutHabit, withValue, type Habit, type HabitsData } from './model'
 import * as repo from './repo'
 import { sampleHabits } from './sample'
 
 type LocalHabits = HabitsData & { sample: boolean }
-const localStore = createStore<LocalHabits>('habits', () => ({ ...sampleHabits(), sample: true }))
+const isHabit = (h: unknown) => isRecord(h) && isString(h.id) && isString(h.name) && (h.kind === 'build' || h.kind === 'break') && arrayOf(isNumber)(h.days)
+const localStore = createStore<LocalHabits>('habits', () => ({ ...sampleHabits(), sample: true }),
+  (v) => isRecord(v) && arrayOf(isHabit)(v.habits) && recordOf(recordOf(isNumber))(v.logs))
 const EMPTY: HabitsData = { habits: [], logs: {} }
 
 interface HabitsApi extends HabitsData {

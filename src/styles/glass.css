@@ -8,18 +8,20 @@
   --glass-shadow: 0 10px 30px -12px light-dark(rgb(40 25 110 / 0.25), rgb(0 0 0 / 0.7));
   --glass-blur: blur(18px) saturate(1.5);
   /* The nebula: violet, magenta and teal clouds. */
-  --cloud-1: light-dark(rgb(124 92 255 / 0.32), rgb(110 70 255 / 0.30));
-  --cloud-2: light-dark(rgb(220 90 200 / 0.20), rgb(200 60 190 / 0.20));
-  --cloud-3: light-dark(rgb(40 200 210 / 0.18), rgb(30 170 200 / 0.16));
-  --star: light-dark(rgb(90 70 200 / 0.28), rgb(255 255 255 / 0.85));
+  --cloud-1: light-dark(rgb(124 92 255 / 0.16), rgb(110 70 255 / 0.15));
+  --cloud-2: light-dark(rgb(220 90 200 / 0.09), rgb(200 60 190 / 0.08));
+  --cloud-3: light-dark(rgb(40 200 210 / 0.08), rgb(30 170 200 / 0.07));
+  --star: light-dark(transparent, rgb(255 255 255 / 0.6));
 }
 :root[data-seasonal] {
-  --glass: light-dark(color-mix(in srgb, var(--month) 8%, rgb(255 255 255 / 0.5)), color-mix(in srgb, var(--month) 6%, rgb(30 30 32 / 0.58)));
-  --glass-line: light-dark(rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.09));
-  --cloud-1: color-mix(in oklab, var(--month) 55%, transparent);
-  --cloud-2: color-mix(in oklab, var(--accent) 22%, transparent);
-  --cloud-3: color-mix(in oklab, var(--month) 40%, transparent);
-  --star: transparent;
+  --glass: light-dark(color-mix(in srgb, var(--month) 8%, rgb(255 255 255 / 0.5)), color-mix(in srgb, var(--month) 6%, rgb(16 18 42 / 0.58)));
+  --glass-strong: light-dark(rgb(255 255 255 / 0.74), color-mix(in srgb, var(--month) 8%, rgb(26 29 62 / 0.72)));
+  --glass-line: light-dark(rgb(255 255 255 / 0.75), color-mix(in srgb, var(--month) 14%, rgb(255 255 255 / 0.08)));
+  /* The month's color as a faint nebula at night, a wash by day. */
+  --cloud-1: light-dark(color-mix(in oklab, var(--month) 55%, transparent), color-mix(in oklab, var(--month) 16%, transparent));
+  --cloud-2: light-dark(color-mix(in oklab, var(--accent) 22%, transparent), color-mix(in oklab, var(--accent) 8%, transparent));
+  --cloud-3: light-dark(color-mix(in oklab, var(--month) 40%, transparent), color-mix(in oklab, var(--month) 10%, transparent));
+  --star: light-dark(transparent, rgb(255 255 255 / 0.55));
 }
 
 body {
@@ -42,7 +44,7 @@ body::before {
     radial-gradient(1px 1px at 92% 92%, var(--star), transparent 60%),
     radial-gradient(1px 1px at 52% 42%, var(--star), transparent 60%);
   background-size: 420px 420px, 380px 380px, 520px 520px, 460px 460px, 610px 610px, 340px 340px, 560px 560px;
-  opacity: 0.8;
+  opacity: 0.6;
 }
 
 /* The frame: sidebar, top bar and (orbit-bar.css) bottom bar are frosted, so pages scroll softly under them. */

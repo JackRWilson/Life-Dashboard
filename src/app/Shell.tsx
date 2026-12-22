@@ -12,6 +12,7 @@ import { NavAccount } from './NavAccount'
 import { BarSlotProvider, OrbitBar } from './OrbitBar'
 import { prefetchPages } from './router'
 import { SeasonFx } from './SeasonFx'
+import { AutoLog } from '@/modules/tempo/AutoLog'
 
 /**
  * A button, not a link: a link makes the browser show its address in the bottom-left corner on hover,
@@ -81,6 +82,7 @@ export function Shell() {
       </main>
       <OrbitBar onSlot={setSlot} />
       <SeasonFx />
+      <AutoLog />
       <ScrollRestoration />
     </div>
     </BarSlotProvider>

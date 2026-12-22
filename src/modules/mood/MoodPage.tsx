@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight, Trash2 } from 'lucide-react'
 import { MoodStatus } from '@/app/PageStatus'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { addDays, formatDate, formatTime, range, shortDate, useToday } from '@/core/dates'
 import { LineChart } from '@/ui/charts'
 import { Card, PageHeader, SampleTag, Segmented } from '@/ui/ui'
@@ -40,8 +40,12 @@ export default function MoodPage() {
   const size = span === '30' ? 1 : 7
   const groups = Array.from({ length: Math.ceil(days.length / size) }, (_, i) => days.slice(i * size, (i + 1) * size))
 
+  // A double click submits twice before the form clears: one pick saves once.
+  const saved = useRef(false)
+  const pick = (s: number) => { saved.current = false; setScore(s) }
   const save = () => {
-    if (score === null) return
+    if (score === null || saved.current) return
+    saved.current = true
     // Another day needs a time; today without one means now.
     const clock = time || (day === today ? null : '12:00')
     const [h = 0, m = 0] = clock?.split(':').map(Number) ?? []
@@ -79,7 +83,7 @@ export default function MoodPage() {
       <div className="stack">
         <Card title={day === today ? 'How have you been feeling this last hour?' : `How did you feel on ${shortDate(day)}?`}>
           <form className="mood-form" onSubmit={(e) => { e.preventDefault(); save() }}>
-            <MoodPicker value={score ?? NaN} onPick={setScore} />
+            <MoodPicker value={score ?? NaN} onPick={pick} />
             <div className="mood-extra">
               <input aria-label="Note" placeholder="Note (optional)" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
               <label className="muted">{day === today ? 'Time, if not now' : 'Time'}

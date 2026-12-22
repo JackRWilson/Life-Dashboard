@@ -12,8 +12,20 @@ export interface Store<T> {
   subscribe(fn: () => void): () => void
 }
 
-/** A value kept in localStorage and synced between open tabs. */
-export function createStore<T>(name: string, initial: () => T): Store<T> {
+/** Checks for a stored value's shape, so a damaged or outdated one falls back to the default instead of breaking a page. */
+export type Check = (value: unknown) => boolean
+export const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+export const arrayOf = (item: Check): Check => (v) => Array.isArray(v) && v.every(item)
+export const recordOf = (item: Check): Check => (v) => isRecord(v) && Object.values(v).every(item)
+export const isString: Check = (v) => typeof v === 'string'
+export const isNumber: Check = (v) => typeof v === 'number' && Number.isFinite(v)
+export const oneOf = (...values: unknown[]): Check => (v) => values.includes(v)
+
+/**
+ * A value kept in localStorage and synced between open tabs. With `valid`, a stored or synced value of the
+ * wrong shape is ignored: storage can be edited, damaged or left by an older version.
+ */
+export function createStore<T>(name: string, initial: () => T, valid?: Check): Store<T> {
   const key = PREFIX + name
   const listeners = new Set<() => void>()
   let value: T | undefined
@@ -21,7 +33,10 @@ export function createStore<T>(name: string, initial: () => T): Store<T> {
   const read = (): T => {
     try {
       const raw = localStorage.getItem(key)
-      if (raw !== null) return JSON.parse(raw) as T
+      if (raw !== null) {
+        const parsed: unknown = JSON.parse(raw)
+        if (!valid || valid(parsed)) return parsed as T
+      }
     } catch {
       // Storage is blocked or the value is damaged: fall back to the default.
     }
@@ -39,7 +54,9 @@ export function createStore<T>(name: string, initial: () => T): Store<T> {
   return {
     get: () => (value ??= read()),
     set(next) {
-      value = typeof next === 'function' ? (next as (prev: T) => T)(this.get()) : next
+      const result = typeof next === 'function' ? (next as (prev: T) => T)(this.get()) : next
+      if (valid && !valid(result)) return
+      value = result
       try {
         localStorage.setItem(key, JSON.stringify(value))
       } catch {

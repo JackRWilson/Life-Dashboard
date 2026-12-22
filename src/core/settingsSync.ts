@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useAuth } from './auth'
 import { weekStartStore } from './dates'
-import { createStore, PREFIX, type Store } from './store'
+import { createStore, isNumber, PREFIX, recordOf, type Store } from './store'
 import { getSupabase } from './supabase'
 import { themeStore } from './theme'
 
@@ -13,7 +13,7 @@ import { themeStore } from './theme'
 export interface Synced { values: Record<string, unknown>; at: Record<string, number> }
 
 /** Stored when changed here, so an older copy in the account never undoes it. */
-const changedAt = createStore<Record<string, number>>('settings.changedAt', () => ({}))
+const changedAt = createStore<Record<string, number>>('settings.changedAt', () => ({}), recordOf(isNumber))
 const stores = new Map<string, Store<unknown>>()
 
 /** Registers a store whose value should follow the account. Modules call this when they create one. */

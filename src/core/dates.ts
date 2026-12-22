@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { createStore } from './store'
+import { createStore, oneOf } from './store'
 
 /** A local calendar date, YYYY-MM-DD. Every module stores days this way. */
 export type DateKey = string
@@ -25,7 +25,7 @@ export function addDays(key: DateKey, n: number): DateKey {
 export const weekday = (key: DateKey) => fromKey(key).getDay()
 
 /** The first day of the week, 0 = Sunday. Chosen in Settings, for the dashboard and Plateful. */
-export const weekStartStore = createStore<0 | 1>('weekStart', () => 1)
+export const weekStartStore = createStore<0 | 1>('weekStart', () => 1, oneOf(0, 1))
 
 export const weekStart = (key: DateKey) => addDays(key, -((weekday(key) + 7 - weekStartStore.get()) % 7))
 

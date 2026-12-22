@@ -1,5 +1,4 @@
 import { Link } from 'react-router'
-import type { ReactNode } from 'react'
 import { addDays, formatDate, formatMinutes, range, useToday } from '@/core/dates'
 import { useHealth } from '@/modules/health'
 import { Sparkline } from '@/ui/charts'
@@ -55,25 +54,25 @@ export function TempoCoach({ progress = false }: { progress?: boolean }) {
         </>}
       </Card>
 
+      {/* Orbit ticks these off in Tempo by itself (AutoLog.tsx); the button is for one it couldn't match. */}
       {doneToday.length > 0 && (
         <Card title="Recorded today">
-          {doneToday.map(({ activity: a, session: s }) => {
-            const speed = a.miles ? pace(a.sport, a.minutes, a.miles) : null
-            return (
-              <div key={a.id} className="coach-done">
-                <p><b>{a.name || KIND[a.sport] || a.sport}</b>{s && <span className="muted"> · for {s.title}</span>}</p>
-                <dl className="coach-stats">
-                  <Stat label="Time" value={formatMinutes(a.minutes)} />
-                  {a.miles ? <Stat label="Distance" value={`${a.miles.toFixed(2)} mi`} /> : null}
-                  {speed && <Stat label={a.sport === 'bike' ? 'Speed' : 'Pace'} value={speed} />}
-                  {a.avgHr !== null && <Stat label="Avg heart rate" value={`${a.avgHr} bpm`} />}
-                  {a.calories !== null && <Stat label="Calories" value={a.calories.toLocaleString()} />}
-                  {s && <Stat label="Vs plan" value={<>{formatMinutes(s.minutes)} planned <Diff planned={s.minutes} actual={a.minutes} /></>} />}
-                </dl>
-                {s && !s.done && <div className="card-footer"><button className="btn" disabled={!live} onClick={() => workouts.setDone(s.id, true)}>Mark {s.title} done</button></div>}
-              </div>
-            )
-          })}
+          <ul className="coach-list">
+            {doneToday.map(({ activity: a, session: s }) => {
+              const speed = a.miles ? pace(a.sport, a.minutes, a.miles) : null
+              const facts = [formatMinutes(a.minutes), a.miles ? `${a.miles.toFixed(2)} mi` : null, speed, a.avgHr ? `${a.avgHr} bpm` : null]
+              return (
+                <li key={a.id}>
+                  <span className="grow">
+                    <b>{a.name || KIND[a.sport] || a.sport}</b>{s && <span className="muted"> · {s.title}</span>}
+                    <span className="coach-vs">{facts.filter(Boolean).join(' · ')}{s && <> · <Diff planned={s.minutes} actual={a.minutes} /></>}</span>
+                  </span>
+                  {s && (s.done ? <span className="tag">Logged</span>
+                    : <button className="btn" disabled={!live} onClick={() => workouts.setDone(s.id, true)}>Mark done</button>)}
+                </li>
+              )
+            })}
+          </ul>
         </Card>
       )}
 
@@ -114,10 +113,6 @@ function Metric({ label, unit, values, format = (v) => v.toLocaleString() }: { l
       {known.length > 1 && <Sparkline values={known} />}
     </div>
   )
-}
-
-function Stat({ label, value }: { label: string; value: ReactNode }) {
-  return <div><dt>{label}</dt><dd>{value}</dd></div>
 }
 
 /** Minutes per mile for runs and walks, miles per hour for rides; nothing for the rest. */

@@ -50,16 +50,17 @@
   --pressed: color-mix(in srgb, var(--month) 45%, var(--surface));
   --hover: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.07));
   --line-strong: light-dark(#858585, #7c7c7c);
-  --bg: light-dark(color-mix(in srgb, var(--month) 40%, #fff), color-mix(in srgb, var(--month) 13%, #121212));
-  --surface: light-dark(color-mix(in srgb, var(--month) 6%, #fff), color-mix(in srgb, var(--month) 5%, #1c1c1c));
-  --raised: light-dark(color-mix(in srgb, var(--month) 5%, #fff), #262626);
-  --row: light-dark(color-mix(in srgb, var(--month) 12%, #fff), color-mix(in srgb, var(--month) 8%, #242424));
-  --bar: light-dark(color-mix(in srgb, var(--month) 55%, #fff), color-mix(in srgb, var(--month) 24%, #2c2c2c));
-  --bar-line: light-dark(color-mix(in srgb, var(--month) 85%, #000), color-mix(in srgb, var(--month) 30%, #444));
-  --line: light-dark(color-mix(in srgb, var(--month) 80%, #000), color-mix(in srgb, var(--month) 22%, #363636));
-  --grid: light-dark(color-mix(in srgb, var(--month) 30%, #fff), color-mix(in srgb, var(--month) 10%, #303030));
-  --ink: light-dark(#2b2a28, #e6e6e6);
-  --muted: light-dark(#5b5852, #a3a3a3);
+  /* Seasonal dark is a night sky tinted with the month's color (Tally's days take the same, tally-host.css). */
+  --bg: light-dark(color-mix(in srgb, var(--month) 40%, #fff), color-mix(in srgb, var(--month) 9%, #070818));
+  --surface: light-dark(color-mix(in srgb, var(--month) 6%, #fff), color-mix(in srgb, var(--month) 7%, #10122a));
+  --raised: light-dark(color-mix(in srgb, var(--month) 5%, #fff), color-mix(in srgb, var(--month) 6%, #171a36));
+  --row: light-dark(color-mix(in srgb, var(--month) 12%, #fff), color-mix(in srgb, var(--month) 8%, #15172f));
+  --bar: light-dark(color-mix(in srgb, var(--month) 55%, #fff), color-mix(in srgb, var(--month) 20%, #1d2042));
+  --bar-line: light-dark(color-mix(in srgb, var(--month) 85%, #000), color-mix(in srgb, var(--month) 26%, #2c3060));
+  --line: light-dark(color-mix(in srgb, var(--month) 80%, #000), color-mix(in srgb, var(--month) 18%, #262a52));
+  --grid: light-dark(color-mix(in srgb, var(--month) 30%, #fff), color-mix(in srgb, var(--month) 9%, #1f2244));
+  --ink: light-dark(#2b2a28, #e9e8fb);
+  --muted: light-dark(#5b5852, #a3a6d0);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -84,6 +85,8 @@ main:focus { outline: none; }
 
 .muted { color: var(--muted); font-size: 1rem; }
 .grow { flex: 1; min-width: 0; }
+/* Names you type (habits, tasks, meals) may be one long word: it wraps instead of widening the page. */
+.grow, .link-btn { overflow-wrap: anywhere; }
 .stack { display: grid; gap: var(--gap); }
 .stack > * { min-width: 0; }
 .section-title { font-size: 1.23rem; margin-top: 16px; }

@@ -15,6 +15,11 @@ import { MealsProvider } from '@/modules/plateful'
 import { TasksProvider } from '@/modules/tally'
 import { WorkoutsProvider } from '@/modules/tempo'
 
+// Lets Orbit open offline once installed on a phone (public/sw.js). Not while developing: it would serve old files.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL }).catch(() => {})
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AuthProvider>

@@ -1,6 +1,6 @@
 import { syncSetting } from '@/core/settingsSync'
 import { useEffect, useState } from 'react'
-import { createStore, useStore } from '@/core/store'
+import { createStore, oneOf, useStore } from '@/core/store'
 import { getSupabase, isSupabaseConfigured } from '@/core/supabase'
 import { useAuth } from '@/core/auth'
 
@@ -10,7 +10,7 @@ export type Topic = 'world' | 'technology' | 'space' | 'sports'
 export const TOPICS: { value: Topic; label: string }[] = [
   { value: 'world', label: 'World' }, { value: 'technology', label: 'Tech' }, { value: 'space', label: 'Space' }, { value: 'sports', label: 'Sports' },
 ]
-export const topicStore = syncSetting('newsTopic', createStore<Topic>('newsTopic', () => 'world'))
+export const topicStore = syncSetting('newsTopic', createStore<Topic>('newsTopic', () => 'world', oneOf(...TOPICS.map((t) => t.value))))
 export const useTopic = () => useStore(topicStore)
 
 /** Only well-formed stories with web links are shown. */

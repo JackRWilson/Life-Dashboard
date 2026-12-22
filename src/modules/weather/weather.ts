@@ -1,7 +1,7 @@
 import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudMoon, CloudRain, CloudSnow, CloudSun, Moon, Sun, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { syncSetting } from '@/core/settingsSync'
-import { createStore, useStore } from '@/core/store'
+import { createStore, isNumber, isRecord, isString, useStore } from '@/core/store'
 
 /**
  * Forecasts from Open-Meteo: free, no key, no account. It only learns the chosen city's position,
@@ -9,7 +9,9 @@ import { createStore, useStore } from '@/core/store'
  */
 export interface Place { name: string; region: string; lat: number; lon: number }
 export interface WeatherSettings { place: Place | null; units: 'f' | 'c' }
-export const weatherStore = syncSetting('weather', createStore<WeatherSettings>('weather', () => ({ place: null, units: 'f' })))
+export const weatherStore = syncSetting('weather', createStore<WeatherSettings>('weather', () => ({ place: null, units: 'f' }),
+  (v) => isRecord(v) && (v.units === 'f' || v.units === 'c')
+    && (v.place === null || (isRecord(v.place) && isString(v.place.name) && isNumber(v.place.lat) && isNumber(v.place.lon)))))
 export const useWeatherSettings = () => useStore(weatherStore)
 
 export interface Day { date: string; code: number; high: number; low: number; rain: number; sunrise: string | null; sunset: string | null }

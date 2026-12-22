@@ -2,7 +2,7 @@ import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useAuth } from '@/core/auth'
 import { addDays, toKey, type DateKey } from '@/core/dates'
-import { createStore, useStore } from '@/core/store'
+import { arrayOf, createStore, isNumber, isRecord, isString, useStore } from '@/core/store'
 import { getSupabase } from '@/core/supabase'
 import { sampleEntries, sorted, type MoodEntry } from './model'
 
@@ -10,7 +10,8 @@ const PAGE = 1000 // PostgREST returns at most this many rows per request
 const DAYS_KEPT = 200
 
 /** Null until something is logged in this browser: the samples are made fresh each day. */
-const localStore = createStore<MoodEntry[] | null>('mood', () => null)
+const isEntry = (e: unknown) => isRecord(e) && isString(e.id) && isString(e.at) && isString(e.date) && isNumber(e.score)
+const localStore = createStore<MoodEntry[] | null>('mood', () => null, (v) => v === null || arrayOf(isEntry)(v))
 
 export interface MoodApi {
   sample: boolean
