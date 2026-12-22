@@ -56,6 +56,7 @@ export function DashboardPage() {
           <div
             key={id}
             className="widget"
+            style={{ '--i': i } as React.CSSProperties}
             data-span={span}
             data-dragging={dragging === id || undefined}
             draggable={editing}

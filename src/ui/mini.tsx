@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Figure } from './CountUp'
 
 /**
  * Small charts for Home's widgets: one glance, no axes to read. Each mark has a tooltip, and each chart a
@@ -14,7 +15,7 @@ export function Ring({ value, label, children, color = 'var(--accent)' }: { valu
         <circle cx="28" cy="28" r={r} className="ring-track" />
         {value !== null && <circle cx="28" cy="28" r={r} className="ring-fill" stroke={color} strokeDasharray={`${share * c} ${c}`} transform="rotate(-90 28 28)" />}
       </svg>
-      <span>{children}</span>
+      <span><Figure>{children}</Figure></span>
     </div>
   )
 }
@@ -91,7 +92,7 @@ export function Kpi({ label, value, sub }: { label: string; value: React.ReactNo
   return (
     <div className="kpi">
       <span className="kpi-label">{label}</span>
-      <b className="kpi-value">{value}</b>
+      <b className="kpi-value"><Figure>{value}</Figure></b>
       {sub && <span className="kpi-sub">{sub}</span>}
     </div>
   )

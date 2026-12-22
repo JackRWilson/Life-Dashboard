@@ -7,6 +7,7 @@ import { useMeals } from '@/modules/plateful'
 import { useTasks } from '@/modules/tally'
 import { useWorkouts } from '@/modules/tempo'
 import { describe, useForecast } from '@/modules/weather/weather'
+import { CountUp } from '@/ui/CountUp'
 
 /** Today at a glance, under the date on Home. Each figure opens the app it comes from. */
 export function HomeKpis() {
@@ -41,10 +42,10 @@ export function HomeKpis() {
 
   return (
     <section className="home-kpis" aria-label="Today at a glance">
-      {tiles.map((t) => (
-        <button key={t.label} type="button" className="home-kpi" onClick={() => t.to !== '/' && void navigate(t.to, { viewTransition: true })} disabled={t.to === '/'}>
+      {tiles.map((t, i) => (
+        <button key={t.label} style={{ '--i': i } as React.CSSProperties} type="button" className="home-kpi" onClick={() => t.to !== '/' && void navigate(t.to, { viewTransition: true })} disabled={t.to === '/'}>
           <span className="kpi-label">{t.label}</span>
-          <b className="kpi-value">{t.value}</b>
+          <b className="kpi-value"><CountUp value={t.value} /></b>
           {t.sub && <span className="kpi-sub">{t.sub}</span>}
         </button>
       ))}

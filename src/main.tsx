@@ -1,6 +1,7 @@
 import '@/styles/base.css'
 import '@/styles/shell.css'
 import '@/styles/modules.css'
+import '@/styles/glass.css'
 import '@/core/theme'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'

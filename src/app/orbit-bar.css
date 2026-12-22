@@ -3,7 +3,7 @@
 .orbit-bar .statusbar {
   position: fixed; z-index: 9; left: var(--nav-w); right: 0; bottom: 0; height: var(--bar-h);
   display: flex; align-items: center; gap: 12px; padding: 0 12px;
-  border-top: 1px solid var(--line); background: var(--bg); color: var(--muted); font-size: 0.92rem; white-space: nowrap;
+  border-top: 1px solid var(--glass-line, var(--line)); background: color-mix(in srgb, var(--bg) 45%, transparent); backdrop-filter: blur(18px) saturate(1.5); color: var(--muted); font-size: 0.92rem; white-space: nowrap;
 }
 .orbit-bar .sb-app { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; height: 100%; overflow-x: clip; overflow-y: visible; } /* menus (Tally's theme menu) open upward */
 /* An app's own bar, lent to this one: none of the app's page-wide styles, just its bar. */
