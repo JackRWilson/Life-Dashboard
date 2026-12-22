@@ -1,3 +1,5 @@
+import { useState } from 'react'
+
 /**
  * Small charts for Home's widgets: one glance, no axes to read. Each mark has a tooltip, and each chart a
  * text alternative. Larger charts with axes and tables are in charts.tsx.
@@ -54,17 +56,27 @@ export function MiniLine({ dots, xMin, xMax, yMin, yMax, label, height = 64, tic
   const x = (v: number) => pad + ((v - xMin) / (xMax - xMin || 1)) * (W - 2 * pad)
   const y = (v: number) => pad + (1 - (v - yMin) / (yMax - yMin || 1)) * (height - 2 * pad)
   const path = dots.map((d, i) => `${i ? 'L' : 'M'}${x(d.x).toFixed(1)},${y(d.y).toFixed(1)}`).join('')
+  // Hovering anywhere picks the nearest point at once: a line down to it and its value, no waiting for a tooltip.
+  const [at, setAt] = useState<number | null>(null)
+  const pick = (e: React.PointerEvent<SVGSVGElement>) => {
+    const box = e.currentTarget.getBoundingClientRect(), px = ((e.clientX - box.left) / box.width) * W
+    let best = 0
+    dots.forEach((d, i) => { if (Math.abs(x(d.x) - px) < Math.abs(x(dots[best]!.x) - px)) best = i })
+    setAt(dots.length ? best : null)
+  }
+  const hit = at === null ? null : dots[at] ?? null
   return (
     <figure className="mini-line" aria-label={label}>
-      <svg viewBox={`0 0 ${W} ${height}`} role="img" aria-label={label}>
+      <svg viewBox={`0 0 ${W} ${height}`} role="img" aria-label={label} onPointerMove={pick} onPointerLeave={() => setAt(null)}>
         <line x1={pad} x2={W - pad} y1={y((yMin + yMax) / 2)} y2={y((yMin + yMax) / 2)} className="mini-grid" />
         {dots.length > 1 && <path d={path} className="mini-path" />}
+        {hit && <line x1={x(hit.x)} x2={x(hit.x)} y1={0} y2={height} className="mini-cross" />}
         {dots.map((d, i) => (
-          <circle key={i} cx={x(d.x)} cy={y(d.y)} r={4} className="mini-dot" style={d.color ? { fill: d.color } : undefined}>
-            <title>{d.tip}</title>
-          </circle>
+          <circle key={i} cx={x(d.x)} cy={y(d.y)} r={i === at ? 5 : 4} className="mini-dot" style={d.color ? { fill: d.color } : undefined} />
         ))}
+        <rect x={0} y={0} width={W} height={height} fill="transparent" />
       </svg>
+      {hit && <span className="mini-tip" role="status" style={{ left: `${(x(hit.x) / W) * 100}%`, translate: `${-Math.min(100, Math.max(0, ((x(hit.x) / W) - 0.1) / 0.8 * 100))}% 0`, transform: "none" }}>{hit.tip}</span>}
       {ticks && (
         <figcaption className="mini-ticks">
           {ticks.map((t) => <span key={t.x} style={{ left: `${(x(t.x) / W) * 100}%` }}>{t.label}</span>)}

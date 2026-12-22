@@ -313,3 +313,14 @@ i[data-level] { background: color-mix(in oklab, var(--accent) var(--heat), var(-
 .coach-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px 12px; margin: 0; }
 .coach-stats dt { font-size: 0.8rem; color: var(--muted); }
 .coach-stats dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mini-line svg { touch-action: pan-y; cursor: crosshair; }
+.mini-cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 2; pointer-events: none; }
+.mini-tip { position: absolute; top: -26px; transform: translateX(-50%); padding: 2px 7px; border-radius: 4px; background: var(--ink); color: var(--surface); font-size: 0.75rem; font-weight: 600; white-space: nowrap; pointer-events: none; z-index: 2; }
+
+/* Today at a glance, under the date on Home (HomeKpis.tsx) */
+.home-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 0 0 16px; }
+.home-kpi { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background-color 0.15s, border-color 0.15s; }
+.home-kpi:hover:not(:disabled) { background: var(--hover); }
+.home-kpi:disabled { cursor: default; opacity: 1; }
+.home-kpi .kpi-value { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 1300px) { .home-kpis { grid-template-columns: repeat(8, minmax(0, 1fr)); } }

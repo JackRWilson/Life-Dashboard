@@ -19,3 +19,5 @@
 /* Today's progress in the middle of Orbit's bar, between equal sides. */
 .orbit-bar [data-hosted='tally'] .statusbar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
 .orbit-bar [data-hosted='tally'] .sb-progress { justify-self: center; }
+/* The same gear as Orbit's */
+[data-hosted='tally'] #settings-btn svg { width: 18px; height: 18px; stroke-width: 1.9; display: block; margin: auto; }

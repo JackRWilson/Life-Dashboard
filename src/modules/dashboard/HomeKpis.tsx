@@ -1,0 +1,53 @@
+import { useNavigate } from 'react-router'
+import { addDays, formatMinutes, range, useToday } from '@/core/dates'
+import { outcome, statusOn, useHabits } from '@/modules/habits'
+import { useHealth } from '@/modules/health'
+import { meanScore, moodOf, useMood } from '@/modules/mood'
+import { useMeals } from '@/modules/plateful'
+import { useTasks } from '@/modules/tally'
+import { useWorkouts } from '@/modules/tempo'
+import { describe, useForecast } from '@/modules/weather/weather'
+
+/** Today at a glance, under the date on Home. Each figure opens the app it comes from. */
+export function HomeKpis() {
+  const today = useToday()
+  const navigate = useNavigate()
+  const tasks = useTasks().counts(today)
+  const { habits, logs } = useHabits()
+  const workouts = useWorkouts().on(today)
+  const mood = useMood()
+  const health = useHealth()
+  const meals = useMeals().on(today)
+  const { forecast, place } = useForecast()
+
+  const due = habits.filter((h) => statusOn(h, logs, today, today) !== 'off')
+  const kept = due.filter((h) => { const s = statusOn(h, logs, today, today); return outcome(s) === true || (h.kind === 'break' && s === 'pending') }).length
+  const trained = workouts.filter((w) => w.done)
+  const moodToday = meanScore(mood.on(today))
+  const moodWeek = meanScore(range(addDays(today, -6), 7).flatMap((d) => mood.on(d)))
+  const body = health.on(today)
+  const days = forecast?.days[0]
+
+  const tiles: { label: string; value: string; sub?: string; to: string }[] = [
+    { label: 'Tasks', value: `${tasks.done}/${tasks.total}`, sub: tasks.total ? `${tasks.total - tasks.done} left today` : 'Nothing due today', to: '/tally' },
+    { label: 'Habits', value: `${kept}/${due.length}`, sub: due.length ? (kept === due.length ? 'All kept' : `${due.length - kept} to go`) : 'None today', to: '/habits' },
+    { label: 'Training', value: workouts.length ? `${trained.length}/${workouts.length}` : 'Rest', sub: workouts.length ? workouts.map((w) => w.title).join(', ') : 'Rest day', to: '/tempo' },
+    { label: 'Mood', value: moodToday !== null ? moodOf(moodToday).label : '–', sub: moodWeek !== null ? `This week: ${moodOf(moodWeek).label.toLowerCase()}` : 'No check-ins yet', to: '/mood' },
+    { label: 'Sleep', value: body.sleepMinutes !== null ? formatMinutes(body.sleepMinutes) : '–', sub: body.sleepScore !== null ? `Score ${body.sleepScore}` : 'From Garmin', to: '/insights' },
+    { label: 'Body Battery', value: body.bodyBattery !== null ? String(body.bodyBattery) : '–', sub: body.steps !== null ? `${body.steps.toLocaleString()} steps` : 'From Garmin', to: '/insights' },
+    { label: 'Weather', value: forecast ? `${Math.round(forecast.now.temp)}°` : '–', sub: forecast ? `${describe(forecast.now.code, forecast.now.day).label}${days ? ` · ${Math.round(days.high)}° / ${Math.round(days.low)}°` : ''}` : place ? 'Loading' : 'No city set', to: '/' },
+    { label: 'Meals', value: meals.length ? `${meals.length} planned` : 'None planned', sub: meals.length ? meals.map((m) => m.name).join(', ') : 'Plan some in Plateful', to: '/plateful' },
+  ]
+
+  return (
+    <section className="home-kpis" aria-label="Today at a glance">
+      {tiles.map((t) => (
+        <button key={t.label} type="button" className="home-kpi" onClick={() => t.to !== '/' && void navigate(t.to, { viewTransition: true })} disabled={t.to === '/'}>
+          <span className="kpi-label">{t.label}</span>
+          <b className="kpi-value">{t.value}</b>
+          {t.sub && <span className="kpi-sub">{t.sub}</span>}
+        </button>
+      ))}
+    </section>
+  )
+}

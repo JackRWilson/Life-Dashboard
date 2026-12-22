@@ -5,6 +5,7 @@ import { formatDate, useToday, weekStart } from '@/core/dates'
 import { ensureSampleWeek } from '@/modules/tally'
 import { PageHeader } from '@/ui/ui'
 import { WidgetBoundary } from '@/ui/WidgetBoundary'
+import { HomeKpis } from './HomeKpis'
 import { useLayout } from './widgets'
 
 export function DashboardPage() {
@@ -32,6 +33,8 @@ export function DashboardPage() {
       >
         {editing && 'Drag widgets or use the arrows to reorder them.'}
       </PageHeader>
+
+      {!editing && <HomeKpis />}
 
       {editing && layout.hidden.length > 0 && (
         <div className="notice">

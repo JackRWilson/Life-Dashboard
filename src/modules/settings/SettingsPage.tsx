@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, Download } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { SettingsStatus } from '@/app/PageStatus'
 import { useAuth } from '@/core/auth'
@@ -31,11 +32,16 @@ export default function SettingsPage() {
   const navigate = useNavigate()
   const { hash } = useLocation()
   const section = SECTIONS.find((s) => s.value === hash.slice(1))?.value ?? 'general'
+  // Sections slide in from the side they sit on, like Orbit's tabs.
+  const index = SECTIONS.findIndex((s) => s.value === section)
+  const last = useRef(index)
+  const from = index < last.current ? -1 : 1
+  useEffect(() => { last.current = index }, [index])
   return (
     <>
       <SettingsStatus />
       <PageHeader title="Settings" />
-      <div className="settings">
+      <div className="settings" style={{ '--orbit-from': `${from * 18}px` } as CSSProperties}>
         <div className="scroll-tabs">
           <Segmented label="Section" value={section} options={SECTIONS} onChange={(s) => void navigate(`#${s}`, { replace: true })} />
         </div>

@@ -109,3 +109,4 @@
 
 /* Tempo's own view changes use Orbit's timing */
 [data-hosted='tempo'] :is(.in-right, .in-left, .in-open, .in-back) { animation-duration: var(--orbit-time); animation-timing-function: var(--orbit-ease); }
+.hosted > [data-hosted='tempo'] .nav a[href='#prefs'] svg { width: 18px; height: 18px; stroke-width: 1.9; }
