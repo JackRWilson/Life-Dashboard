@@ -18,7 +18,7 @@ export default function TempoPage() {
   const lent = useLentToBar(app, '#status', useWide())
   // Garmin's advice beside Today and Progress, where there's room for it.
   const { hash } = useLocation()
-  const coach = useMedia('(min-width: 1200px)') && ['', '#today', '#progress'].includes(hash)
+  const coach = useMedia('(min-width: 1360px)') && ['', '#today', '#progress'].includes(hash)
   // Widgets may have changed it while it was off screen.
   return (
     <>
@@ -26,7 +26,7 @@ export default function TempoPage() {
       <BarContent><Version app="Tempo" version={__TEMPO_VERSION__} /></BarContent>
       <div className={coach ? 'tempo-layout with-coach' : 'tempo-layout'}>
         <HostedView name="Tempo" start={start} onShow={() => void startTempo().then((t) => t.api.redraw())} />
-        {coach && <TempoCoach />}
+        {coach && <TempoCoach progress={hash === '#progress'} />}
       </div>
     </>
   )

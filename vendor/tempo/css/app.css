@@ -275,7 +275,7 @@ main{container-type:inline-size}
 .wi em{grid-column:1/-1;font:11px var(--mono);font-style:normal;color:var(--mut)}
 .wi.st-done em,.wi.st-modified em{color:var(--ok)}
 .wi.miss,.wi.st-skipped{opacity:.45}
-.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 18px}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 18px}
 .mix{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px;margin:8px 0}
 .mix .i-easy{background:var(--ok,#3a9d5d)}.mix .i-moderate{background:var(--bike)}.mix .i-hard{background:var(--run)}
 .stats.three{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -292,6 +292,19 @@ main{container-type:inline-size}
   .top .kpis{margin-top:0;grid-template-columns:repeat(2,minmax(0,1fr))}
   .top .kpis div{justify-content:center;min-height:82px}
   .top>.panel{margin:0}
+}
+/* Today fills the screen: the workouts keep their size until there are too many, then their steps give way; this week takes the rest */
+@container (min-width:880px){
+  .today{display:flex;flex-direction:column;height:100%;min-height:560px;box-sizing:border-box}
+  .today .cols{flex:0 1 auto;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}
+  .today .col-main,.today .col-side,.today .tmrw{display:flex;flex-direction:column;gap:10px;min-height:0}
+  .today .col-main>p,.today .tmrw>p{margin:0}
+  .today .col-side>.tmrw{flex:1 1 auto}
+  .today .tcard{flex:0 1 auto;min-height:104px;display:flex;flex-direction:column;overflow:hidden;margin:0}
+  .today .tcard .peek{flex:0 1 auto;min-height:0;overflow:hidden;padding-bottom:6px;-webkit-mask-image:linear-gradient(#000 calc(100% - 6px),transparent);mask-image:linear-gradient(#000 calc(100% - 6px),transparent)}
+  .today .tcard .acts{margin-top:auto;padding-top:6px}
+  .today .glance{flex:1 0 auto;display:flex;flex-direction:column;margin:14px 0 0}
+  .today .wkcols{flex:1 1 auto}
 }
 @container (min-width:1150px){
   .grid{grid-template-columns:repeat(3,minmax(0,1fr))}

@@ -10,7 +10,7 @@ import { useWorkouts } from './WorkoutsProvider'
 const KIND: Record<string, string> = { run: 'Run', bike: 'Ride', swim: 'Swim', strength: 'Strength', mobility: 'Mobility' }
 
 /** Beside Tempo on wide screens: what Garmin says about today, and what to change in the plan because of it. */
-export function TempoCoach() {
+export function TempoCoach({ progress = false }: { progress?: boolean }) {
   const today = useToday()
   const health = useHealth()
   const workouts = useWorkouts()
@@ -45,24 +45,14 @@ export function TempoCoach() {
             <Metric label="Resting HR" unit="bpm" values={days.map((d) => d.restingHr)} />
             <Metric label="Body Battery" values={days.map((d) => d.bodyBattery)} />
           </div>
+          {easeable.length > 0 && (
+            <div className="coach-ease">
+              {easeable.map((x) => <button key={x.id} className="btn" disabled={!live} onClick={() => workouts.app?.ease(x.id)}>Make {x.title} easier</button>)}
+              {!live && <p className="muted">Easing works once Tempo has your plan and Garmin is synced.</p>}
+            </div>
+          )}
+          {ready.level === 'ready' && todays.some((x) => !x.done && x.intensity === 'hard') && <p className="muted coach-ease">Good timing: today has a hard session and you’re well recovered.</p>}
         </>}
-      </Card>
-
-      <Card title="Today’s plan">
-        {!todays.length ? <p className="muted">Rest day. An easy walk and an early night count too.</p> : (
-          <ul className="coach-list">
-            {todays.map((s) => (
-              <li key={s.id}>
-                <span className="grow"><b>{s.title}</b><span className="muted"> {s.amount} · {s.intensity}{s.eased && ', eased'}</span></span>
-                {s.done ? <span className="tag">Done</span>
-                  : easeable.includes(s) ? <button className="btn" disabled={!live} onClick={() => workouts.app?.ease(s.id)}>Make easier</button>
-                  : null}
-              </li>
-            ))}
-          </ul>
-        )}
-        {ready?.level === 'ready' && todays.some((s) => !s.done && s.intensity === 'hard') && <p className="muted">Good timing: today has a hard session and you’re well recovered.</p>}
-        {easeable.length > 0 && !live && <p className="muted">Easing works once Tempo has your plan and Garmin is synced.</p>}
       </Card>
 
       {doneToday.length > 0 && (
@@ -87,7 +77,7 @@ export function TempoCoach() {
         </Card>
       )}
 
-      <Card title="Recorded by Garmin" aside={<span className="muted">Past 6 days</span>}>
+      {progress && <Card title="Recorded by Garmin" aside={<span className="muted">Past 6 days</span>}>
         {!recorded.length ? <p className="muted">No runs, rides, swims or strength sessions recorded in the past few days.</p> : (
           <ul className="coach-list">
             {recorded.map(({ activity: a, session: s, date }) => (
@@ -102,7 +92,7 @@ export function TempoCoach() {
             ))}
           </ul>
         )}
-      </Card>
+      </Card>}
 
       {garminRest !== null && !health.sample && garminRest !== tempoRest && (
         <Card title="Heart-rate zones">

@@ -217,8 +217,10 @@ i[data-level] { background: color-mix(in oklab, var(--accent) var(--heat), var(-
 .link-button.inline { display: inline; padding: 0; text-decoration: underline; }
 
 /* Garmin's advice beside Tempo (TempoCoach.tsx) */
-.tempo-layout.with-coach { display: grid; grid-template-columns: minmax(0, 1fr) 360px; }
-.coach { display: flex; flex-direction: column; gap: 12px; height: calc(100dvh - var(--bar-h)); overflow-y: auto; padding: 12px 14px calc(16px + var(--bar-h)) 12px; border-left: 1px solid var(--line); }
+.tempo-layout.with-coach { position: relative; display: block; }
+.coach { position: absolute; top: var(--tempo-nav-h); right: 0; bottom: 0; width: 320px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; padding: 6px 14px 14px 12px; border-left: 1px solid var(--line); }
+.coach-ease { display: grid; gap: 6px; margin-top: 12px; }
+.coach-ease .btn { justify-self: start; }
 .coach-score { display: flex; align-items: center; gap: 14px; }
 .coach-score > b { display: grid; place-items: center; flex: none; width: 64px; height: 64px; border-radius: 50%; font-size: 1.6rem; border: 5px solid var(--good); }
 .coach-score[data-level='normal'] > b { border-color: var(--accent); }

@@ -110,3 +110,8 @@
 /* Tempo's own view changes use Orbit's timing */
 [data-hosted='tempo'] :is(.in-right, .in-left, .in-open, .in-back) { animation-duration: var(--orbit-time); animation-timing-function: var(--orbit-ease); }
 .hosted > [data-hosted='tempo'] .nav a[href='#prefs'] svg { width: 18px; height: 18px; stroke-width: 1.9; }
+
+/* Tempo's top bar runs the full width on every tab, so the gear never moves. Garmin's column sits under it. */
+:root { --tempo-nav-h: 54px; }
+@media (min-width: 821px) { .hosted > [data-hosted='tempo'] .nav { box-sizing: border-box; height: var(--tempo-nav-h); } }
+.tempo-layout.with-coach [data-hosted='tempo'] main { margin-right: 320px; }
