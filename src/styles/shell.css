@@ -133,3 +133,24 @@
 @media (prefers-reduced-motion: reduce) { :root { --orbit-time: 0ms; } }
 /* Settings sections enter the same way */
 .settings > :not(.scroll-tabs) { animation: orbit-in var(--orbit-time) var(--orbit-ease) both; }
+
+/* Phones, like Tally: no title bar on a page; what it shows says where you are. Home keeps its date. */
+@media (max-width: 820px) {
+  .page > .topbar:not(.topbar-lead) { display: none; }
+  .page:has(> .topbar:not(.topbar-lead)) { padding-top: calc(var(--phone-top) + 12px); }
+  .page:has(> .topbar:not(.topbar-lead)) > .page-sub { margin-top: 0; }
+}
+/* A page's views along the bottom (BottomTabs), just above the tab bar, as Tally's Calendar and Notes. */
+:root { --bottom-tabs-h: 54px; }
+.bottom-tabs {
+  position: fixed; z-index: 9; left: 0; right: 0; bottom: var(--nav-h); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+  background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid var(--line);
+}
+.bottom-tabs button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: var(--bottom-tabs-h); padding: 6px 0;
+  border: 0; border-radius: 0; background: none; color: var(--muted); font: 500 11px var(--font); cursor: pointer;
+}
+.bottom-tabs-top { display: grid; place-items: center; height: 24px; font-size: 20px; font-weight: 700; line-height: 1; }
+.bottom-tabs button[aria-current] { color: var(--accent); }
+.page:has(.bottom-tabs) { padding-bottom: calc(80px + var(--bottom-tabs-h) + env(safe-area-inset-bottom)); }

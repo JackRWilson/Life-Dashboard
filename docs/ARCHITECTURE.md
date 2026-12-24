@@ -112,7 +112,7 @@ Dashboard opens or "Sync now" -> Edge Function (holds the key) -> activities, he
 
 ## Mood
 
-`mood_entries` uses the scale of the Hourly Mood watch app: seven levels, stored as -3 to +3.
+`mood_entries` uses the scale of the Mood Check-in watch app: seven levels, stored as -3 to +3.
 
 The watch can't sign in with Google, so it sends a long random token to `mood-log` instead. The token can
 only add moods for `GARMIN_OWNER`. Each mood's id comes from its time, so a resend never adds a copy.

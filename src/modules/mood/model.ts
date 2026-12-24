@@ -12,7 +12,7 @@ export interface MoodEntry {
   note: string
 }
 
-/** The scale of the Hourly Mood Check app, best first. */
+/** The scale of the Mood Check-in watch app, best first. */
 export const SCALE = [
   { score: 3, label: 'Very good', color: '#2e7d32' },
   { score: 2, label: 'Good', color: '#43a047' },

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 /**
  * A setting. Its explanation (`info`, or a plain-text `detail`) sits in an ⓘ bubble by the title, shown on
@@ -19,10 +19,14 @@ export function Row({ title, detail, info, children }: { title: string; detail?:
   )
 }
 
-/** ⓘ: its text on hover, or on tap (it takes focus) on phones. */
+/** ⓘ: its text on hover, or on tap on phones; a second tap (or a tap anywhere else) puts it away. */
 export function InfoTip({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false)
   return (
-    <span className="info-tip" tabIndex={0} role="note">
+    <span className="info-tip" tabIndex={0} role="note" data-open={open || undefined}
+      onClick={(e) => { if (open) e.currentTarget.blur(); setOpen(!open) }}
+      onBlur={() => setOpen(false)} onMouseLeave={() => setOpen(false)}
+      onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(!open) } }}>
       <span aria-hidden>i</span>
       <span className="info-tip-text">{children}</span>
     </span>

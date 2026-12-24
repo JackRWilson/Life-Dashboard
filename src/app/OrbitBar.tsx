@@ -103,10 +103,14 @@ function useBuddy() {
 
   const today = toKey(new Date())
   const { done, total } = tasks.counts(today)
-  const all = tasks.settings !== null && total > 0 && done === total
-  const was = useRef(all)
+  const loaded = tasks.settings !== null
+  const all = loaded && total > 0 && done === total
+  // It cheers when the last task gets checked off, not when the app opens with them already done
+  // (and the buddy itself cheers once a day at most).
+  const was = useRef<boolean | null>(null)
   useEffect(() => {
-    if (all && !was.current && !inTally) buddy()?.celebrate()
+    if (!loaded) return
+    if (all && was.current === false && !inTally) buddy()?.celebrate()
     was.current = all
-  }, [all, inTally])
+  }, [all, loaded, inTally])
 }
