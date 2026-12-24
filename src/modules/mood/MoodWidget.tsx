@@ -7,7 +7,8 @@ import { useMood } from './MoodProvider'
 
 export const timeOf = (e: MoodEntry) => { const d = new Date(e.at); return formatTime(`${d.getHours()}:${d.getMinutes()}`) }
 const hours = (e: MoodEntry) => { const d = new Date(e.at); return d.getHours() + d.getMinutes() / 60 }
-const LOW = SCALE[0]!.score, HIGH = SCALE.at(-1)!.score
+// SCALE runs best first: find the ends by value, so better is always higher.
+const scores = SCALE.map((s) => s.score), LOW = Math.min(...scores), HIGH = Math.max(...scores)
 
 /** One tap to log how you feel, today's moods by hour, and the last week. */
 export function MoodWidget() {

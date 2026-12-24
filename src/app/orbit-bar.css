@@ -1,5 +1,7 @@
 /* Orbit's bottom bar and Tally's buddy (OrbitBar.tsx). Not in src/styles, so it also reaches inside the bar. */
 :root { --bar-h: 30px; }
+/* Where page titles start on phones: below the status bar, and clear of the blur iOS puts under it. */
+:root { --phone-top: calc(env(safe-area-inset-top, 0px) + 18px); }
 .orbit-bar .statusbar {
   position: fixed; z-index: 9; left: var(--nav-w); right: 0; bottom: 0; height: var(--bar-h);
   display: flex; align-items: center; gap: 12px; padding: 0 12px;

@@ -97,3 +97,6 @@
 [data-hosted='plateful'] .add-item { background: color-mix(in srgb, var(--bg) 40%, transparent); backdrop-filter: var(--glass-blur); }
 @media (hover: none) { [data-hosted='plateful'] :is(.top-bar, .editor > .sub-head) { background: var(--bg); } }
 [data-hosted='plateful'] .add-item { border-top-color: var(--glass-line); }
+
+/* Phones: the title starts where the other apps' do, clear of the status bar's blur. */
+@media (max-width: 820px) { [data-hosted='plateful'] .top-bar { padding-top: var(--phone-top); } }

@@ -49,7 +49,7 @@
 
   /* The top bar takes the status bar's height, so it stays clear of it when it sticks (installed on the phone). */
   .page { padding: 0 12px calc(80px + env(safe-area-inset-bottom)); }
-  .topbar { margin: 0 -12px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; grid-template-columns: auto 1fr; }
+  .topbar { margin: 0 -12px; padding: var(--phone-top) 12px 8px; grid-template-columns: auto 1fr; }
   .topbar-title { grid-row: 2; grid-column: 1 / -1; text-align: left; font-size: 1.35rem; white-space: normal; }
   .nav {
     position: fixed; z-index: 10; inset: auto 0 0; height: auto; flex-direction: row; gap: 0;
@@ -104,7 +104,7 @@
 /* Home: the date as the page's headline, on the left */
 .topbar-lead { grid-template-columns: 1fr auto; padding-top: calc(14px + env(safe-area-inset-top)); padding-bottom: 12px; }
 .topbar-headline { font-size: 2.1rem; line-height: 1.15; font-weight: 700; }
-@media (max-width: 820px) { .topbar-headline { font-size: 1.6rem; } }
+@media (max-width: 820px) { .topbar-lead { padding-top: calc(var(--phone-top) + 6px); } .topbar-headline { font-size: 1.6rem; } }
 
 /* The foot of the sidebar: Settings, then your account (NavAccount.tsx) */
 .nav-account { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }

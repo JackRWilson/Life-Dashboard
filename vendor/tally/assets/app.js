@@ -1889,6 +1889,15 @@
   window.TallyApp = {
     openTools() { settingsDialog.classList.add('tools'); openSettings(); },
     exportNotes: () => $('#nset-export').click(),
+    /** The task editor, for a task the dashboard shows. Resolves false if the task isn't here. */
+    taskEditor: '#task-dialog',
+    async editTask(k, kind, id) {
+      // Catch up first: it may have just been added or ticked on the dashboard.
+      if (sync && sync.syncNow) await Promise.race([sync.syncNow().catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
+      if (kind === 'rec' ? !findRule(id) : !findTask(k, id)) return false;
+      openTaskDialog(k, kind, id);
+      return true;
+    },
   };
 
   $('#set-theme').addEventListener('change', (e) => setTheme(e.target.value));
@@ -4479,6 +4488,8 @@
     startSync();
     takeInbox();
     // First visit with the cloud set up: offer to sign in (once).
+    // Started off screen (the dashboard opening a task): no prompts until it's shown.
+    if (!$('#signin-dialog').isConnected) return;
     if (cloud && !cloud.user() && !localStorage.getItem(SIGNIN_PROMPT_OFF)) $('#signin-dialog').showModal();
     else maybeTour();
   })();

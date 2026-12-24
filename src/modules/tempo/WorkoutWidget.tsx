@@ -58,9 +58,12 @@ export function WorkoutWidget() {
                     <Link className="lead" to={sample ? '/tempo' : `/tempo#w-${w.id}`} viewTransition>{w.title}</Link>
                     <p className="muted">{w.amount}{w.optional && ', optional'}</p>
                     {a && (
-                      <p className="vs-garmin">
-                        Garmin: {a.name ? `${a.name}, ` : ''}{formatMinutes(a.minutes)}{a.avgHr ? `, ${a.avgHr} bpm` : ''}
-                        <span data-good={a.minutes >= w.minutes - 2}>{Math.abs(a.minutes - w.minutes) < 3 ? ' on plan' : ` ${a.minutes > w.minutes ? '+' : '−'}${formatMinutes(Math.abs(a.minutes - w.minutes))} vs plan`}</span>
+                      <p className="vs-garmin" title={a.name ?? undefined}>
+                        <span className="vs-label">Garmin:</span>
+                        <span className="pill">{formatMinutes(a.minutes)}</span>
+                        {a.avgHr ? <span className="pill">{a.avgHr} bpm</span> : null}
+                        {a.miles ? <span className="pill">{a.miles.toFixed(1)} mi</span> : null}
+                        <span className="pill vs-plan" data-good={a.minutes >= w.minutes - 2}>{Math.abs(a.minutes - w.minutes) < 3 ? 'On plan' : `${a.minutes > w.minutes ? '+' : '−'}${formatMinutes(Math.abs(a.minutes - w.minutes))} vs plan`}</span>
                       </p>
                     )}
                   </div>

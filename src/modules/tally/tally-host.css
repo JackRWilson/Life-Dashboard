@@ -71,3 +71,9 @@
 @media (hover: none) { [data-hosted='tally'] :is(.topbar, .notes-head), [data-hosted='tally'] .dow::before { background: var(--bg); } }
 /* Tally on the phone: its header the same way. */
 [data-hosted='mobile'] .top { background: var(--bg); backdrop-filter: none; border-bottom: 0; }
+
+/* Tally's task editor, opened over another page (editTallyTask): the page behind dims, as in Tally. */
+.tally-editor dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+
+/* Phones: the title starts where the other apps' do, clear of the status bar's blur. */
+[data-hosted='mobile']:not(#orbit) .top { padding-top: var(--phone-top); }

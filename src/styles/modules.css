@@ -12,19 +12,15 @@
 .card > h3 { margin: 10px 0 2px; }
 
 /* Tasks */
-.inline-edit { min-height: 24px; margin-left: -6px; padding: 2px 6px; border: 1px solid transparent; border-radius: 6px; background: none; text-overflow: ellipsis; }
-.inline-edit:hover { background: var(--hover); }
-.inline-edit:focus { background: var(--surface); border-color: var(--line-strong); outline: none; }
+/* A task's name: tap it for Tally's editor. */
+.task-open { min-width: 0; min-height: 24px; margin-left: -6px; padding: 2px 6px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.task-open:hover:not(:disabled) { background: var(--hover); }
+.task-open:disabled { cursor: default; }
 .tasks > li { gap: 10px; }
 .tasks .muted { white-space: nowrap; }
-.tasks [data-done] .inline-edit { color: var(--muted); text-decoration: line-through; }
+.tasks [data-done] .task-open { color: var(--muted); text-decoration: line-through; }
 .tasks > li { position: relative; }
-.row-action { position: absolute; right: -6px; background: var(--surface); opacity: 0; }
-li:hover > .row-action, .row-action:focus-visible, li:focus-within > .row-action { opacity: 1; }
-@media (hover: none) { .row-action { position: static; margin-right: -8px; opacity: 1; } }
 .list-end { margin-top: auto; padding-top: 8px; }
-.undo { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: var(--radius-s); background: var(--hover); font-size: 1rem; }
-.undo span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tag-dot { flex: none; width: 8px; height: 8px; border-radius: 4px; }
 .muted-icon { flex: none; color: var(--muted); }
 .add-row { display: flex; align-items: center; gap: 11px; color: var(--muted); }
@@ -137,7 +133,7 @@ i[data-level] { background: color-mix(in oklab, var(--accent) var(--heat), var(-
   .dashboard, .chart-grid, .chart-grid.three { grid-template-columns: minmax(0, 1fr); }
   .widget[data-span] { grid-column: auto; }
   .stats, section.stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .inline-edit, .add-row input, .filters select { font-size: 1.1rem; } /* stops iOS zooming in */
+  .task-open, .add-row input, .filters select { font-size: 1.1rem; } /* stops iOS zooming in */
 }
 @media (max-width: 640px) {
   /* Each habit becomes its name and numbers, then a row of seven days. */
@@ -264,6 +260,10 @@ i[data-level] { background: color-mix(in oklab, var(--accent) var(--heat), var(-
 .mini-grid { stroke: var(--line); stroke-dasharray: 3 3; }
 .mini-path { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
 .mini-dot { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.mini-above { font-size: 7.5px; fill: var(--muted); text-anchor: middle; }
+/* The present: its own color and a halo, and its label stands out. */
+.mini-now .mini-dot { fill: #f5a524; stroke: color-mix(in srgb, #f5a524 35%, transparent); stroke-width: 4; paint-order: stroke; }
+.mini-now .mini-above { fill: var(--ink); font-weight: 700; }
 .mini-ticks { position: absolute; left: 0; right: 0; bottom: -15px; height: 14px; font-size: 0.72rem; color: var(--muted); }
 .mini-ticks span { position: absolute; transform: translateX(-50%); }
 .card h3 { font-size: 0.85rem; font-weight: 600; color: var(--muted); margin: 4px 0 4px; }
@@ -296,9 +296,12 @@ i[data-level] { background: color-mix(in oklab, var(--accent) var(--heat), var(-
 .week-strip i[data-done] { background: var(--accent); }
 .week-strip i[data-missed] { opacity: 0.35; }
 .week-strip em { font-style: normal; font-size: 0.7rem; color: var(--muted); line-height: 10px; }
-.vs-garmin { font-size: 0.9rem; }
-.vs-garmin span { color: var(--muted); }
-.vs-garmin span[data-good='true'] { color: var(--good); }
+/* What Garmin recorded, each figure a small pill, then how it compares with the plan. */
+.vs-garmin { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 3px; font-size: 0.8rem; }
+.vs-garmin .vs-label { color: var(--muted); margin-right: 2px; }
+.vs-garmin .pill { padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); white-space: nowrap; }
+.vs-garmin .vs-plan { color: var(--muted); }
+.vs-garmin .vs-plan[data-good='true'] { color: var(--good); background: color-mix(in srgb, var(--good) 15%, transparent); }
 .card-footer.tomorrow { justify-content: flex-start; }
 
 /* Weather */

@@ -593,8 +593,11 @@
   function updateBuddy() {
     if (!window.TallyBuddy) return;
     const on = buddyOn() && emptyView() && !document.documentElement.classList.contains('kb-up');
-    TallyBuddy.setEnabled(on);
-    TallyBuddy.setMonth(parseKey(day).getMonth());
+    // Inside another app (Orbit) the buddy is that app's, on its own bar on every page: turning it
+    // off whenever this list has tasks made it vanish there, and re-appear somewhere else later.
+    if (!window.TALLY_HOST) TallyBuddy.setEnabled(on);
+    // Kept between visits while another page is up: only dress it for this month while on screen.
+    if (!window.TALLY_HOST || $('#view-day').isConnected) TallyBuddy.setMonth(parseKey(day).getMonth());
     const hint = on && !localStorage.getItem(BUDDY_PLAYED);
     for (const h of document.querySelectorAll('.buddy-hint')) h.hidden = !hint;
   }
@@ -714,7 +717,20 @@
     openSettings();
   });
   /** For the dashboard's settings: what only Tally itself can do. */
-  window.TallyApp = { openTools() { $('#settings-sheet').classList.add('tools'); openSettings(); } };
+  window.TallyApp = {
+    openTools() { $('#settings-sheet').classList.add('tools'); openSettings(); },
+    /** The task sheet, for a task the dashboard shows. Resolves false if the task isn't here. */
+    taskEditor: '#task-sheet',
+    async editTask(k, kind, id) {
+      // Catch up first: it may have just been added or ticked on the dashboard.
+      if (sync && sync.syncNow) await Promise.race([sync.syncNow().catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
+      const it = itemsFor(state, k).find((x) => x.kind === kind && x.id === id);
+      if (!it) return false;
+      if (day !== k) goDay(k);
+      openTask(it);
+      return true;
+    },
+  };
   for (const b of document.querySelectorAll('#set-theme button')) {
     b.addEventListener('click', () => {
       if (HOST) HOST.setTheme(b.dataset.v); else localStorage.setItem(PHONE_THEME, b.dataset.v);
@@ -843,6 +859,8 @@
   (async () => {
     if (cloud) await cloud.init();
     await startSync();
+    // Started off screen (the dashboard opening a task): no prompts until it's shown.
+    if (!$('#install-sheet').isConnected) return;
     // In the browser: suggest the Home Screen first; signing in comes after, in the app.
     if (!standalone && !localStorage.getItem(INSTALL_PROMPT_OFF) && !(cloud && cloud.user())) {
       if (await askInstall() === 'installed') return;

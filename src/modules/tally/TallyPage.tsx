@@ -42,8 +42,50 @@ async function load(): Promise<HostedApp> {
 /** Started once and kept, so Tally is exactly as you left it when you come back. */
 const startTally = () => (app ??= load().catch((e: unknown) => { app = undefined; throw e }))
 
-/** What Tally offers the dashboard's settings: `window.TallyApp` in its app.js and mobile.js. */
-interface TallyApp { openTools(): void; exportNotes?(): void }
+/** What Tally offers the dashboard: `window.TallyApp` in its app.js and mobile.js. */
+interface TallyApp {
+  openTools(): void
+  exportNotes?(): void
+  /** Its task editor (a <dialog>), and opening it on one task. */
+  taskEditor?: string
+  editTask?(date: string, kind: 'task' | 'rec', id: string): Promise<boolean>
+}
+
+let editing = false
+/**
+ * Opens Tally's own task editor over the page you're on: the dialog is lent out of Tally while it's
+ * open, then put back. Resolves false if Tally can't (an older Tally, or the task isn't there).
+ */
+export async function editTallyTask(task: { date: string; kind: 'task' | 'rec'; id: string }): Promise<boolean> {
+  if (editing) return true
+  editing = true
+  const layer = document.createElement('div')
+  let giveBack = () => {}
+  const done = () => { giveBack(); giveBack = () => {}; layer.remove(); editing = false }
+  try {
+    const app = await startTally()
+    await app.start()
+    const tally = app.exports.TallyApp as TallyApp | undefined
+    if (!tally?.editTask || !tally.taskEditor) { done(); return false }
+    layer.className = 'tally-editor'
+    document.body.append(layer)
+    giveBack = app.lend(tally.taskEditor, layer)
+    const wrap = layer.firstElementChild as HTMLElement | null
+    const dialog = layer.querySelector('dialog')
+    if (!wrap || !dialog) { done(); return false }
+    // Tally's theme and month colors, as on its own page.
+    const root = (app.exports.document as Document).documentElement
+    for (const { name, value } of [...root.attributes]) if (name.startsWith('data-') && name !== 'data-hosted' || name === 'style') wrap.setAttribute(name, value)
+    // After Tally's own close handlers have run.
+    dialog.addEventListener('close', () => setTimeout(done), { once: true })
+    const ok = await tally.editTask(task.date, task.kind, task.id).catch(() => false)
+    if (!ok || !dialog.open) done()
+    return ok
+  } catch {
+    done()
+    return false
+  }
+}
 let toolsWanted = false
 
 /** Opens Tally's window with its tour, shortcuts and imports, once Tally is on screen. */

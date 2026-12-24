@@ -2059,8 +2059,17 @@
     last = now;
     accT += dt;
     while (accT >= STEP) { step(STEP); accT -= STEP; }
+    if (lost()) { grab = null; document.documentElement.classList.remove('buddy-held'); vx = vy = w = a = 0; goHome(); }
     draw();
     requestAnimationFrame(frame);
+  }
+  // Never lost: a broken number, or flung somewhere it can't come back from (a phone's screen
+  // changing size mid-throw, a page switch), puts it back on its bar.
+  function lost() {
+    if (![x, y, a, vx, vy, w].every(Number.isFinite)) return true;
+    if (mode === 'held') return false;
+    const W = window.innerWidth, H = window.innerHeight;
+    return x < wall - 120 || x > W + 120 || y < -300 || y > Math.max(H, floor) + 120;
   }
   function run() { if (!running) { running = true; last = 0; requestAnimationFrame(frame); } }
 
@@ -2105,6 +2114,10 @@
   }
   hit.addEventListener('pointerup', release);
   hit.addEventListener('pointercancel', release);
+  // Phones can take the finger away without a pointerup (a scroll, a swipe home, a page switch):
+  // without this it stayed hanging in the air where the finger last was.
+  hit.addEventListener('lostpointercapture', release);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) release(); });
   // Anything you do counts as being around (it dozes off when you're away).
   const active = () => { lastActive = performance.now(); afkAt = afterAWhile(); undecided = 0;
     if (mode !== 'calm') return;
@@ -2140,6 +2153,8 @@
     measure();
     if (mode === 'calm' && act === 'sit' && Math.abs(x - homeX) < 200) { x = homeX; y = floor - 20 + 7 * sit; }
     x = Math.min(Math.max(x, wall + 16), window.innerWidth - 16);
+    // The bar moved up (a phone's toolbar, the screen turned): don't leave it underneath.
+    if (mode === 'air' || mode === 'ground') y = Math.min(y, floor - extents().maxY);
   });
 
   function start() {
