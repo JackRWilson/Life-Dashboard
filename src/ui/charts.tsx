@@ -10,6 +10,8 @@ export interface Series {
   /** A CSS color, normally var(--series-n). It belongs to the series, not its position. */
   color: string
   values: (number | null)[]
+  /** Colors each point by its value, and puts a dot on every point. */
+  pointColor?(v: number): string
 }
 
 function useWidth() {
@@ -240,7 +242,7 @@ export function LineChart({ title, subtitle, labels, series, format = plain, hei
     <ChartFrame title={title} subtitle={subtitle} legend={series} table={tableOf(labels, series, format)}>
       <Plot label={title} height={height} labels={labels} center={center} format={format} formatTick={formatTick}
         yTicks={fixed ?? ticks(...extent(series.flatMap((s) => s.values)))}
-        tooltip={(i) => series.map((s) => tipRow(s.name, s.color, s.values[i] == null ? 'No data' : format(s.values[i]!)))}>
+        tooltip={(i) => series.map((s) => tipRow(s.name, s.values[i] != null && s.pointColor ? s.pointColor(s.values[i]!) : s.color, s.values[i] == null ? 'No data' : format(s.values[i]!)))}>
         {({ width, y, base, active }) => (
           <>
             {active !== null && <line className="crosshair" x1={center(active, width)} x2={center(active, width)} y2={base} />}
@@ -258,10 +260,10 @@ export function LineChart({ title, subtitle, labels, series, format = plain, hei
                 <g key={s.name}>
                   <path className="line" d={d} stroke={s.color} />
                   {/* A value with gaps on both sides has no line to show it. */}
-                  {s.values.map((v, i) => v !== null && i !== at && (connect ? s.values.includes(null) : s.values[i - 1] == null && s.values[i + 1] == null) && (
-                    <circle key={i} className="dot" cx={center(i, width)} cy={y(v)} r={3.5} fill={s.color} />
+                  {s.values.map((v, i) => v !== null && i !== at && (s.pointColor || (connect ? s.values.includes(null) : s.values[i - 1] == null && s.values[i + 1] == null)) && (
+                    <circle key={i} className="dot" cx={center(i, width)} cy={y(v)} r={s.pointColor && n <= 24 ? 4.5 : 3.5} fill={s.pointColor?.(v) ?? s.color} />
                   ))}
-                  {v != null && <circle className="dot" cx={center(at, width)} cy={y(v)} r={4.5} fill={s.color} />}
+                  {v != null && <circle className="dot" cx={center(at, width)} cy={y(v)} r={s.pointColor && n <= 24 ? 6 : 4.5} fill={s.pointColor?.(v) ?? s.color} />}
                 </g>
               )
             })}

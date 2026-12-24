@@ -10,6 +10,7 @@ import { useMood } from './MoodProvider'
 import { timeOf } from './MoodWidget'
 
 const COLOR = 'var(--series-1)'
+const tint = (v: number) => moodOf(v).color
 const STEPS = SCALE.map((s) => s.score).toReversed()
 /** The hours the phone app asks about, 9 to 21. */
 const ASKED = Array.from({ length: 13 }, (_, i) => i + 9)
@@ -65,13 +66,14 @@ export default function MoodPage() {
   return (
     <>
       <MoodStatus />
-      <PageHeader title="Mood" headline={name} actions={
+      <PageHeader title="Mood" headline={name} center={
         <>
           <button className="icon-btn" aria-label="Previous day" onClick={() => setPicked(addDays(day, -1))}><ChevronLeft size={20} /></button>
           <b className="mood-day" aria-live="polite">{name}</b>
           <button className="icon-btn" aria-label="Next day" disabled={day >= today} onClick={() => setPicked(addDays(day, 1) >= today ? null : addDays(day, 1))}><ChevronRight size={20} /></button>
-          <button className="btn primary" aria-label="Log mood" onClick={() => setLogging(true)}><Plus size={18} aria-hidden /><span className="btn-text">Log mood</span></button>
         </>
+      } actions={
+        <button className="btn primary" aria-label="Log mood" onClick={() => setLogging(true)}><Plus size={18} aria-hidden /><span className="btn-text">Log mood</span></button>
       }>
         {sample && <><SampleTag /> These check-ins are made up. Your first one replaces them.</>}
       </PageHeader>
@@ -86,7 +88,7 @@ export default function MoodPage() {
       <div className="stack">
         <div className="chart-grid">
           <LineChart title={name} subtitle={average === null ? 'Nothing logged' : `Average: ${describe(average).toLowerCase()}`} {...axis}
-            labels={dayHours.map(hourLabel)} format={describe} series={[{ name: 'Mood', color: COLOR, values: byHour(list, dayHours) }]} />
+            labels={dayHours.map(hourLabel)} format={describe} series={[{ name: 'Mood', color: COLOR, pointColor: tint, values: byHour(list, dayHours) }]} />
           <Card title="Check-ins">
             {!list.length && <p className="muted">Nothing was logged on this day.</p>}
             <ul className="rows mood-list">
@@ -108,9 +110,9 @@ export default function MoodPage() {
         </div>
         <div className="chart-grid">
           <LineChart title="Over time" subtitle={size === 1 ? 'Average per day' : 'Average per week'} {...axis} labels={groups.map((g) => shortDate(g[0]!))} format={describe}
-            series={[{ name: 'Mood', color: COLOR, values: groups.map((g) => meanScore(g.flatMap(on))) }]} />
+            series={[{ name: 'Mood', color: COLOR, pointColor: tint, values: groups.map((g) => meanScore(g.flatMap(on))) }]} />
           <LineChart title="By time of day" subtitle="Average per hour" {...axis} labels={ASKED.map(hourLabel)} format={describe}
-            series={[{ name: 'Mood', color: COLOR, values: byHour(recent, ASKED) }]} />
+            series={[{ name: 'Mood', color: COLOR, pointColor: tint, values: byHour(recent, ASKED) }]} />
         </div>
       </div>
 

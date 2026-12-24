@@ -10,6 +10,12 @@
   const BACKUPS_TO_KEEP = 30;
   const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const DAY_SHORT = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  // The first day of the week: 0 Sunday, 1 Monday. Orbit sets it from its own setting (TallyApp.setWeekStart).
+  const WEEK_START = 'tally.weekStart';
+  let weekStartDay = localStorage.getItem(WEEK_START) === '1' ? 1 : 0;
+  /** How many days into its week d is. */
+  const lead = (d) => (d.getDay() - weekStartDay + 7) % 7;
+  const inWeekOrder = (names) => [...names.slice(weekStartDay), ...names.slice(0, weekStartDay)];
   const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June',
     'July', 'August', 'September', 'October', 'November', 'December'];
   // Follows the seasons, each month shading gradually into the next:
@@ -300,7 +306,7 @@
         if (v.mode === 'year') return `${v.y}`;
         if (v.mode === 'month') return `${v.y}-${pad(v.m + 1)}`;
         const d = new Date(v.y, v.m, v.d || 1);
-        return addDays(dateKey(d), -d.getDay());
+        return addDays(dateKey(d), -lead(d));
       };
       const a = startOf(old), b = startOf(view);
       if (a !== b) kind = b > a ? 'next' : 'prev';
@@ -434,21 +440,21 @@
     let minRows = Math.max(1, Number(state.settings.minRows) || 1);
     if (isWeek) {
       const vd = viewDate();
-      startKey = addDays(dateKey(vd), -vd.getDay());
+      startKey = addDays(dateKey(vd), -lead(vd));
       weeks = 1;
       // One week gets the whole screen: enough rows to reach the bottom bar (rows are 30px here).
       minRows = Math.max(minRows, Math.floor((window.innerHeight - 190) / 30));
       $('#month-title').textContent = weekTitle(startKey);
     } else {
       const first = new Date(y, m, 1);
-      startKey = addDays(dateKey(first), -first.getDay());
-      weeks = Math.ceil((first.getDay() + new Date(y, m + 1, 0).getDate()) / 7);
+      startKey = addDays(dateKey(first), -lead(first));
+      weeks = Math.ceil((lead(first) + new Date(y, m + 1, 0).getDate()) / 7);
       $('#month-title').textContent = `${MONTH_NAMES[m]} ${y}`;
     }
     const today = todayKey();
 
     const frag = document.createDocumentFragment();
-    DAY_NAMES.forEach((n) => frag.append(el('div', { class: 'dow' }, n)));
+    inWeekOrder(DAY_NAMES).forEach((n) => frag.append(el('div', { class: 'dow' }, n)));
 
     // Every day in a week gets the same number of rows (busiest day + 1 free row),
     // so a busy day never leaves a big empty gap under the other days.
@@ -521,13 +527,13 @@
     $('#month-title').textContent = `${MONTH_NAMES[view.m]} ${view.y}`;
     const first = new Date(Math.floor(cont.from / 12), cont.from % 12, 1);
     const last = new Date(Math.floor(cont.to / 12), cont.to % 12 + 1, 0);
-    const startKey = addDays(dateKey(first), -first.getDay());
+    const startKey = addDays(dateKey(first), -lead(first));
     const weeks = Math.ceil((dayDiff(startKey, dateKey(last)) + 1) / 7);
     const minRows = Math.max(1, Number(state.settings.minRows) || 1);
     const today = todayKey();
 
     const frag = document.createDocumentFragment();
-    DAY_NAMES.forEach((n) => frag.append(el('div', { class: 'dow' }, n)));
+    inWeekOrder(DAY_NAMES).forEach((n) => frag.append(el('div', { class: 'dow' }, n)));
     for (let w = 0; w < weeks; w++) {
       const keys = Array.from({ length: 7 }, (_, i) => addDays(startKey, w * 7 + i));
       const items = keys.map((k) => itemsFor(k));
@@ -1055,8 +1061,8 @@
     for (let m = 0; m < 12; m++) {
       const first = new Date(y, m, 1);
       const days = new Date(y, m + 1, 0).getDate();
-      const grid = el('div', { class: 'mini-grid' }, ...DAY_SHORT.map((s) => el('span', { class: 'mini-dow' }, s)));
-      for (let i = 0; i < first.getDay(); i++) grid.append(el('span'));
+      const grid = el('div', { class: 'mini-grid' }, ...inWeekOrder(DAY_SHORT).map((s) => el('span', { class: 'mini-dow' }, s)));
+      for (let i = 0; i < lead(first); i++) grid.append(el('span'));
       let total = 0, done = 0;
       for (let d = 1; d <= days; d++) {
         const k = `${y}-${pad(m + 1)}-${pad(d)}`;
@@ -1253,7 +1259,7 @@
     if (dRows < 0) i = 0;
     if (dRows > 0) i = Math.max(0, itemsFor(k).length - 1);
     if (dDays) {
-      const dow = parseKey(k).getDay();
+      const dow = lead(parseKey(k));
       k = addDays(k, dDays < 0 ? -dow : 6 - dow);
       i = Math.min(i, itemsFor(k).length);
     }
@@ -1888,6 +1894,14 @@
   /** For the dashboard's settings: what only Tally itself can do. */
   window.TallyApp = {
     openTools() { settingsDialog.classList.add('tools'); openSettings(); },
+    /** Weeks start on Sunday (0) or Monday (1). */
+    setWeekStart(n) {
+      n = n === 1 ? 1 : 0;
+      if (n === weekStartDay) return;
+      weekStartDay = n;
+      localStorage.setItem(WEEK_START, String(n));
+      render();
+    },
     exportNotes: () => $('#nset-export').click(),
     /** The task editor, for a task the dashboard shows. Resolves false if the task isn't here. */
     taskEditor: '#task-dialog',
@@ -2528,7 +2542,7 @@
   }
   function apptGroup(a, past) {
     const today = todayKey();
-    const weekEnd = addDays(today, 6 - parseKey(today).getDay()); // this Saturday
+    const weekEnd = addDays(today, 6 - lead(parseKey(today))); // the week's last day
     if (a.k < today) return 'Earlier';
     if (a.k === today) return 'Today';
     if (a.k === addDays(today, 1)) return 'Tomorrow';
