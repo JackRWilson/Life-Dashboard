@@ -56,6 +56,10 @@
   .orbit-bar .sb-app { display: none; }
   .orbit-bar .sb-home { right: 40px; }
 }
+/* A phone on its side: a slim bar along the bottom, beside the tabs, for the buddy to stand on. */
+@media (pointer: coarse) and (max-height: 500px) {
+  .orbit-bar .statusbar { bottom: 0; height: var(--nav-h); border-top: 1px solid var(--glass-line, var(--line)); background: color-mix(in srgb, var(--bg) 45%, transparent); }
+}
 /* A page's details sit in the middle, clear of the corner where browsers show a link's address. */
 .orbit-bar .sb-app > .sb-item:first-child { margin-left: auto; }
 /* The buddy's body stops at the sidebar, but some tricks swing props or effects past it: the sidebar

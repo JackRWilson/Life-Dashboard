@@ -23,7 +23,8 @@ export function CountUp({ value, duration = 900 }: { value: string; duration?: n
 
   useLayoutEffect(() => {
     const to = numbers.map((n) => Number(n.replace(/,/g, '')))
-    const from = to.map((_, i) => shown.current[i] ?? 0)
+    // A total ("of 5" in "3/5") is shown as it is; only what's done counts up toward it.
+    const from = to.map((t, i) => (parts[i]!.endsWith('/') ? t : shown.current[i] ?? 0))
     if (reduced() || to.every((t, i) => t === from[i])) { shown.current = to; setFrame(null); return }
     setFrame(from)
     const start = performance.now()
@@ -36,7 +37,7 @@ export function CountUp({ value, duration = 900 }: { value: string; duration?: n
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [numbers, duration])
+  }, [numbers, parts, duration])
 
   if (!frame || !numbers.length) return <>{value}</>
   const text = parts.map((p, i) => i < numbers.length ? p + like(numbers[i]!, frame[i] ?? 0) : p).join('')
