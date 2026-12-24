@@ -49,15 +49,18 @@ export function MiniBars({ bars, max, label, height = 56 }: { bars: Bar[]; max: 
 export interface Dot { x: number; y: number; tip: string; color?: string; above?: string; now?: boolean }
 
 /** Points joined by a line on a fixed scale, for today's moods by hour or the next day's temperatures. */
-export function MiniLine({ dots, xMin, xMax, yMin, yMax, label, height = 64, ticks }: {
+export function MiniLine({ dots, xMin, xMax, yMin, yMax, label, height = 64, ticks, dividers }: {
   dots: Dot[]; xMin: number; xMax: number; yMin: number; yMax: number; label: string; height?: number
   /** Labels along the bottom at these x positions. */
   ticks?: { x: number; label: string }[]
+  /** Dotted lines down the chart at these x positions, such as where one day turns into the next. */
+  dividers?: number[]
 }) {
   const W = 300, pad = 6
-  // Room over the points for their labels.
-  const top = pad + (dots.some((d) => d.above) ? 11 : 0)
-  const x = (v: number) => pad + ((v - xMin) / (xMax - xMin || 1)) * (W - 2 * pad)
+  // Room over the points for their labels, and at the sides for a label centered on the first or last point.
+  const labeled = dots.some((d) => d.above)
+  const top = pad + (labeled ? 11 : 0), side = labeled ? 10 : pad
+  const x = (v: number) => side + ((v - xMin) / (xMax - xMin || 1)) * (W - 2 * side)
   const y = (v: number) => top + (1 - (v - yMin) / (yMax - yMin || 1)) * (height - top - pad)
   const path = dots.map((d, i) => `${i ? 'L' : 'M'}${x(d.x).toFixed(1)},${y(d.y).toFixed(1)}`).join('')
   // Hovering anywhere picks the nearest point at once: a line down to it and its value, no waiting for a tooltip.
@@ -73,11 +76,12 @@ export function MiniLine({ dots, xMin, xMax, yMin, yMax, label, height = 64, tic
     <figure className="mini-line" aria-label={label}>
       <svg viewBox={`0 0 ${W} ${height}`} role="img" aria-label={label} onPointerMove={pick} onPointerLeave={() => setAt(null)}>
         <line x1={pad} x2={W - pad} y1={y((yMin + yMax) / 2)} y2={y((yMin + yMax) / 2)} className="mini-grid" />
+        {dividers?.map((v) => <line key={v} x1={x(v)} x2={x(v)} y1={0} y2={height} className="mini-divider" />)}
         {dots.length > 1 && <path d={path} className="mini-path" />}
         {hit && <line x1={x(hit.x)} x2={x(hit.x)} y1={0} y2={height} className="mini-cross" />}
         {dots.map((d, i) => (
           <g key={i} className={d.now ? 'mini-now' : undefined}>
-            {d.above && <text x={Math.min(W - 9, Math.max(9, x(d.x)))} y={y(d.y) - 7} className="mini-above">{d.above}</text>}
+            {d.above && <text x={x(d.x)} y={y(d.y) - 7} className="mini-above">{d.above}</text>}
             <circle cx={x(d.x)} cy={y(d.y)} r={i === at || d.now ? 5 : 4} className="mini-dot" style={d.color ? { fill: d.color } : undefined} />
           </g>
         ))}

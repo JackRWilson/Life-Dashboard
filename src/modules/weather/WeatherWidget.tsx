@@ -43,9 +43,10 @@ export function WeatherWidget() {
       {hours.length > 1 && (
         <>
           <h3>Next 24 hours</h3>
-          <MiniLine dots={hours.map((h, i) => ({ x: i, y: h.temp, above: i ? hourLabel(h.time).slice(0, -1) : 'Now', now: i === 0, tip: `${i ? hourLabel(h.time) : 'Now'}: ${h.temp}°, ${describe(h.code).label.toLowerCase()}` }))}
+          <MiniLine dots={hours.map((h, i) => ({ x: i, y: h.temp, above: i === 0 ? 'Now' : i % 3 === 0 ? hourLabel(h.time) : undefined, now: i === 0, tip: `${i ? hourLabel(h.time) : 'Now'}: ${h.temp}°, ${describe(h.code).label.toLowerCase()}` }))}
             xMin={0} xMax={hours.length - 1} yMin={Math.min(...temps) - 2} yMax={Math.max(...temps) + 2} label="Temperature over the next 24 hours"
-            ticks={hours.map((h, i) => ({ x: i, label: hourLabel(h.time) })).filter((_, i) => i % 6 === 0)} height={56} />
+            ticks={hours.map((h, i) => ({ x: i, label: hourLabel(h.time) })).filter((_, i) => i % 6 === 0)} height={56}
+            dividers={hours.flatMap((h, i) => (i && h.time.slice(0, 10) !== hours[i - 1]!.time.slice(0, 10) ? [i] : []))} />
           {hours.some((h) => h.rain >= 10) && (
             <MiniBars height={26} max={100} label="Chance of rain each hour"
               bars={hours.map((h) => ({ label: '', value: h.rain, tip: `${hourLabel(h.time)}: ${h.rain}% chance of rain` }))} />

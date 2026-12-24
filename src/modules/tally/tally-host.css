@@ -74,6 +74,8 @@
 
 /* Tally's task editor, opened over another page (editTallyTask): the page behind dims, as in Tally. */
 .tally-editor dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+/* Its holder takes no room: the dialog itself shows on top of everything. */
+.hosted.tally-editor, .hosted.tally-editor > [data-hosted] { min-height: 0; height: 0; overflow: visible; }
 
 /* Phones: the title starts where the other apps' do, clear of the status bar's blur. */
 [data-hosted='mobile']:not(#orbit) .top { padding-top: var(--phone-top); }

@@ -67,7 +67,8 @@ export async function editTallyTask(task: { date: string; kind: 'task' | 'rec'; 
     await app.start()
     const tally = app.exports.TallyApp as TallyApp | undefined
     if (!tally?.editTask || !tally.taskEditor) { done(); return false }
-    layer.className = 'tally-editor'
+    // As inside Tally's page, so Orbit's theme reaches it (tally-host.css).
+    layer.className = 'hosted tally-editor'
     document.body.append(layer)
     giveBack = app.lend(tally.taskEditor, layer)
     const wrap = layer.firstElementChild as HTMLElement | null

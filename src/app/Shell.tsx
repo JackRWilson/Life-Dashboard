@@ -12,6 +12,7 @@ import { NavAccount } from './NavAccount'
 import { BarSlotProvider, OrbitBar } from './OrbitBar'
 import { prefetchPages } from './router'
 import { SeasonFx } from './SeasonFx'
+import { SignInPrompt } from './SignInPrompt'
 import { AutoLog } from '@/modules/tempo/AutoLog'
 
 /**
@@ -83,6 +84,7 @@ export function Shell() {
       <OrbitBar onSlot={setSlot} />
       <SeasonFx />
       <AutoLog />
+      <SignInPrompt />
       <ScrollRestoration />
     </div>
     </BarSlotProvider>
