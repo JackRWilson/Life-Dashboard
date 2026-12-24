@@ -78,7 +78,7 @@ export default function InsightsPage() {
   return (
     <>
       <InsightsStatus />
-      <PageHeader title="Insights" actions={wide && <Segmented label="Time range" value={span} onChange={setSpan} options={SPANS} />}>
+      <PageHeader title="Insights" headline={`Last ${span} weeks`} actions={wide && <Segmented label="Time range" value={span} onChange={setSpan} options={SPANS} />}>
         {own.length === 6 ? 'How your weeks have been going, across every app.' : <><SampleTag /> {own.length ? `Your ${list} are real. The rest is sample data for now.` : 'All charts use sample data for now.'}</>}
       </PageHeader>
 

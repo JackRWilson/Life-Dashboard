@@ -89,27 +89,29 @@
   /* Pinned between the top of the screen and Orbit's tab bar, so the bottom of every page can be reached
      however the phone counts its screen's height (its toolbars, the home bar). Tempo's own padding for the
      status bar is left off: Orbit's --phone-top already keeps its pages clear of it. */
+  /* The whole screen; its tabs and Orbit's are pinned over the bottom of it, as Plateful's and Insights' are
+     (a box that ends above Orbit's tabs left Tempo's tabs hidden behind them on some iPhones). */
   .hosted > [data-hosted='tempo'] {
-    position: fixed; inset: 0 0 var(--nav-h) 0; height: auto; z-index: 1; padding: 0;
-    grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr);
+    position: fixed; inset: 0; height: auto; z-index: 1; padding: 0;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   }
   /* A sheet or dialog open in Tempo goes over Orbit's tab bar, as before. */
   .hosted > [data-hosted='tempo'].lock { z-index: 60; }
   /* Pinned to the screen, it leaves its page with no height, and the slide between tabs (shell.css) only
      shows what's inside the page's box: so the box covers the screen, and Tempo slides in like the others. */
   .page:has(> .tempo-layout) { min-height: 100dvh; }
-  [data-hosted='tempo'] main { grid-area: 1 / 1; padding-bottom: 24px; }
+  [data-hosted='tempo'] main { grid-area: 1 / 1; padding-bottom: calc(var(--nav-h) + var(--bottom-tabs-h) + 24px); }
   /* The page's headline stays at the top as Tally's does, with the gear beside it; the page scrolls under it. */
   [data-hosted='tempo'] main > .wrap { padding-top: 0; }
   [data-hosted='tempo'] main > .wrap > h1:first-of-type, [data-hosted='tempo'] main > .plan > .wkbar:first-of-type {
     position: sticky; top: 0; z-index: 1; margin: 0 -16px 8px; padding: var(--phone-top) 60px 10px 16px; background: var(--bg);
   }
-  [data-hosted='tempo'] .status { grid-area: 2 / 1; }
+  [data-hosted='tempo'] .status { position: fixed; left: 0; right: 0; z-index: 2; bottom: calc(var(--nav-h) + var(--bottom-tabs-h)); }
   [data-hosted='tempo'] .brand { display: none; }
   /* Today, Plan and Progress as Tally's Calendar and Notes: an icon over its name, the page you're on in the accent color. */
   .hosted > [data-hosted='tempo'] .nav, .hosted > [data-hosted='tempo'].inwk .nav {
-    grid-area: 3 / 1; position: static; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0;
-    background: color-mix(in srgb, var(--bg) 94%, transparent); border-top: 1px solid var(--line); /* no blur: it would hold the gear in the bar */
+    position: fixed; z-index: 9; left: 0; right: 0; bottom: var(--nav-h); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0;
+    background: color-mix(in srgb, var(--bg) 94%, transparent); border-top: 1px solid var(--line); /* no blur: the gear inside would be pinned to the bar */
   }
   .hosted > [data-hosted='tempo'] .nav a:not([href='#prefs']), .hosted > [data-hosted='tempo'] .nav a:not([href='#prefs']):hover,
   .hosted > [data-hosted='tempo'] .nav a.on:not([href='#prefs']), .hosted > [data-hosted='tempo'] .nav a.on:not([href='#prefs']):hover {
@@ -120,7 +122,7 @@
   .hosted > [data-hosted='tempo'] .nav a:not([href='#prefs']) svg { display: block; width: 24px; height: 24px; stroke-width: 1.7; }
   /* The gear in the top corner, where Tally has it; it stays put while the page scrolls under it. */
   .hosted > [data-hosted='tempo'] .nav a[href='#prefs'] {
-    position: absolute; top: calc(var(--phone-top) - 2px); right: 12px; z-index: 2; width: 36px; height: 36px; min-height: 36px;
+    position: fixed; top: calc(var(--phone-top) - 2px); right: 12px; z-index: 2; width: 36px; height: 36px; min-height: 36px;
     background: var(--glass-strong); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--glass-line);
   }
   /* Its week line stays in Tempo's Plan and Progress; the clock during a workout stays. */

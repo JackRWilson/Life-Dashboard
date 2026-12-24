@@ -70,7 +70,7 @@ export function Shell() {
       else root.style.removeProperty('--nav-h')
     }
     const watch = new ResizeObserver(sync)
-    watch.observe(el)
+    watch.observe(el, { box: 'border-box' }) // the home bar's room is padding: it counts too
     phone.addEventListener('change', sync)
     sync()
     return () => { watch.disconnect(); phone.removeEventListener('change', sync); root.style.removeProperty('--nav-h') }

@@ -8,7 +8,8 @@ import { moduleById, moduleByPath, type ModuleId } from '@/core/modules'
  * the middle, its actions on the right. `children` is a line of detail under it.
  */
 /** `lead`: the title is the page's headline, large on the left in place of the app's name (Home's date). */
-export function PageHeader({ title, children, actions, tools, lead }: { title: string; children?: ReactNode; actions?: ReactNode; tools?: ReactNode; lead?: boolean }) {
+/** `headline`: on phones the bar shows this instead of the app's name, big, as Tempo's "2 workouts left". */
+export function PageHeader({ title, children, actions, tools, lead, headline }: { title: string; children?: ReactNode; actions?: ReactNode; tools?: ReactNode; lead?: boolean; headline?: ReactNode }) {
   const { pathname } = useLocation()
   const info = moduleByPath(pathname)
   const named = !info || info.name === title
@@ -31,6 +32,7 @@ export function PageHeader({ title, children, actions, tools, lead }: { title: s
           {tools}
         </div>
         {named ? <span /> : <h1 className="topbar-title">{title}</h1>}
+        <p className="topbar-phone" aria-hidden>{headline ?? title}</p>
         <div className="topbar-right">{actions}</div>
       </header>
       {children && <p className="page-sub">{children}</p>}
