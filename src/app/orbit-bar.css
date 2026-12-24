@@ -47,6 +47,8 @@
 ::view-transition-new(buddy), ::view-transition-new(buddy-fx) { animation: none; }
 @media print { .orbit-bar { display: none; } }
 
+/* Phones: pulling past the top or bottom doesn't drag the page (and the bars and buddy) along. */
+@media (max-width: 820px) { html, body { overscroll-behavior-y: none; } }
 /* Phones: the bar's details are left out, and the buddy stands on the tab bar. */
 @media (max-width: 820px) {
   :root { --bar-h: 0px; }

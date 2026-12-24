@@ -2149,7 +2149,13 @@
     leanGoal = lean = -0.22;
     y = floor - 13;
   }
-  addEventListener('resize', () => {
+  // Scrolling, or a phone pulling past the end of a page, can carry the bar along for a moment. Reading it
+  // then made the buddy jump: it only looks again once things are still, so it stays on the bar.
+  let scrolledAt = -1e9, later = 0;
+  const still = () => performance.now() - scrolledAt > 600;
+  for (const type of ['scroll', 'touchmove']) addEventListener(type, () => { scrolledAt = performance.now(); }, { passive: true, capture: true });
+  addEventListener('resize', function onResize() {
+    if (!still()) { clearTimeout(later); later = setTimeout(onResize, 650); return; }
     measure();
     if (mode === 'calm' && act === 'sit' && Math.abs(x - homeX) < 200) { x = homeX; y = floor - 20 + 7 * sit; }
     x = Math.min(Math.max(x, wall + 16), window.innerWidth - 16);
@@ -2186,6 +2192,7 @@
   setInterval(() => {
     if (!ready || !enabled) return;
     chooseProps();
+    if (!still()) return;
     const ox = homeX;
     measure();
     if (mode === 'calm' && act === 'sit' && Math.abs(x - ox) < 1 && Math.abs(ox - homeX) > 0.5) { plan = [{ do: 'walk', x: homeX }, sitFor()]; advance(); }

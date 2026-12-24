@@ -86,10 +86,23 @@
 }
 /* Phones: just its pages across the top, no logo or name, so every tab starts the same way. */
 @media (max-width: 820px) {
+  /* Pinned between the top of the screen and Orbit's tab bar, so the bottom of every page can be reached
+     however the phone counts its screen's height (its toolbars, the home bar). */
+  .hosted > [data-hosted='tempo'] { position: fixed; inset: 0 0 var(--nav-h) 0; height: auto; z-index: 1; }
+  /* A sheet or dialog open in Tempo goes over Orbit's tab bar, as before. */
+  .hosted > [data-hosted='tempo'].lock { z-index: 60; }
+  [data-hosted='tempo'] main { padding-bottom: 16px; }
   [data-hosted='tempo'] .brand { display: none; }
-  [data-hosted='tempo'] .nav { padding: var(--phone-top) 12px 8px; }
-  [data-hosted='tempo'] .nav a { flex: 1; padding: 0 4px; font-size: 0.9rem; }
+  /* The pages as one segmented control: each tab is exactly the part you see, all the same size. */
+  [data-hosted='tempo'] .nav, [data-hosted='tempo'].inwk .nav { display: grid; grid-template-columns: repeat(3, 1fr); padding: var(--phone-top) 16px 8px; }
+  .hosted > [data-hosted='tempo'] .nav a:not([href='#prefs']), .hosted > [data-hosted='tempo'] .nav a:not([href='#prefs']):hover {
+    min-height: 36px; margin: 0; padding: 0 4px; border-radius: 0; border-width: 1px 0 1px 1px; font-size: 0.95rem;
+  }
+  .hosted > [data-hosted='tempo'] .nav a:first-of-type { border-radius: var(--radius-s) 0 0 var(--radius-s); }
+  .hosted > [data-hosted='tempo'] .nav a[href='#progress'] { border-right-width: 1px; border-radius: 0 var(--radius-s) var(--radius-s) 0; }
   [data-hosted='tempo'] .nav a svg { display: none; }
+  /* Its week line stays in Tempo's Plan and Progress; the clock during a workout stays. */
+  [data-hosted='tempo'] .status:not(.wk) { display: none; }
   .hosted > [data-hosted='tempo'] .status { padding-bottom: 0; }
   [data-hosted='tempo'] :is(.fld, .set) :is(input, select, textarea) { font-size: 16px; } /* stops iOS zooming in */
 }
@@ -126,3 +139,6 @@
 @container (min-width: 880px) {
   [data-hosted='tempo'] .today :is(.col-main, .tmrw) > .panel { flex-grow: 1; }
 }
+
+/* Tempo puts focus on the page it opens (for screen readers); that's no reason to outline the whole page. */
+[data-hosted='tempo'] main:focus-visible { outline: none; }
