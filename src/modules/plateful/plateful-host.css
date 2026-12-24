@@ -104,8 +104,8 @@
   /* Just its pages, no logo or name, like the other tabs. */
   [data-hosted='plateful'] .top-bar-inner > img { display: none; }
   [data-hosted='plateful'] .top-bar-inner::after { content: none; }
-  /* Like Tally: settings in the top corner, on a row of its own that scrolls away with the page... */
-  .hosted > [data-hosted='plateful'] .top-bar { position: relative; padding-top: calc(var(--phone-top) - 4px); background: none; }
+  /* Like Tempo: the headline and settings in a bar that stays at the top... */
+  .hosted > [data-hosted='plateful'] .top-bar { position: sticky; top: 0; padding-top: calc(var(--phone-top) - 4px); background: var(--bg); }
   [data-hosted='plateful'] .top-bar-inner { height: 40px; justify-content: flex-end; padding: 0 12px; }
   [data-hosted='plateful'] .top-bar-inner > .icon-btn {
     width: 36px; height: 36px; border-radius: 50%; color: var(--ink);
@@ -138,12 +138,36 @@
   }
   [data-hosted='plateful'] .top-bar-inner > .tabs { margin: 0; }
   [data-hosted='plateful'] .tabs a { gap: 0; padding: 0 11px; font-size: 0; }
-  [data-hosted='plateful'] .plan-tools { order: 3; display: flex; align-items: center; gap: 8px; margin-left: 8px; }
-  [data-hosted='plateful'] .plan-tools .btn { min-height: 30px; padding: 0 12px; }
-  [data-hosted='plateful'] .plan-tools .segmented { display: inline-flex; width: auto; border: 1px solid var(--line); }
-  [data-hosted='plateful'] .plan-tools .segmented button { min-height: 28px; padding: 0 12px; }
-  [data-hosted='plateful'] .today-meals { order: 4; margin: 0 12px 0 auto; min-width: 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  [data-hosted='plateful'] .top-bar-inner > .icon-btn { order: 5; margin-left: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--glass-strong); }
+  /* As in Tally's bar: Today in the highlight color, then week or month, then the arrows around the period's name. */
+  [data-hosted='plateful'] .plan-tools { order: 3; display: flex; align-items: center; gap: 10px; margin-left: 14px; min-width: 0; }
+  [data-hosted='plateful'] .plan-tools > .btn {
+    min-height: 29px; padding: 0 16px; border: 1px solid color-mix(in srgb, var(--month) 55%, var(--line)); border-radius: 8px;
+    background: var(--month); color: #202124; font-weight: 700; font-size: 13px;
+  }
+  [data-hosted='plateful'] .plan-tools > .btn:hover { background: color-mix(in srgb, var(--month) 88%, #fff); }
+  [data-hosted='plateful'] .plan-tools .segmented { display: inline-flex; width: auto; border: 1px solid var(--line); border-radius: 8px; background: none; }
+  [data-hosted='plateful'] .plan-tools .segmented button { min-height: 25px; padding: 0 14px; font-size: 13px; color: var(--muted); }
+  [data-hosted='plateful'] .plan-tools .segmented [aria-pressed='true'] { color: var(--ink); }
+  [data-hosted='plateful'] .plan-tools .week-nav { display: flex; align-items: center; gap: 4px; margin: 0 0 0 30px; padding: 0; min-width: 0; }
+  [data-hosted='plateful'] .plan-tools .week-nav .icon-btn { width: 34px; height: 34px; border-radius: 50%; color: var(--muted); background: none; }
+  [data-hosted='plateful'] .plan-tools .week-nav-label { display: flex; align-items: baseline; gap: 10px; min-width: 0; white-space: nowrap; }
+  [data-hosted='plateful'] .plan-tools .week-nav-label strong { font-size: 22px; font-weight: 700; }
+  [data-hosted='plateful'] .plan-tools .week-nav-label span { color: var(--muted); font-size: 13px; }
+  /* What's planned today is for phones; on desktop the week shows it. */
+  [data-hosted='plateful'] .today-meals { display: none; }
+  [data-hosted='plateful'] .top-bar-inner > .icon-btn {
+    order: 5; margin-left: auto; width: 34px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface);
+  }
+  /* Tally's icon tabs */
+  [data-hosted='plateful'] .tabs { border-radius: 8px; }
+  [data-hosted='plateful'] .tabs a { min-height: 27px; padding: 0 11px; }
+  /* The week in one row, its days taller; the week's figures and the meals not had in a while under it. */
+  [data-hosted='plateful'] .plan-week .plan-body { display: block; }
+  [data-hosted='plateful'] .plan-week .days { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  [data-hosted='plateful'] .plan-week .day { min-height: max(260px, calc(100dvh - 430px)); }
+  [data-hosted='plateful'] .plan-week .week-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; margin-top: 16px; position: static; }
+  [data-hosted='plateful'] .plan-week .week-summary > * { margin: 0; }
+  [data-hosted='plateful'] .plan-week .summary-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   /* Today is in the bar now. */
   [data-hosted='plateful'] .week-nav .btn-small { display: none; }
 }
@@ -151,6 +175,6 @@
 @media (max-width: 820px) {
   [data-hosted='plateful'] .plan-tools { display: none; }
   .hosted > [data-hosted='plateful'] .top-bar-inner { justify-content: space-between; gap: 12px; padding-left: 16px; height: 44px; }
-  [data-hosted='plateful'] .today-meals { flex: 1; min-width: 0; margin: 0; font-size: 1.35rem; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  [data-hosted='plateful'] .today-meals { flex: 1; min-width: 0; margin: 0; font-size: 1.5rem; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   [data-hosted='plateful'] .top-bar-inner > .icon-btn { order: 3; }
 }

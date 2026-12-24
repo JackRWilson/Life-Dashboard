@@ -22,8 +22,8 @@ export default function HabitsPage() {
   const days = range(addDays(today, offset * 7 - 6), 7)
   const last30 = range(addDays(today, -29), 30)
   const add = (
-    <button className="btn primary" onClick={() => setEditing('new')} disabled={api.loading}>
-      <Plus size={18} aria-hidden />Add habit
+    <button className="btn primary" onClick={() => setEditing('new')} disabled={api.loading} aria-label="Add habit">
+      <Plus size={18} aria-hidden /><span className="btn-text">Add habit</span>
     </button>
   )
 
@@ -48,13 +48,8 @@ export default function HabitsPage() {
   return (
     <>
       <HabitsStatus />
-      <PageHeader title="Habits" />
-      <div className="kpi-row">
-        {habits.length > 0 && (
-          <div className="kpi-box"><b>{percent(keptRate(habits, logs, last30, today))}</b><span>kept over the last 30 days</span></div>
-        )}
-        {add}
-      </div>
+      <PageHeader title="Habits" actions={add}
+        headline={habits.length ? `${percent(keptRate(habits, logs, last30, today))} kept · 30 days` : 'Habits'} />
 
       {api.error && (
         <div className="notice error" role="alert">

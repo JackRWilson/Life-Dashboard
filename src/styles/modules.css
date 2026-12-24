@@ -350,19 +350,5 @@ i[data-level] { background: color-mix(in oklab, var(--accent) var(--heat), var(-
 .home-kpi .kpi-value { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (min-width: 1300px) { .home-kpis { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
 
-/* A page's headline figure in its own box, with the page's main action beside it (Habits, Mood). */
-.kpi-row { display: flex; align-items: stretch; gap: 10px; margin: 4px 0 16px; }
-.kpi-row > .btn { align-self: center; flex: none; }
-.kpi-box {
-  flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; padding: 10px 14px;
-  border: 1px solid var(--glass-line); border-radius: 16px; background: var(--glass); box-shadow: var(--glass-edge), var(--glass-shadow); backdrop-filter: var(--glass-blur);
-}
-.kpi-box b { font-size: 1.6rem; line-height: 1.1; letter-spacing: -0.4px; font-variant-numeric: tabular-nums; }
-.kpi-box span { color: var(--muted); font-size: 0.9rem; }
-@media (min-width: 821px) { .kpi-box { flex: 0 1 auto; } }
-/* Mood's day: back and forward around its name and that day's average. */
-.mood-daybox { align-items: center; flex-wrap: nowrap; padding: 6px; }
-.mood-daybox .grow { display: flex; flex-direction: column; align-items: center; min-width: 0; }
-.mood-daybox b { font-size: 1.05rem; letter-spacing: 0; }
-.mood-daybox span { font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-@media (min-width: 821px) { .mood-daybox { min-width: 300px; } }
+/* Phones: the day's name is the bar's headline, so beside the arrows it would say it twice. */
+@media (max-width: 820px) { .topbar .mood-day { display: none; } }

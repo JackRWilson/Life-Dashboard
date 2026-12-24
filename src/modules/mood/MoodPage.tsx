@@ -65,15 +65,16 @@ export default function MoodPage() {
   return (
     <>
       <MoodStatus />
-      <PageHeader title="Mood">{sample && <><SampleTag /> These check-ins are made up. Your first one replaces them.</>}</PageHeader>
-      <div className="kpi-row">
-        <div className="kpi-box mood-daybox">
+      <PageHeader title="Mood" headline={name} actions={
+        <>
           <button className="icon-btn" aria-label="Previous day" onClick={() => setPicked(addDays(day, -1))}><ChevronLeft size={20} /></button>
-          <div className="grow"><b className="mood-day" aria-live="polite">{name}</b><span>{average === null ? 'Nothing logged' : describe(average)}</span></div>
+          <b className="mood-day" aria-live="polite">{name}</b>
           <button className="icon-btn" aria-label="Next day" disabled={day >= today} onClick={() => setPicked(addDays(day, 1) >= today ? null : addDays(day, 1))}><ChevronRight size={20} /></button>
-        </div>
-        <button className="btn primary" onClick={() => setLogging(true)}><Plus size={18} aria-hidden />Log mood</button>
-      </div>
+          <button className="btn primary" aria-label="Log mood" onClick={() => setLogging(true)}><Plus size={18} aria-hidden /><span className="btn-text">Log mood</span></button>
+        </>
+      }>
+        {sample && <><SampleTag /> These check-ins are made up. Your first one replaces them.</>}
+      </PageHeader>
       {error && <div className="notice error" role="alert"><p>{error}</p></div>}
       {importable > 0 && (
         <div className="notice">
