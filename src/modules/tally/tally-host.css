@@ -81,3 +81,11 @@
 
 /* Phones: the title starts where the other apps' do, clear of the status bar's blur. */
 [data-hosted='mobile']:not(#orbit) .top { padding-top: var(--phone-top); }
+
+/* Tally's phone page with Orbit's sidebar (a phone on its side): its add bar and tabs start right of the sidebar,
+   stop short of the camera, and sit on Orbit's bar, which already clears the home bar. */
+@media (min-width: 821px) {
+  [data-hosted='mobile'] { --safe-b: 0px; }
+  [data-hosted='mobile'] .bottom { left: var(--nav-w); right: env(safe-area-inset-right, 0px); bottom: calc(var(--kb) + var(--bar-h)); }
+  [data-hosted='mobile'] main { padding-bottom: calc(140px + var(--bar-h)); }
+}

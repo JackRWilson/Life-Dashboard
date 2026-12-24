@@ -63,6 +63,8 @@
   --muted: light-dark(#5b5852, #a3a6d0);
 }
 
+/* iOS enlarges some text when the phone is turned on its side; everything stays the size it's set. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 *, *::before, *::after { box-sizing: border-box; }
 body {
   margin: 0;

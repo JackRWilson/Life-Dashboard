@@ -25,6 +25,9 @@ export function MoodWidget() {
     return { label: formatDate(d, { weekday: 'narrow' }), value: m === null ? null : m - LOW + 0.5, color: m === null ? undefined : moodOf(m).color, now: d === today, tip: `${formatDate(d, { weekday: 'short', month: 'short', day: 'numeric' })}: ${m === null ? 'no check-ins' : moodOf(m).label.toLowerCase()}` }
   })
   const dots = [...list].reverse().map((e) => ({ x: hours(e), y: e.score, color: moodOf(e.score).color, tip: `${timeOf(e)}: ${moodOf(e.score).label}` }))
+  // 7am to 11pm, stretched to take in an early or late check-in so every dot stays on the chart.
+  const xMin = Math.min(7, Math.floor(Math.min(...dots.map((d) => d.x)) - 0.5)), xMax = Math.max(23, Math.ceil(Math.max(...dots.map((d) => d.x)) + 0.5))
+  const ticks = [0, 4, 8, 12, 16, 20, 24].filter((h) => h > xMin && h < xMax).map((h) => ({ x: h, label: h % 12 === 0 ? (h === 12 ? '12p' : '12a') : `${h % 12}${h < 12 ? 'a' : 'p'}` }))
 
   return (
     <Card title="Mood" module="mood" sample={sample}>
@@ -38,8 +41,7 @@ export function MoodWidget() {
           <div className="mood-charts">
             <div>
               <h3>Today by hour</h3>
-              {dots.length ? <MiniLine dots={dots} xMin={7} xMax={23} yMin={LOW} yMax={HIGH} label="Today's moods by hour"
-                ticks={[{ x: 8, label: '8a' }, { x: 12, label: '12p' }, { x: 16, label: '4p' }, { x: 20, label: '8p' }]} />
+              {dots.length ? <MiniLine dots={dots} xMin={xMin} xMax={xMax} yMin={LOW} yMax={HIGH} label="Today's moods by hour" ticks={ticks} />
                 : <p className="muted">No check-ins yet today.</p>}
             </div>
             <div>

@@ -60,7 +60,7 @@ export function MiniLine({ dots, xMin, xMax, yMin, yMax, label, height = 64, tic
   // Room over the points for their labels, and at the sides for a label centered on the first or last point.
   const labeled = dots.some((d) => d.above)
   const top = pad + (labeled ? 11 : 0), side = labeled ? 10 : pad
-  const x = (v: number) => side + ((v - xMin) / (xMax - xMin || 1)) * (W - 2 * side)
+  const x = (v: number) => side + ((Math.min(xMax, Math.max(xMin, v)) - xMin) / (xMax - xMin || 1)) * (W - 2 * side)
   const y = (v: number) => top + (1 - (v - yMin) / (yMax - yMin || 1)) * (height - top - pad)
   const path = dots.map((d, i) => `${i ? 'L' : 'M'}${x(d.x).toFixed(1)},${y(d.y).toFixed(1)}`).join('')
   // Hovering anywhere picks the nearest point at once: a line down to it and its value, no waiting for a tooltip.

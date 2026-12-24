@@ -145,6 +145,8 @@
     const folder = (f) => { text(f, 'name'); color(f); };
     const note = (n) => {
       text(n, 'text'); color(n);
+      // Photos and videos (media.js): only what a note can show.
+      if (n.media != null) n.media = list(n.media).filter((m) => isObj(m) && typeof m.id === 'string' && (m.type === 'image' || m.type === 'video'));
       for (const k of ['created', 'updated']) if (n[k] != null && Number.isNaN(Date.parse(n[k]))) n[k] = new Date().toISOString();
     };
 

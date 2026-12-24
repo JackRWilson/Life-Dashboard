@@ -42,6 +42,18 @@
   .nav-brand { justify-content: center; padding: 0; }
   .nav-item { justify-content: center; padding: 8px 0; }
   .nav-item span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* A phone on its side: the sidebar clears the camera on the left, the pages the one on the right. */
+  :root { --nav-w: calc(52px + env(safe-area-inset-left, 0px)); }
+  .nav { padding-left: calc(7px + env(safe-area-inset-left, 0px)); }
+  .shell { padding-right: env(safe-area-inset-right, 0px); }
+}
+/* Short screens (a phone on its side): the sidebar packs tighter so all of it fits, and scrolls if it still can't. */
+@media (min-width: 821px) and (max-height: 520px) {
+  .nav { gap: 4px; padding-block: 6px calc(6px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; scrollbar-width: none; }
+  .nav-apps, .nav-more { margin-top: 4px; }
+  .nav-item { min-height: 30px; padding-block: 4px; }
+  .nav-account { padding-top: 4px; }
+  .avatar { width: 26px; height: 26px; }
 }
 
 @media (max-width: 820px) {
