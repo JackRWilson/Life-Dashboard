@@ -3247,6 +3247,47 @@
     card.addEventListener('dragend', () => { dragNote = null; if (handle) card.draggable = false; card.classList.remove('dragging'); });
   }
 
+  // ----- Photos and videos in notes (media.js) -----
+  const media = window.TallyMedia;
+  /** A note's photos and videos in a row. Clicking one shows it large; on a note being edited each can be taken off. */
+  function noteMediaStrip(n, removable) {
+    const list = media && n.media ? n.media : [];
+    if (!list.length) return null;
+    return el('div', { class: 'note-media-strip' }, list.map((m) => el('figure', { class: 'note-media-item' + (m.type === 'video' ? ' video' : '') },
+      el('button', {
+        type: 'button', class: 'note-media-open', title: m.type === 'video' ? 'Play video' : 'View photo', 'aria-label': m.type === 'video' ? 'Play video' : 'View photo',
+        onclick: (e) => { e.stopPropagation(); showMedia(m); },
+      }, media.view(m)),
+      removable ? el('button', {
+        type: 'button', class: 'note-media-x', title: 'Remove', 'aria-label': m.type === 'video' ? 'Remove video' : 'Remove photo',
+        onclick: (e) => { e.stopPropagation(); mutate(() => { const it = noteById(n.id); it.media = (it.media || []).filter((x) => x.id !== m.id); it.updated = new Date().toISOString(); }); },
+      }, '×') : null)));
+  }
+  /** One photo or video over everything, closed by a click or Escape. */
+  function showMedia(m) {
+    const d = el('dialog', { class: 'media-view', 'aria-label': m.type === 'video' ? 'Video' : 'Photo' }, media.view(m, { controls: m.type === 'video' }));
+    d.addEventListener('click', (e) => { if (e.target === d || m.type !== 'video') d.close(); });
+    d.addEventListener('close', () => d.remove());
+    document.body.append(d);
+    d.showModal();
+  }
+  /** Picks photos or videos from the computer and adds them to a note. */
+  function addNoteMedia(id) {
+    const input = el('input', { type: 'file', accept: 'image/*,video/*', multiple: true, hidden: true });
+    input.addEventListener('change', async () => {
+      const files = [...input.files];
+      input.remove();
+      const added = [];
+      for (const f of files) {
+        try { added.push(await media.add(f)); } catch (e) { toast(`${f.name || 'That file'} couldn’t be added`); }
+      }
+      if (!added.length || !noteById(id)) return;
+      mutate(() => { const it = noteById(id); it.media = [...(it.media || []), ...added]; it.updated = new Date().toISOString(); });
+    });
+    document.body.append(input);
+    input.click();
+  }
+
   /** A quick sticky: edited right on its card, dragged by its bottom edge. */
   function stickyCard(n, showFolder) {
     const color = noteColor(n);
@@ -3254,7 +3295,7 @@
     const date = dateEl(n);
     const foot = el('div', { class: 'note-foot', title: 'Drag onto a folder to move this sticky' },
       showFolder && n.folder ? el('span', { class: 'note-folder' }, folderPath(n.folder)) : null, date, noteMenuBtn(n), noteDelBtn(n), noteTagDot(n));
-    const card = el('article', { class: 'sticky' + (color ? ' colored' : ''), dataset: { id: n.id }, style: color ? `--nc:${color}` : '' }, noteStar(n), text, foot);
+    const card = el('article', { class: 'sticky' + (color ? ' colored' : ''), dataset: { id: n.id }, style: color ? `--nc:${color}` : '' }, noteStar(n), text, noteMediaStrip(n, true), foot);
     makeDraggable(card, n, foot);
     wireReorder(card, n);
     wireEditing(text, card, n, date, () => { card.remove(); if (!$('#notes-grid .sticky, #notes-grid .page-tile')) renderNoteGrid(); });
@@ -3279,6 +3320,7 @@
     el('div', { class: 'page-tile-title' }, noteTitle(n) || 'Untitled'),
     // The whole text is here (clipped), so the search can light up any of it.
     tileBody(n, rest),
+    noteMediaStrip(n, false),
     el('div', { class: 'note-foot' },
       showFolder && n.folder ? el('span', { class: 'note-folder' }, folderPath(n.folder)) : null, dateEl(n), noteMenuBtn(n), noteDelBtn(n), noteTagDot(n)));
     tile.addEventListener('click', () => openPageNote(n.id));
@@ -3327,6 +3369,7 @@
       formatBar(text),
       text,
       text.tableBar,
+      noteMediaStrip(n, true),
       el('div', { class: 'note-foot' }, date, noteMenuBtn(n), noteDelBtn(n), noteTagDot(n)));
     wireEditing(text, paper, n, date, () => closePage());
     if (n.text === '') text.classList.add('empty');
@@ -4165,6 +4208,7 @@
         hideFolderMenu();
         mutate(() => { noteById(id).color = c; });
       }, 'Folder color'),
+      ...(media ? [item('Add photo or video…', () => addNoteMedia(id))] : []),
       item('Download (.md)', () => downloadText(fileName(noteTitle(n) || 'note') + '.md', noteMarkdown(n))),
       item('Delete', () => deleteNote(id), 'danger'),
     ], true);
