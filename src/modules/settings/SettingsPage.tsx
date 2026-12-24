@@ -2,7 +2,6 @@ import { ArrowDown, ArrowUp, Download } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { SettingsStatus } from '@/app/PageStatus'
 import { useAuth } from '@/core/auth'
 import { toKey, weekStartStore } from '@/core/dates'
 import { MODULES } from '@/core/modules'
@@ -39,7 +38,6 @@ export default function SettingsPage() {
   useEffect(() => { last.current = index }, [index])
   return (
     <>
-      <SettingsStatus />
       <PageHeader title="Settings" />
       <div className="settings" style={{ '--orbit-from': `${from * 18}px` } as CSSProperties}>
         <div className="scroll-tabs">
@@ -81,7 +79,7 @@ function WeatherRows() {
   const [changing, setChanging] = useState(false)
   return (
     <>
-      <Row title="Weather place" detail={<>{place ? <>{place.name}{place.region && `, ${place.region}`}</> : 'Not chosen yet.'} Forecasts come from Open-Meteo, which only learns this city.{(changing || !place) && <PlaceSearch onDone={() => setChanging(false)} />}</>}>
+      <Row title="Weather place" info="Forecasts come from Open-Meteo, which only learns this city." detail={<>{place ? <>{place.name}{place.region && `, ${place.region}`}</> : 'Not chosen yet.'}{(changing || !place) && <PlaceSearch onDone={() => setChanging(false)} />}</>}>
         {place && <button className="btn" onClick={() => setChanging(!changing)}>{changing ? 'Cancel' : 'Change'}</button>}
       </Row>
       <Row title="Temperatures">
@@ -159,7 +157,7 @@ function Connections() {
     <Card title="Connected apps">
       <ul className="rows settings-rows">
         {MODULES.filter((m) => m.standaloneUrl).map((m) => (
-          <Row key={m.id} title={m.name} detail={detail(m.id)} />
+          <Row key={m.id} title={m.name} detail={<>{detail(m.id)}</>} />
         ))}
         <Garmin />
       </ul>
@@ -174,7 +172,8 @@ function Garmin() {
   if (sync === 'off') return <Row title="Garmin" detail="Sign in to see your health data and recorded activities here." />
   if (sync === 'setup') {
     return (
-      <Row title="Garmin" detail={<>{error && <>{error} </>}The import has to be switched on in Supabase once: publish the garmin-sync function and set its two secrets. The README has the steps. GARMIN_OWNER is your account id: <code>{user?.id}</code></>}>
+      <Row title="Garmin" info={<>The import has to be switched on in Supabase once: publish the garmin-sync function and set its two secrets. The README has the steps. GARMIN_OWNER is your account id (Copy account id).</>}
+        detail={error ? <span className="error-text">{error}</span> : <>Not switched on yet.</>}>
         <div className="actions">
           <button className="btn" onClick={() => void navigator.clipboard.writeText(user?.id ?? '').then(() => setCopied(true))}>{copied ? 'Copied' : 'Copy account id'}</button>
           <button className="btn" onClick={() => syncNow()}>Try again</button>
@@ -184,7 +183,7 @@ function Garmin() {
   }
   const last = lastSync && new Date(lastSync).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
   return (
-    <Row title="Garmin" detail={sync === 'busy' ? 'Importing from Garmin…' : <>{sync === 'failed' && error ? <span className="error-text">{error} </span> : null}{last ? `Last synced ${last}.` : sample ? 'Nothing imported yet.' : ''}</>}>
+    <Row title="Garmin" detail={sync === 'busy' ? <>Importing from Garmin…</> : <>{sync === 'failed' && error ? <span className="error-text">{error} </span> : null}{last ? `Last synced ${last}.` : sample ? 'Nothing imported yet.' : ''}</>}>
       <div className="actions">
         <button className="btn" disabled={sync === 'busy'} onClick={() => syncNow(365)}>Import a year</button>
         <button className="btn" disabled={sync === 'busy'} onClick={() => syncNow()}>Sync now</button>
@@ -198,9 +197,10 @@ function About() {
   return (
     <Card title="About">
       <ul className="rows settings-rows">
-        <Row title="Orbit" detail="Your dashboard"><span className="tag">v{__ORBIT_VERSION__}</span></Row>
-        <Row title="Tempo" detail="Training"><span className="tag">v{__TEMPO_VERSION__}</span></Row>
-        <Row title="Plateful" detail="Meals and shopping"><span className="tag">v{__PLATEFUL_VERSION__}</span></Row>
+        <Row title="Orbit"><span className="tag">v{__ORBIT_VERSION__}</span></Row>
+        <Row title="Tally"><span className="tag">v{__TALLY_VERSION__}</span></Row>
+        <Row title="Tempo"><span className="tag">v{__TEMPO_VERSION__}</span></Row>
+        <Row title="Plateful"><span className="tag">v{__PLATEFUL_VERSION__}</span></Row>
       </ul>
     </Card>
   )
@@ -229,9 +229,8 @@ function Data() {
         <Row title="Export" detail={`A JSON file with your ${sample ? 'sample ' : ''}habits, their history and your settings.`}>
           <button className="btn" onClick={download}><Download size={16} aria-hidden />Download</button>
         </Row>
-        <Row title="Reset this browser" detail={confirming
-          ? 'This deletes the settings, sample tasks and habits saved in this browser. Habits and tasks in your account stay there. Tally, Tempo and Plateful are not affected.'
-          : 'Start over with the sample data and the default layout.'}>
+        <Row title="Reset this browser" info="Start over with the sample data and the default layout."
+          detail={confirming && <>This deletes the settings, sample tasks and habits saved in this browser. Habits and tasks in your account stay there. Tally, Tempo and Plateful are not affected.</>}>
           {confirming ? (
             <div className="actions">
               <button className="btn" onClick={() => setConfirming(false)}>Cancel</button>

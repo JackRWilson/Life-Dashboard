@@ -84,9 +84,9 @@
   [data-hosted='tempo'] :is(.fld, .set) :is(input, select) { min-height: 32px; }
   [data-hosted='tempo'] .pick button { min-height: 32px; }
 }
-/* Phones: the name first, as in the other apps, then the pages sharing the rest of the row. */
+/* Phones: just its pages across the top, no logo or name, so every tab starts the same way. */
 @media (max-width: 820px) {
-  [data-hosted='tempo'] .brand { margin-right: 12px; }
+  [data-hosted='tempo'] .brand { display: none; }
   [data-hosted='tempo'] .nav { padding: var(--phone-top) 12px 8px; }
   [data-hosted='tempo'] .nav a { flex: 1; padding: 0 4px; font-size: 0.9rem; }
   [data-hosted='tempo'] .nav a svg { display: none; }

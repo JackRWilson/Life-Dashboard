@@ -230,5 +230,9 @@ main:focus { outline: none; }
   .check { width: 20px; height: 20px; border-radius: 4px; }
   .rows > li { min-height: 40px; }
   .segmented button { min-height: 34px; }
+  /* A setting's choices on phones: the whole row, each on one line ("Seasonal dark" fits). */
+  .settings-rows .segmented { display: flex; width: 100%; }
+  .settings-rows .segmented button { flex: 1 1 auto; padding: 3px 6px; font-size: 0.85rem; white-space: nowrap; }
   .form input, select { min-height: 40px; font-size: 16px; } /* 16px stops iOS zooming in */
 }
+@media (max-width: 360px) { .settings-rows .segmented button { padding: 3px 3px; font-size: 0.75rem; } }

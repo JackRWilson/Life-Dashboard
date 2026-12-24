@@ -99,4 +99,9 @@
 [data-hosted='plateful'] .add-item { border-top-color: var(--glass-line); }
 
 /* Phones: the title starts where the other apps' do, clear of the status bar's blur. */
-@media (max-width: 820px) { [data-hosted='plateful'] .top-bar { padding-top: var(--phone-top); } }
+@media (max-width: 820px) {
+  [data-hosted='plateful'] .top-bar { padding-top: var(--phone-top); }
+  /* Just its pages, no logo or name, like the other tabs. */
+  [data-hosted='plateful'] .top-bar-inner > img { display: none; }
+  [data-hosted='plateful'] .top-bar-inner::after { content: none; }
+}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router'
-import { BarContent, useLentToBar } from '@/app/OrbitBar'
-import { TempoStatus, Version } from '@/app/PageStatus'
+import { useLentToBar } from '@/app/OrbitBar'
+import { TempoStatus } from '@/app/PageStatus'
 import type { HostedApp } from '@/core/hosted'
 import { useMedia, useWide } from '@/core/useWide'
 import { HostedView } from '@/ui/HostedView'
@@ -23,7 +23,6 @@ export default function TempoPage() {
   return (
     <>
       {!lent && <TempoStatus />}
-      <BarContent><Version app="Tempo" version={__TEMPO_VERSION__} /></BarContent>
       <div className={coach ? 'tempo-layout with-coach' : 'tempo-layout'}>
         <HostedView name="Tempo" start={start} onShow={() => void startTempo().then((t) => t.api.redraw())} />
         {coach && <TempoCoach progress={hash === '#progress'} />}

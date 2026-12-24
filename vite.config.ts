@@ -24,7 +24,9 @@ export default defineConfig({
   base,
   define: { __ORBIT_VERSION__: JSON.stringify(versionOf('./package.json')), __PLATEFUL_VERSION__: JSON.stringify(versionOf('./vendor/plateful/package.json')),
     // Tempo keeps its version in js/version.js: self.APP_VERSION = '1.8'
-    __TEMPO_VERSION__: JSON.stringify(/APP_VERSION = '([^']+)'/.exec(readFileSync(new URL('./vendor/tempo/js/version.js', import.meta.url), 'utf8'))![1]) },
+    __TEMPO_VERSION__: JSON.stringify(/APP_VERSION = '([^']+)'/.exec(readFileSync(new URL('./vendor/tempo/js/version.js', import.meta.url), 'utf8'))![1]),
+    // Tally keeps its version at the top of assets/app.js: const APP_VERSION = '1.44.1'
+    __TALLY_VERSION__: JSON.stringify(/APP_VERSION = '([^']+)'/.exec(readFileSync(new URL('./vendor/tally/assets/app.js', import.meta.url), 'utf8'))![1]) },
   worker: { format: 'es' },
   resolve: {
     // Plateful's photo reader fetches its runtime from Plateful's own site instead of bundling a copy.

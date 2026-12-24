@@ -49,7 +49,10 @@
 
   /* The top bar takes the status bar's height, so it stays clear of it when it sticks (installed on the phone). */
   .page { padding: 0 12px calc(80px + env(safe-area-inset-bottom)); }
-  .topbar { margin: 0 -12px; padding: var(--phone-top) 12px 8px; grid-template-columns: auto 1fr; }
+  /* Phones: the page's name alone, big, like Tally's "Today", and a little lower, clear of the status bar's blur. */
+  .topbar .brand svg { display: none; }
+  .topbar .brand { font-size: 28px; letter-spacing: -.02em; }
+  .topbar { margin: 0 -12px; padding: calc(var(--phone-top) + 8px) 12px 8px; grid-template-columns: auto 1fr; }
   .topbar-title { grid-row: 2; grid-column: 1 / -1; text-align: left; font-size: 1.35rem; white-space: normal; }
   .nav {
     position: fixed; z-index: 10; inset: auto 0 0; height: auto; flex-direction: row; gap: 0;
