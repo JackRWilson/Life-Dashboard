@@ -353,3 +353,8 @@ i[data-level] { background: color-mix(in oklab, var(--accent) var(--heat), var(-
 
 /* Phones: the day's name is the bar's headline, so beside the arrows it would say it twice. */
 @media (max-width: 820px) { .topbar .mood-day { display: none; } }
+/* Narrower windows (a phone on its side): tighter day columns, so a habit's name has room for a line or two. */
+@media (min-width: 821px) and (max-width: 1100px) {
+  .habit-table .day-cell { width: 44px; }
+  .habit-table .num { width: 64px; }
+}

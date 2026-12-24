@@ -111,7 +111,11 @@ main { padding: 12px 12px calc(140px + var(--safe-b)); }
 .item.done .tag-dot { opacity: .45; }
 
 /* ---------- Notes ---------- */
-.notes-head { display: flex; gap: 8px; margin-bottom: 12px; }
+/* The search and "+ Sticky" stay in reach under the header however far the notes are scrolled. */
+.notes-head {
+  display: flex; gap: 8px; position: sticky; z-index: 4; top: var(--tally-top-h, 0px);
+  margin: -12px -12px 12px; padding: 12px 12px 10px; background: var(--bg);
+}
 .notes-head input {
   flex: 1; min-width: 0; border: 0; border-radius: 12px; padding: 10px 14px; background: var(--card); outline: none;
 }
@@ -128,6 +132,17 @@ main { padding: 12px 12px calc(140px + var(--safe-b)); }
 .note-meta { margin-top: auto; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--dim); }
 .note-meta .folder::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--c); margin-right: 5px; }
 .spacer { flex: 1; }
+/* A note's first photo or video across the top of its card. */
+.note-thumb { position: relative; display: block; height: 110px; margin: -12px -12px 2px; border-radius: 14px 14px 0 0; overflow: hidden; background: var(--line); }
+.note-thumb .media { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.note-play { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 22px; text-shadow: 0 1px 6px rgba(0, 0, 0, .6); }
+.note-more { position: absolute; right: 6px; bottom: 6px; padding: 1px 7px; border-radius: 10px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 12px; font-weight: 600; }
+/* The open note's photos and videos, in a row under the text. */
+.note-media { flex: none; display: flex; gap: 8px; overflow-x: auto; padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); scrollbar-width: none; }
+.note-file { position: relative; flex: none; margin: 0; height: min(180px, 28dvh); }
+.note-file .media { display: block; height: 100%; width: auto; max-width: 75vw; border-radius: 12px; object-fit: cover; background: var(--card); }
+.note-file .media.missing { width: 120px; }
+.note-file-x { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%; background: rgba(0, 0, 0, .55); color: #fff; font-size: 18px; line-height: 1; }
 
 /* ---------- Bottom ---------- */
 .bottom {
@@ -257,6 +272,10 @@ dialog.sheet.full {
 dialog.sheet.full[open] { display: flex; }
 .note-bar { display: flex; align-items: center; gap: 8px; padding: 6px 0 10px; border-bottom: 1px solid var(--line); }
 .note-bar .chip { padding: 4px 9px; font-size: 12px; }
+/* Done, the tags and three buttons on one line, even on a narrow phone. */
+.note-bar { gap: 6px; }
+.note-bar .icon { width: 32px; }
+#note-tags { flex-wrap: nowrap; justify-content: flex-start; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .link { color: var(--accent); font-weight: 600; font-size: 17px; padding: 6px 0; }
 .icon { width: 36px; height: 36px; display: grid; place-items: center; font-size: 20px; color: var(--dim); }
 .icon.on { color: #e0a43a; }

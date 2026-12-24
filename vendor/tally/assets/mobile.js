@@ -332,6 +332,7 @@
       const tag = tagById(n.tag), f = folders[n.folder];
       return el('li', {},
         el('button', { type: 'button', class: 'note-card', style: n.color ? `--note:${n.color}` : null, onclick: () => openNote(n.id) },
+          mediaPreview(n),
           el('span', { class: 'note-title' }, n.starred ? el('span', { class: 'star' }, '★ ') : null, noteTitle(n)),
           lines.length > 1 ? el('span', { class: 'note-preview' }, lines.slice(1, 4).join('\n')) : null,
           el('span', { class: 'note-meta' },
@@ -343,7 +344,51 @@
   }
   $('#notes-search').addEventListener('input', (e) => { noteQuery = e.target.value; renderNotes(); });
 
-  let openId = null, openFresh = false, noteTimer = null;
+  // The header's height, so the notes' search row can stay pinned under it.
+  new ResizeObserver(() => document.documentElement.style.setProperty('--tally-top-h', `${$('.top').offsetHeight}px`)).observe($('.top'), { box: 'border-box' });
+
+  // ---------- Photos and videos in notes (media.js) ----------
+  const media = window.TallyMedia;
+  /** The first photo or video at the top of a note's card, with how many more there are. */
+  function mediaPreview(n) {
+    const list = media && n.media ? n.media : [];
+    if (!list.length) return null;
+    const box = el('span', { class: 'note-thumb' }, media.view(list[0]));
+    if (list[0].type === 'video') box.append(el('span', { class: 'note-play', 'aria-hidden': 'true' }, '▶'));
+    if (list.length > 1) box.append(el('span', { class: 'note-more' }, `+${list.length - 1}`));
+    return box;
+  }
+  /** The open note's photos and videos, under its text, each with a way to take it off. */
+  function renderNoteMedia() {
+    const n = openNoteItem(), list = (n && n.media) || [];
+    $('#note-media').hidden = !list.length;
+    $('#note-media').replaceChildren(...list.map((m) => el('figure', { class: 'note-file' },
+      media.view(m, { controls: m.type === 'video' }),
+      el('button', { type: 'button', class: 'note-file-x', 'aria-label': m.type === 'video' ? 'Remove video' : 'Remove photo', onclick: () => {
+        const it = openNoteItem();
+        if (!it) return;
+        it.media = (it.media || []).filter((x) => x.id !== m.id);
+        touch(it); renderNoteMedia();
+      } }, '×'))));
+  }
+  $('#note-media-add').hidden = !media;
+  $('#note-media-add').addEventListener('click', () => $('#note-media-file').click());
+  $('#note-media-file').addEventListener('change', async (e) => {
+    const files = [...e.target.files];
+    e.target.value = '';
+    const id = openId;
+    for (const f of files) {
+      let m;
+      try { m = await media.add(f); } catch (err) { toast("That file couldn't be added"); continue; }
+      const n = state.notes.items.find((x) => x.id === id);
+      if (!n) return;
+      n.media = [...(n.media || []), m];
+      touch(n);
+      if (openId === id) renderNoteMedia();
+    }
+  });
+
+  let openId = null, openFresh = false, noteTimer = null, listY = 0;
   const openNoteItem = () => state.notes.items.find((n) => n.id === openId);
   function renderNoteBar() {
     const n = openNoteItem();
@@ -375,6 +420,9 @@
       });
     }
     renderNoteBar();
+    renderNoteMedia();
+    // Closing the note leaves the list where it was (the keyboard can scroll the page while it's open).
+    listY = window.scrollY;
     $('#note-sheet').showModal();
     document.activeElement.blur();
     if (fresh) $('#note-text').focus();
@@ -412,11 +460,14 @@
     openId = null;
     if (n) {
       // A new sticky left empty isn't kept.
-      if (openFresh && !(n.text || '').trim()) state.notes.items = state.notes.items.filter((x) => x !== n);
+      if (openFresh && !(n.text || '').trim() && !(n.media || []).length) state.notes.items = state.notes.items.filter((x) => x !== n);
       else if (!$('#note-text').hidden && n.text !== $('#note-text').value) { n.text = $('#note-text').value; n.updated = new Date().toISOString(); }
       save();
     }
     render();
+    const y = listY;
+    window.scrollTo(0, y);
+    requestAnimationFrame(() => window.scrollTo(0, y));
   });
 
   // ---------- Toast ----------

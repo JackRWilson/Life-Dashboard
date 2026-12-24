@@ -78,12 +78,16 @@
       <button type="button" id="note-done" class="link">Done</button>
       <span class="spacer"></span>
       <div id="note-tags" class="tags"></div>
+      <button type="button" id="note-media-add" class="icon" aria-label="Add a photo or video">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/></svg></button>
+      <input type="file" id="note-media-file" accept="image/*,video/*" multiple hidden>
       <button type="button" id="note-star" class="icon" aria-label="Star">★</button>
       <button type="button" id="note-delete" class="icon danger" aria-label="Delete">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg></button>
     </div>
     <textarea id="note-text" placeholder="Write something" autocapitalize="sentences"></textarea>
     <div id="note-rich-box" hidden></div>
+    <div id="note-media" class="note-media" hidden></div>
   </dialog>
 
   <!-- Jump to a date -->
@@ -177,6 +181,7 @@
   <script src="assets/buddy.js"></script>
   <script src="assets/tour.js"></script>
   <script src="assets/rich.js"></script>
+  <script src="assets/media.js"></script>
   <script src="assets/mobile.js"></script>
 </body>
 </html>

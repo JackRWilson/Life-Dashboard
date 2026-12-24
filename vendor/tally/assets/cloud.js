@@ -139,8 +139,24 @@
     return sync;
   }
 
+  /** Notes' photos and videos (media.js), in the person's own folder of the 'tally-media' bucket. */
+  const BUCKET = 'tally-media';
+  const media = {
+    async upload(id, blob) {
+      if (!client || !user) return false;
+      const { error } = await client.storage.from(BUCKET).upload(`${user.id}/${id}`, blob, { upsert: true, contentType: blob.type || undefined });
+      return !error;
+    },
+    async download(id) {
+      if (!client || !user) return null;
+      const { data, error } = await client.storage.from(BUCKET).download(`${user.id}/${id}`);
+      return error ? null : data;
+    },
+  };
+
   window.TallyCloud = {
     available,
+    media,
     init,
     user: () => user,
     onChange: (fn) => listeners.push(fn),

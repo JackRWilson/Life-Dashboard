@@ -181,6 +181,23 @@
   /* Today is in the bar now. */
   [data-hosted='plateful'] .week-nav .btn-small { display: none; }
 }
+/* Narrower windows (a phone on its side): the bar still fits on one line. The name gives way to the logo alone,
+   the week's dates to its name, and the gaps close up. */
+@media (min-width: 821px) and (max-width: 1100px) {
+  [data-hosted='plateful'] .top-bar-inner::after { display: none; }
+  [data-hosted='plateful'] .top-bar-inner::before { margin-right: 10px; }
+  [data-hosted='plateful'] .plan-tools { gap: 6px; margin-left: 8px; }
+  [data-hosted='plateful'] .plan-tools .week-nav { margin-left: 8px; gap: 0; }
+  [data-hosted='plateful'] .plan-tools .week-nav-label span { display: none; }
+  [data-hosted='plateful'] .plan-tools .week-nav-label strong { font-size: 18px; }
+  [data-hosted='plateful'] .plan-tools .segmented button { padding: 0 9px; }
+  [data-hosted='plateful'] .top-bar-inner > .icon-btn { flex: none; margin-left: auto; }
+  /* Narrow days keep their date; a long name ends in "…" and the arrow goes (the whole head opens the day). */
+  [data-hosted='plateful'] .plan-week .day-head .chevron { display: none; }
+  [data-hosted='plateful'] .plan-week .day-head { padding-inline: 8px; }
+  [data-hosted='plateful'] .plan-week .day-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
+  [data-hosted='plateful'] .plan-week .day-number { flex: none; }
+}
 /* Phones: what's planned today is the headline, beside the gear, as Tally's "Today". */
 @media (max-width: 820px) {
   [data-hosted='plateful'] .plan-tools { display: none; }

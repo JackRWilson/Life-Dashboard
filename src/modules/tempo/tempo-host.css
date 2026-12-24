@@ -72,8 +72,15 @@
 /* Its status line, lent to Orbit's bottom bar (TempoPage.tsx). */
 
 .orbit-bar [data-hosted='tempo'] .status:not(.wk) { flex: 1; min-height: 0; height: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
-/* During a workout its clock rises above the bar, as big as in Tempo. */
-.orbit-bar [data-hosted='tempo'] .status.wk { position: fixed; left: var(--nav-w); right: 0; bottom: var(--bar-h); }
+/* During a workout its clock rises above the bar, as big as in Tempo.
+   Orbit's bar is frosted, which makes it what a fixed element inside it is placed against: so the clock sits on top
+   of the bar, exactly as wide, rather than offset by the sidebar twice. The page leaves room for it at its end. */
+.orbit-bar [data-hosted='tempo'] .status.wk { position: fixed; left: 0; right: 0; bottom: 100%; padding-bottom: 0; }
+/* Out here it's outside Tempo's page, so it needs the dashboard's font too (not Tempo's typewriter one). */
+.orbit-bar [data-hosted='tempo'] { --mono: var(--font); }
+/* A phone on its side has little height to spare: a lower clock bar. */
+@media (max-height: 520px) { .orbit-bar [data-hosted='tempo'] .wk > * { min-height: 44px; } }
+@media (min-width: 821px) { [data-hosted='tempo'].inwk main > .wrap { padding-bottom: 110px; } }
 
 @media (min-width: 900px) {
   [data-hosted='tempo'] .btn { min-height: 30px; }
@@ -103,6 +110,8 @@
   [data-hosted='tempo'] main { grid-area: 1 / 1; padding-bottom: calc(var(--nav-h) + var(--bottom-tabs-h) + 24px); }
   /* The page's headline stays at the top as Tally's does, with the gear beside it; the page scrolls under it. */
   [data-hosted='tempo'] main > .wrap { padding-top: 0; }
+  /* A workout or a day opens with its way back ("‹ Today"), below the phone's status bar where it can be tapped. */
+  [data-hosted='tempo'] main > .wrap:has(> .back) { padding-top: var(--phone-top); }
   [data-hosted='tempo'] main > .wrap > h1:first-of-type, [data-hosted='tempo'] main > .plan > .wkbar:first-of-type {
     position: sticky; top: 0; z-index: 1; margin: 0 -16px 8px; padding: var(--phone-top) 60px 10px 16px; background: var(--bg);
   }
