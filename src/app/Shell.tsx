@@ -64,7 +64,7 @@ export function Shell() {
   useEffect(() => {
     const el = nav.current, root = document.documentElement
     if (!el) return
-    const phone = matchMedia('(max-width: 820px)')
+    const phone = matchMedia('(max-width: 820px) and (min-height: 501px), (max-width: 820px) and (pointer: fine)')
     const sync = () => {
       if (phone.matches && el.offsetHeight > 0) root.style.setProperty('--nav-h', `${el.offsetHeight}px`)
       else root.style.removeProperty('--nav-h')

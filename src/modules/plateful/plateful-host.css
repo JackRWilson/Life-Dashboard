@@ -48,7 +48,7 @@
 [data-hosted='plateful'] .pill { border-radius: 6px; background: var(--row); }
 [data-hosted='plateful'] .sheet { border-radius: 16px; }
 
-@media (min-width: 821px) {
+@media (min-width: 821px) and (pointer: fine), (min-width: 821px) and (min-height: 501px) {
   [data-hosted='plateful'] .top-bar-inner { height: 48px; max-width: none; padding: 0 16px; }
   [data-hosted='plateful'] .top-bar img { width: 26px; height: 26px; }
   [data-hosted='plateful'] .icon-btn { width: 32px; height: 32px; }
@@ -75,13 +75,13 @@
   [data-hosted='plateful'] .ingredient-row { align-items: center; }
   [data-hosted='plateful'] .step-row > span { padding-top: 6px; }
 }
-@media (max-width: 820px) {
+@media (max-width: 820px), (pointer: coarse) and (max-height: 500px) {
   [data-hosted='plateful'] .tabs a { min-height: 40px; padding: 0 12px; }
   [data-hosted='plateful'] :is(input:not([type='checkbox'], [type='file']), select, textarea) { font-size: 16px; } /* stops iOS zooming in */
 }
 
 /* In Orbit, the plan, meals and shopping list use the whole window, like Orbit's own pages. */
-@media (min-width: 821px) {
+@media (min-width: 821px) and (pointer: fine), (min-width: 821px) and (min-height: 501px) {
   [data-hosted='plateful'] :is(.page.plan, .page.groceries, .page.page-wide) { max-width: none; padding-inline: 16px; }
 }
 
@@ -99,7 +99,7 @@
 [data-hosted='plateful'] .add-item { border-top-color: var(--glass-line); }
 
 /* Phones: the title starts where the other apps' do, clear of the status bar's blur. */
-@media (max-width: 820px) {
+@media (max-width: 820px), (pointer: coarse) and (max-height: 500px) {
   [data-hosted='plateful'] .top-bar { padding-top: var(--phone-top); }
   /* Just its pages, no logo or name, like the other tabs. */
   [data-hosted='plateful'] .top-bar-inner > img { display: none; }
@@ -115,7 +115,7 @@
   /* ...and Plan, Meals and Shop along the bottom, as Tally's Calendar and Notes: an icon over its name. */
   .hosted > [data-hosted='plateful'] { --bottom: calc(var(--nav-h) + var(--bottom-tabs-h)); }
   [data-hosted='plateful'] .top-bar-inner > .tabs {
-    position: fixed; z-index: 9; left: 0; right: 0; bottom: var(--nav-h); margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    position: fixed; z-index: 9; left: var(--edge-l, 0px); right: var(--edge-r, 0px); bottom: var(--nav-h); margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
     border: 0; border-top: 1px solid var(--line); border-radius: 0; overflow: visible;
     background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   }
@@ -130,7 +130,7 @@
 
 /* Desktop: laid out like Tally's bar. The logo in the theme's tint (as Tempo's), the pages as icons, then the plan's
    Today and week/month (PlanTools in Plateful), what's planned today on the right, and the round gear. */
-@media (min-width: 821px) {
+@media (min-width: 821px) and (pointer: fine), (min-width: 821px) and (min-height: 501px) {
   [data-hosted='plateful'] .top-bar-inner > img { display: none; }
   [data-hosted='plateful'] .top-bar-inner::before {
     content: ''; order: 0; flex: none; width: 24px; height: 24px; background: color-mix(in oklab, var(--month) 75%, var(--ink));
@@ -186,7 +186,7 @@
 }
 /* Narrower windows (a phone on its side): the bar still fits on one line. The name gives way to the logo alone,
    the week's dates to its name, and the gaps close up. */
-@media (min-width: 821px) and (max-width: 1100px) {
+@media (min-width: 821px) and (max-width: 1100px) and (pointer: fine), (min-width: 821px) and (max-width: 1100px) and (min-height: 501px) {
   [data-hosted='plateful'] .top-bar-inner::after { display: none; }
   [data-hosted='plateful'] .top-bar-inner::before { margin-right: 10px; }
   [data-hosted='plateful'] .plan-tools { gap: 6px; margin-left: 8px; }
@@ -201,7 +201,7 @@
   [data-hosted='plateful'] .plan-week .day-number { flex: none; }
 }
 /* Phones: what's planned today is the headline, beside the gear, as Tally's "Today". */
-@media (max-width: 820px) {
+@media (max-width: 820px), (pointer: coarse) and (max-height: 500px) {
   [data-hosted='plateful'] .plan-tools { display: none; }
   .hosted > [data-hosted='plateful'] .top-bar-inner { justify-content: space-between; gap: 12px; padding-left: 16px; height: 44px; }
   [data-hosted='plateful'] .today-meals { flex: 1; min-width: 0; margin: 0; font-size: 1.5rem; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

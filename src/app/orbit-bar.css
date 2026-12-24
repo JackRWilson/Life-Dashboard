@@ -48,11 +48,11 @@
 @media print { .orbit-bar { display: none; } }
 
 /* Phones: pulling past the top or bottom doesn't drag the page (and the bars and buddy) along. */
-@media (max-width: 820px) { html, body { overscroll-behavior-y: none; } }
+@media (max-width: 820px), (pointer: coarse) and (max-height: 500px) { html, body { overscroll-behavior-y: none; } }
 /* Phones: the bar's details are left out, and the buddy stands on the tab bar. */
-@media (max-width: 820px) {
+@media (max-width: 820px), (pointer: coarse) and (max-height: 500px) {
   :root { --bar-h: 0px; }
-  .orbit-bar .statusbar { left: 0; bottom: var(--nav-h); height: 0; padding: 0; border: 0; background: none; }
+  .orbit-bar .statusbar { left: var(--edge-l, 0px); right: var(--edge-r, 0px); bottom: var(--nav-h); height: 0; padding: 0; border: 0; background: none; }
   .orbit-bar .sb-app { display: none; }
   .orbit-bar .sb-home { right: 40px; }
 }
@@ -60,4 +60,4 @@
 .orbit-bar .sb-app > .sb-item:first-child { margin-left: auto; }
 /* The buddy's body stops at the sidebar, but some tricks swing props or effects past it: the sidebar
    is drawn above, so they tuck behind its edge instead of covering it. */
-@media (min-width: 821px) { .nav { z-index: 25; } }
+@media (min-width: 821px) and (pointer: fine), (min-width: 821px) and (min-height: 501px) { .nav { z-index: 25; } }

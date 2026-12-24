@@ -84,8 +84,13 @@
 
 /* Tally's phone page with Orbit's sidebar (a phone on its side): its add bar and tabs start right of the sidebar,
    stop short of the camera, and sit on Orbit's bar, which already clears the home bar. */
-@media (min-width: 821px) {
+@media (min-width: 821px) and (pointer: fine), (min-width: 821px) and (min-height: 501px) {
   [data-hosted='mobile'] { --safe-b: 0px; }
   [data-hosted='mobile'] .bottom { left: var(--nav-w); right: env(safe-area-inset-right, 0px); bottom: calc(var(--kb) + var(--bar-h)); }
   [data-hosted='mobile'] main { padding-bottom: calc(140px + var(--bar-h)); }
+}
+
+/* A phone on its side: Tally's own bottom bar starts right of Orbit's column of tabs (styles/shell.css). */
+@media (pointer: coarse) and (max-height: 500px) {
+  [data-hosted='mobile'] .bottom { left: var(--edge-l); right: var(--edge-r); }
 }
