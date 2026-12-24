@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check, EyeOff, Plus, SlidersHorizontal } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, EyeOff, Plus, RotateCcw, SlidersHorizontal } from 'lucide-react'
 import { HomeStatus } from '@/app/PageStatus'
 import { useEffect, useState } from 'react'
 import { formatDate, useToday, weekStart } from '@/core/dates'
@@ -24,9 +24,10 @@ export function DashboardPage() {
         lead
         actions={
           <>
-            {editing && <button className="btn quiet" onClick={layout.reset}>Reset layout</button>}
-            <button className={`btn ${editing ? 'primary' : ''}`} aria-pressed={editing} onClick={() => setEditing(!editing)}>
-              {editing ? <><Check size={18} aria-hidden />Done</> : <><SlidersHorizontal size={18} aria-hidden />Customize</>}
+            {/* Icons alone on phones (the words are hidden there), so they say what they do. */}
+            {editing && <button className="btn quiet" aria-label="Reset layout" onClick={layout.reset}><RotateCcw size={18} aria-hidden /><span className="btn-text">Reset layout</span></button>}
+            <button className={`btn ${editing ? 'primary' : ''}`} aria-label={editing ? 'Done' : 'Customize'} aria-pressed={editing} onClick={() => setEditing(!editing)}>
+              {editing ? <><Check size={18} aria-hidden /><span className="btn-text">Done</span></> : <><SlidersHorizontal size={18} aria-hidden /><span className="btn-text">Customize</span></>}
             </button>
           </>
         }

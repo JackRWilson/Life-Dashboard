@@ -7,4 +7,4 @@ export const useMedia = (media: string) => useSyncExternalStore(
 )
 
 /** Wider than a phone: Orbit has its sidebar and bottom bar. */
-export const useWide = () => useMedia('(min-width: 821px)')
+export const useWide = () => useMedia('(min-width: 821px) and (pointer: fine), (min-width: 821px) and (min-height: 501px)')
