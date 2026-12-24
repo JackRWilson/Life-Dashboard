@@ -61,6 +61,7 @@
   .nav-group { display: contents; }
   .nav h2, .nav-brand { display: none; }
   .nav-item { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 3px; min-height: 46px; padding: 5px 0; font-size: 11px; border: 0; }
+  .nav-item span { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .nav-item.active { background: none; color: var(--accent); }
 }
 

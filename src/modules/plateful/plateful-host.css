@@ -127,3 +127,30 @@
   [data-hosted='plateful'] .tabs a[aria-current] { color: var(--accent); }
   [data-hosted='plateful'] .tabs a svg.lucide { width: 24px; height: 24px; stroke-width: 1.7; }
 }
+
+/* Desktop: laid out like Tally's bar. The logo in the theme's tint (as Tempo's), the pages as icons, then the plan's
+   Today and week/month (PlanTools in Plateful), what's planned today on the right, and the round gear. */
+@media (min-width: 821px) {
+  [data-hosted='plateful'] .top-bar-inner > img { display: none; }
+  [data-hosted='plateful'] .top-bar-inner::before {
+    content: ''; order: 0; flex: none; width: 24px; height: 24px; background: color-mix(in oklab, var(--month) 75%, var(--ink));
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cg transform='rotate(18 256 256)'%3E%3Cpath fill-rule='evenodd' d='M256 22c-58 0-84 52-98 112-13 58-66 104-66 186 0 96 72 170 164 170s164-74 164-170c0-82-53-128-66-186-14-60-40-112-98-112ZM256 88c-20 0-30 30-39 70-15 66-61 102-61 162 0 60 44 106 100 106s100-46 100-106c0-60-46-96-61-162-9-40-19-70-39-70Z'/%3E%3Ccircle cx='256' cy='322' r='62'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  [data-hosted='plateful'] .top-bar-inner > .tabs { margin: 0; }
+  [data-hosted='plateful'] .tabs a { gap: 0; padding: 0 11px; font-size: 0; }
+  [data-hosted='plateful'] .plan-tools { order: 3; display: flex; align-items: center; gap: 8px; margin-left: 8px; }
+  [data-hosted='plateful'] .plan-tools .btn { min-height: 30px; padding: 0 12px; }
+  [data-hosted='plateful'] .plan-tools .segmented { display: inline-flex; width: auto; border: 1px solid var(--line); }
+  [data-hosted='plateful'] .plan-tools .segmented button { min-height: 28px; padding: 0 12px; }
+  [data-hosted='plateful'] .today-meals { order: 4; margin: 0 12px 0 auto; min-width: 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  [data-hosted='plateful'] .top-bar-inner > .icon-btn { order: 5; margin-left: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--glass-strong); }
+  /* Today is in the bar now. */
+  [data-hosted='plateful'] .week-nav .btn-small { display: none; }
+}
+/* Phones: what's planned today is the headline, beside the gear, as Tally's "Today". */
+@media (max-width: 820px) {
+  [data-hosted='plateful'] .plan-tools { display: none; }
+  .hosted > [data-hosted='plateful'] .top-bar-inner { justify-content: space-between; gap: 12px; padding-left: 16px; height: 44px; }
+  [data-hosted='plateful'] .today-meals { flex: 1; min-width: 0; margin: 0; font-size: 1.35rem; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  [data-hosted='plateful'] .top-bar-inner > .icon-btn { order: 3; }
+}
