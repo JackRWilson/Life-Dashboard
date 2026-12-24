@@ -79,7 +79,9 @@ export function WorkoutWidget() {
           {error && <p className="error-text" role="alert">{error}</p>}
           <div className="card-footer tomorrow">
             <span className="muted">{formatDate(tomorrow, { weekday: 'long' })}</span>
-            <span>{on(tomorrow).map((w) => `${w.title} (${formatMinutes(w.minutes)})`).join(', ') || 'Rest day'}</span>
+            {on(tomorrow).length ? on(tomorrow).map((w) => (
+              <span key={w.id} className="pill">{w.title}<small>{formatMinutes(w.minutes)}</small></span>
+            )) : <span>Rest day</span>}
           </div>
         </>}
       {extra.length > 0 && <p className="muted">{workouts.length ? 'Also recorded' : 'Recorded by Garmin'}: {extra.map((p) => `${p.activity.name ?? p.activity.sport} ${formatMinutes(p.activity.minutes)}`).join(', ')}</p>}

@@ -321,7 +321,10 @@ i[data-level] { background: color-mix(in oklab, var(--accent) var(--heat), var(-
 .vs-garmin .pill { padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); white-space: nowrap; }
 .vs-garmin .vs-plan { color: var(--muted); }
 .vs-garmin .vs-plan[data-good='true'] { color: var(--good); background: color-mix(in srgb, var(--good) 15%, transparent); }
-.card-footer.tomorrow { justify-content: flex-start; }
+.card-footer.tomorrow { justify-content: flex-start; flex-wrap: wrap; gap: 6px; }
+/* Each of tomorrow's workouts in its own pill, its length set apart. */
+.tomorrow .pill { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; padding: 2px 10px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); font-size: 0.85rem; }
+.tomorrow .pill small { color: var(--muted); font-size: 0.78rem; white-space: nowrap; }
 
 /* Weather */
 .weather-facts { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 10px; padding: 0; list-style: none; color: var(--muted); }
@@ -349,6 +352,12 @@ i[data-level] { background: color-mix(in oklab, var(--accent) var(--heat), var(-
 .home-kpi:hover:not(:disabled) { background: var(--hover); }
 .home-kpi:disabled { cursor: default; opacity: 1; }
 .home-kpi .kpi-value { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Until its data is in: a quiet bar the size of the figure, so nothing jumps when it arrives. */
+.home-kpi .kpi-wait { position: relative; }
+.home-kpi .kpi-wait::after { content: ''; position: absolute; left: 0; top: 50%; width: 3.2em; height: 0.7em; translate: 0 -50%; border-radius: 6px; background: color-mix(in srgb, var(--ink) 12%, transparent); animation: kpi-wait 1.2s ease-in-out infinite alternate; }
+.home-kpi .kpi-sub.kpi-wait::after { width: 7em; height: 0.8em; }
+@keyframes kpi-wait { from { opacity: 0.45; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .home-kpi .kpi-wait::after { animation: none; } }
 @media (min-width: 1300px) { .home-kpis { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
 
 /* Phones: the day's name is the bar's headline, so beside the arrows it would say it twice. */

@@ -13,12 +13,12 @@ import { CountUp } from '@/ui/CountUp'
 export function HomeKpis() {
   const today = useToday()
   const navigate = useNavigate()
-  const tasks = useTasks().counts(today)
-  const { habits, logs } = useHabits()
-  const workouts = useWorkouts().on(today)
+  const tasksApi = useTasks(), tasks = tasksApi.counts(today)
+  const { habits, logs, loading: habitsLoading } = useHabits()
+  const workoutsApi = useWorkouts(), workouts = workoutsApi.on(today)
   const mood = useMood()
   const health = useHealth()
-  const meals = useMeals().on(today)
+  const mealsApi = useMeals(), meals = mealsApi.on(today)
   const { forecast, place } = useForecast()
 
   const due = habits.filter((h) => statusOn(h, logs, today, today) !== 'off')
@@ -28,6 +28,12 @@ export function HomeKpis() {
   const moodWeek = meanScore(range(addDays(today, -6), 7).flatMap((d) => mood.on(d)))
   const body = health.on(today)
   const days = forecast?.days[0]
+
+  // A figure waits for its data, so it counts up once from the real total instead of from 0/0.
+  const loading: Record<string, boolean> = {
+    Tasks: tasksApi.status === 'loading', Habits: habitsLoading, Training: workoutsApi.status === 'loading',
+    Mood: mood.loading, Sleep: health.loading, 'Body Battery': health.loading, Weather: !forecast && Boolean(place), Meals: mealsApi.status === 'loading',
+  }
 
   const tiles: { label: string; value: string; sub?: string; to: string }[] = [
     { label: 'Tasks', value: `${tasks.done}/${tasks.total}`, sub: tasks.total ? `${tasks.total - tasks.done} left today` : 'Nothing due today', to: '/tally' },
@@ -45,8 +51,13 @@ export function HomeKpis() {
       {tiles.map((t, i) => (
         <button key={t.label} style={{ '--i': i } as React.CSSProperties} type="button" className="home-kpi" onClick={() => t.to !== '/' && void navigate(t.to, { viewTransition: true })} disabled={t.to === '/'}>
           <span className="kpi-label">{t.label}</span>
-          <b className="kpi-value"><CountUp value={t.value} /></b>
-          {t.sub && <span className="kpi-sub">{t.sub}</span>}
+          {loading[t.label] ? <>
+            <b className="kpi-value kpi-wait" aria-label="Loading">{'\u00a0'}</b>
+            <span className="kpi-sub kpi-wait">{'\u00a0'}</span>
+          </> : <>
+            <b className="kpi-value"><CountUp value={t.value} /></b>
+            {t.sub && <span className="kpi-sub">{t.sub}</span>}
+          </>}
         </button>
       ))}
     </section>
