@@ -80,10 +80,12 @@ To sync every 30 minutes while Orbit is closed too, give Supabase's scheduler it
    ```
 3. Publish `garmin-sync` again and run `supabase/migrations/20261222000001_garmin_schedule.sql`.
 
-## Hourly Mood watch app
+## Mood Check-in watch app
 
-The watch app (in `../hourly-mood-watch`) asks at :59 each hour from 8:59 to 21:59 and sends each mood
-to `mood-log` through the Garmin Connect app on your phone. Moods wait on the watch when the phone is away.
+The watch app (in `../hourly-mood-watch`) asks just before each hour, around the clock (not in Do Not
+Disturb or sleep mode). Its prompt opens a Garmin-style menu of moods, starting on Neutral; the one you
+pick goes straight to `mood-log` through the Garmin Connect app on your phone. Moods wait on the watch
+when the phone is away, and go with the next background check (every 5 minutes).
 
 1. In Supabase, under **Edge Functions > Secrets**, add `MOOD_TOKEN`: the token in the watch app's
    `source/Secrets.mc`. It can only add moods to your account. Never put it in GitHub.

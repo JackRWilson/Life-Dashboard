@@ -48,9 +48,13 @@ export default function HabitsPage() {
   return (
     <>
       <HabitsStatus />
-      <PageHeader title="Habits" actions={add}>
-        {habits.length > 0 && `${percent(keptRate(habits, logs, last30, today))} kept over the last 30 days.`}
-      </PageHeader>
+      <PageHeader title="Habits" />
+      <div className="kpi-row">
+        {habits.length > 0 && (
+          <div className="kpi-box"><b>{percent(keptRate(habits, logs, last30, today))}</b><span>kept over the last 30 days</span></div>
+        )}
+        {add}
+      </div>
 
       {api.error && (
         <div className="notice error" role="alert">

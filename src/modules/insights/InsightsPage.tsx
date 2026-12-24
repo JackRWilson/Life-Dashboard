@@ -8,7 +8,8 @@ import { useMeals } from '@/modules/plateful'
 import { useTasks } from '@/modules/tally'
 import { useWorkouts, type Workout } from '@/modules/tempo'
 import { ColumnChart, LineChart, ScatterChart, type Point } from '@/ui/charts'
-import { PageHeader, SampleTag, Segmented } from '@/ui/ui'
+import { useWide } from '@/core/useWide'
+import { BottomTabs, PageHeader, SampleTag, Segmented } from '@/ui/ui'
 import { correlation, describeCorrelation } from './stats'
 
 const SPORTS: { id: Workout['kind']; name: string; color: string }[] = [
@@ -18,6 +19,8 @@ const SPORTS: { id: Workout['kind']; name: string; color: string }[] = [
   { id: 'strength', name: 'Strength', color: 'var(--series-4)' },
   { id: 'mobility', name: 'Mobility', color: 'var(--series-5)' },
 ]
+type Span = '4' | '12' | '26'
+const SPANS: { value: Span; label: string }[] = [{ value: '4', label: '4 weeks' }, { value: '12', label: '12 weeks' }, { value: '26', label: '26 weeks' }]
 const BLUE = 'var(--series-1)'
 const percent = (v: number) => `${Math.round(v)}%`
 const hours = (min: number) => `${(min / 60).toFixed(1)} h`
@@ -33,7 +36,8 @@ export default function InsightsPage() {
   const health = useHealth()
   const mood = useMood()
   const trainedOn = (d: DateKey) => workouts.on(d).filter((w) => w.done)
-  const [span, setSpan] = useState<'4' | '12' | '26'>('12')
+  const [span, setSpan] = useState<Span>('12')
+  const wide = useWide()
 
   // Whole weeks, ending with the current one. Days that haven't happened are left out.
   const weeks = useMemo(() => {
@@ -74,13 +78,12 @@ export default function InsightsPage() {
   return (
     <>
       <InsightsStatus />
-      <PageHeader title="Insights" actions={
-        <Segmented label="Time range" value={span} onChange={setSpan} options={[
-          { value: '4', label: '4 weeks' }, { value: '12', label: '12 weeks' }, { value: '26', label: '26 weeks' },
-        ]} />
-      }>
+      <PageHeader title="Insights" actions={wide && <Segmented label="Time range" value={span} onChange={setSpan} options={SPANS} />}>
         {own.length === 6 ? 'How your weeks have been going, across every app.' : <><SampleTag /> {own.length ? `Your ${list} are real. The rest is sample data for now.` : 'All charts use sample data for now.'}</>}
       </PageHeader>
+
+      {!wide && <BottomTabs label="Time range" value={span} onChange={setSpan}
+        options={SPANS.map((o) => ({ ...o, label: 'weeks', top: o.value, name: o.label }))} />}
 
       <div className="stack">
         <section className="card stats" aria-label="Totals">

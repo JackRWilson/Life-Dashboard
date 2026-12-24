@@ -2184,6 +2184,9 @@
   /** All of today's tasks done: a little celebration. */
   function celebrate() {
     if (!ready || !enabled || mode !== 'calm') return;
+    // Once a day: opening the app again with everything still done is no new reason to cheer.
+    const d = new Date(), day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    try { if (localStorage.getItem('tally.buddyCheered') === day) return; localStorage.setItem('tally.buddyCheered', day); } catch {}
     plan = [{ do: 'cheer' }, sitFor()];
     advance();
   }
@@ -2195,6 +2198,13 @@
     if (!still()) return;
     const ox = homeX;
     measure();
+    // Somewhere it shouldn't be (over a sidebar that wasn't there, or past an edge the window used to have):
+    // it walks back onto its bar.
+    const W = window.innerWidth, out = x < wall + 16 || x > W - 16;
+    if (mode === 'calm' && out && act !== 'walk') {
+      if (x > W + 40) x = W - 16; // off the screen: in from its edge
+      plan = [{ do: 'walk', x: homeX }, sitFor()]; advance(); return;
+    }
     if (mode === 'calm' && act === 'sit' && Math.abs(x - ox) < 1 && Math.abs(ox - homeX) > 0.5) { plan = [{ do: 'walk', x: homeX }, sitFor()]; advance(); }
   }, 1000);
 

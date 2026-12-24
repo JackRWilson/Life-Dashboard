@@ -104,4 +104,26 @@
   /* Just its pages, no logo or name, like the other tabs. */
   [data-hosted='plateful'] .top-bar-inner > img { display: none; }
   [data-hosted='plateful'] .top-bar-inner::after { content: none; }
+  /* Like Tally: settings in the top corner, on a row of its own that scrolls away with the page... */
+  .hosted > [data-hosted='plateful'] .top-bar { position: relative; padding-top: calc(var(--phone-top) - 4px); background: none; }
+  [data-hosted='plateful'] .top-bar-inner { height: 40px; justify-content: flex-end; padding: 0 12px; }
+  [data-hosted='plateful'] .top-bar-inner > .icon-btn {
+    width: 36px; height: 36px; border-radius: 50%; color: var(--ink);
+    background: var(--glass-strong); border: 1px solid var(--glass-line);
+  }
+  [data-hosted='plateful'] .page { padding-top: 4px; }
+  /* ...and Plan, Meals and Shop along the bottom, as Tally's Calendar and Notes: an icon over its name. */
+  .hosted > [data-hosted='plateful'] { --bottom: calc(var(--nav-h) + var(--bottom-tabs-h)); }
+  [data-hosted='plateful'] .top-bar-inner > .tabs {
+    position: fixed; z-index: 9; left: 0; right: 0; bottom: var(--nav-h); margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    border: 0; border-top: 1px solid var(--line); border-radius: 0; overflow: visible;
+    background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  }
+  [data-hosted='plateful'] .tabs a, [data-hosted='plateful'] .tabs a[aria-current] {
+    flex-direction: column; gap: 2px; min-height: var(--bottom-tabs-h); padding: 6px 0; border: 0; border-radius: 0;
+    background: none; color: var(--muted); font: 500 11px var(--font);
+  }
+  [data-hosted='plateful'] .tabs a + a { border-left: 0; }
+  [data-hosted='plateful'] .tabs a[aria-current] { color: var(--accent); }
+  [data-hosted='plateful'] .tabs a svg.lucide { width: 24px; height: 24px; stroke-width: 1.7; }
 }

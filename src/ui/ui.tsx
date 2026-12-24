@@ -87,6 +87,24 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
   )
 }
 
+/** A page's views as a bar along the bottom on phones, like Tally's Calendar and Notes: `top` goes above each label. */
+export function BottomTabs<T extends string>({ label, value, options, onChange }: {
+  label: string
+  value: T
+  options: { value: NoInfer<T>; label: string; top: ReactNode; name?: string }[]
+  onChange(value: NoInfer<T>): void
+}) {
+  return (
+    <nav className="bottom-tabs" aria-label={label}>
+      {options.map((o) => (
+        <button key={o.value} type="button" aria-label={o.name} aria-current={o.value === value || undefined} onClick={() => onChange(o.value)}>
+          <span className="bottom-tabs-top" aria-hidden>{o.top}</span>{o.label}
+        </button>
+      ))}
+    </nav>
+  )
+}
+
 export function Dialog({ title, onClose, children }: { title: string; onClose(): void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {

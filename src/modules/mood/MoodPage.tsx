@@ -1,9 +1,9 @@
-import { ChevronLeft, ChevronRight, Trash2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react'
 import { MoodStatus } from '@/app/PageStatus'
 import { useRef, useState } from 'react'
 import { addDays, formatDate, formatTime, range, shortDate, useToday } from '@/core/dates'
 import { LineChart } from '@/ui/charts'
-import { Card, PageHeader, SampleTag, Segmented } from '@/ui/ui'
+import { Card, Dialog, PageHeader, SampleTag, Segmented } from '@/ui/ui'
 import { byHour, hourOf, meanScore, moodOf, newEntry, SCALE } from './model'
 import { MoodDot, MoodPicker } from './MoodPicker'
 import { useMood } from './MoodProvider'
@@ -26,6 +26,7 @@ export default function MoodPage() {
   const [note, setNote] = useState('')
   const [time, setTime] = useState('')
   const [span, setSpan] = useState<'30' | '90' | '180'>('30')
+  const [logging, setLogging] = useState(false)
 
   const day = picked ?? today
   const list = on(day)
@@ -56,6 +57,7 @@ export default function MoodPage() {
     setScore(null)
     setNote('')
     setTime('')
+    setLogging(false)
   }
   const name = day === today ? 'Today' : day === addDays(today, -1) ? 'Yesterday' : formatDate(day, { weekday: 'long', month: 'short', day: 'numeric' })
 
@@ -63,15 +65,15 @@ export default function MoodPage() {
   return (
     <>
       <MoodStatus />
-      <PageHeader title="Mood" actions={
-        <>
+      <PageHeader title="Mood">{sample && <><SampleTag /> These check-ins are made up. Your first one replaces them.</>}</PageHeader>
+      <div className="kpi-row">
+        <div className="kpi-box mood-daybox">
           <button className="icon-btn" aria-label="Previous day" onClick={() => setPicked(addDays(day, -1))}><ChevronLeft size={20} /></button>
-          <b className="mood-day" aria-live="polite">{name}</b>
+          <div className="grow"><b className="mood-day" aria-live="polite">{name}</b><span>{average === null ? 'Nothing logged' : describe(average)}</span></div>
           <button className="icon-btn" aria-label="Next day" disabled={day >= today} onClick={() => setPicked(addDays(day, 1) >= today ? null : addDays(day, 1))}><ChevronRight size={20} /></button>
-        </>
-      }>
-        {sample ? <><SampleTag /> These check-ins are made up. Your first one replaces them.</> : 'How you have been feeling, hour by hour.'}
-      </PageHeader>
+        </div>
+        <button className="btn primary" onClick={() => setLogging(true)}><Plus size={18} aria-hidden />Log mood</button>
+      </div>
       {error && <div className="notice error" role="alert"><p>{error}</p></div>}
       {importable > 0 && (
         <div className="notice">
@@ -81,19 +83,6 @@ export default function MoodPage() {
       )}
 
       <div className="stack">
-        <Card title={day === today ? 'How have you been feeling this last hour?' : `How did you feel on ${shortDate(day)}?`}>
-          <form className="mood-form" onSubmit={(e) => { e.preventDefault(); save() }}>
-            <MoodPicker value={score ?? NaN} onPick={pick} />
-            <div className="mood-extra">
-              <input aria-label="Note" placeholder="Note (optional)" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
-              <label className="muted">{day === today ? 'Time, if not now' : 'Time'}
-                <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
-              </label>
-              <button className="btn primary" disabled={score === null}>Save</button>
-            </div>
-          </form>
-        </Card>
-
         <div className="chart-grid">
           <LineChart title={name} subtitle={average === null ? 'Nothing logged' : `Average: ${describe(average).toLowerCase()}`} {...axis}
             labels={dayHours.map(hourLabel)} format={describe} series={[{ name: 'Mood', color: COLOR, values: byHour(list, dayHours) }]} />
@@ -123,6 +112,22 @@ export default function MoodPage() {
             series={[{ name: 'Mood', color: COLOR, values: byHour(recent, ASKED) }]} />
         </div>
       </div>
+
+      {logging && (
+        <Dialog title={day === today ? 'How have you been feeling?' : `How did you feel on ${shortDate(day)}?`} onClose={() => setLogging(false)}>
+          <form className="mood-form" onSubmit={(e) => { e.preventDefault(); save() }}>
+            <MoodPicker value={score ?? NaN} onPick={pick} />
+            <input aria-label="Note" placeholder="Note (optional)" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+            <label className="muted mood-time">{day === today ? 'Time, if not now' : 'Time'}
+              <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+            </label>
+            <div className="dialog-actions">
+              <button type="button" className="btn" onClick={() => setLogging(false)}>Cancel</button>
+              <button className="btn primary" disabled={score === null}>Save</button>
+            </div>
+          </form>
+        </Dialog>
+      )}
     </>
   )
 }
