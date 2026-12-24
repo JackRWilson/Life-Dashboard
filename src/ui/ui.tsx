@@ -9,7 +9,7 @@ import { moduleById, moduleByPath, type ModuleId } from '@/core/modules'
  */
 /** `lead`: the title is the page's headline, large on the left in place of the app's name (Home's date). */
 /** `headline`: on phones the bar shows this instead of the app's name, big, as Tempo's "2 workouts left". */
-export function PageHeader({ title, children, actions, tools, lead, headline }: { title: string; children?: ReactNode; actions?: ReactNode; tools?: ReactNode; lead?: boolean; headline?: ReactNode }) {
+export function PageHeader({ title, children, actions, tools, lead, headline, center }: { title: string; children?: ReactNode; actions?: ReactNode; tools?: ReactNode; lead?: boolean; headline?: ReactNode; /** Fills the middle of the bar in place of the title. */ center?: ReactNode }) {
   const { pathname } = useLocation()
   const info = moduleByPath(pathname)
   const named = !info || info.name === title
@@ -31,7 +31,7 @@ export function PageHeader({ title, children, actions, tools, lead, headline }: 
           {info && <span className="brand"><info.icon size={20} strokeWidth={2} aria-hidden />{named ? <h1>{title}</h1> : info.name}</span>}
           {tools}
         </div>
-        {named ? <span /> : <h1 className="topbar-title">{title}</h1>}
+        {center ? <div className="topbar-center">{center}</div> : named ? <span /> : <h1 className="topbar-title">{title}</h1>}
         <p className="topbar-phone" aria-hidden>{headline ?? title}</p>
         <div className="topbar-right">{actions}</div>
       </header>

@@ -96,6 +96,11 @@
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   if (HOST) HOST.onTheme(applyTheme);
 
+  // The first day of the week: 0 Sunday, 1 Monday. Orbit sets it from its own setting (TallyApp.setWeekStart).
+  const WEEK_START = 'tally.weekStart';
+  let weekStartDay = localStorage.getItem(WEEK_START) === '1' ? 1 : 0;
+  const lead = (d) => (d.getDay() - weekStartDay + 7) % 7;
+
   // ---------- Header and week ----------
   function renderHeader() {
     const d = parseKey(day), t = todayKey();
@@ -106,7 +111,7 @@
     const week = $('#week');
     week.hidden = tab !== 'day';
     if (week.hidden) return;
-    const start = addDays(day, -d.getDay());
+    const start = addDays(day, -lead(d));
     week.replaceChildren(...Array.from({ length: 7 }, (_, i) => {
       const k = addDays(start, i), kd = parseKey(k);
       const open = itemsFor(state, k).filter((x) => !x.done).length;
@@ -459,11 +464,11 @@
   }
   function renderCal() {
     const t = todayKey(), first = new Date(calY, calM, 1);
-    const days = new Date(calY, calM + 1, 0).getDate(), weeks = Math.ceil((first.getDay() + days) / 7);
-    const start = addDays(dateKey(first), -first.getDay());
+    const days = new Date(calY, calM + 1, 0).getDate(), weeks = Math.ceil((lead(first) + days) / 7);
+    const start = addDays(dateKey(first), -lead(first));
     $('#cal-title').textContent = `${MONTHS_LONG[calM]} ${calY}`;
     $('#cal-grid').replaceChildren(
-      ...WEEKDAYS.map((w) => el('span', { class: 'cal-wd' }, w[0])),
+      ...[...WEEKDAYS.slice(weekStartDay), ...WEEKDAYS.slice(0, weekStartDay)].map((w) => el('span', { class: 'cal-wd' }, w[0])),
       ...Array.from({ length: weeks * 7 }, (_, i) => {
         const k = addDays(start, i), kd = parseKey(k);
         const open = itemsFor(state, k).some((x) => !x.done);
@@ -719,6 +724,15 @@
   /** For the dashboard's settings: what only Tally itself can do. */
   window.TallyApp = {
     openTools() { $('#settings-sheet').classList.add('tools'); openSettings(); },
+    /** Weeks start on Sunday (0) or Monday (1). */
+    setWeekStart(n) {
+      n = n === 1 ? 1 : 0;
+      if (n === weekStartDay) return;
+      weekStartDay = n;
+      localStorage.setItem(WEEK_START, String(n));
+      render();
+      if (!$('#cal-sheet')?.hidden) renderCal();
+    },
     /** The task sheet, for a task the dashboard shows. Resolves false if the task isn't here. */
     taskEditor: '#task-sheet',
     async editTask(k, kind, id) {

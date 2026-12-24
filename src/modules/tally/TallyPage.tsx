@@ -2,6 +2,7 @@ import { TallyStatus } from '@/app/PageStatus'
 import { useEffect, useState } from 'react'
 import { tallyBuddy, useLentToBar } from '@/app/OrbitBar'
 import { hostApp, type HostedApp } from '@/core/hosted'
+import { weekStartStore } from '@/core/dates'
 import { useWide } from '@/core/useWide'
 import { settingsLink } from '@/core/settingsLink'
 import { getSupabase, isSupabaseConfigured, isSignedIn } from '@/core/supabase'
@@ -20,8 +21,11 @@ async function load(): Promise<HostedApp> {
     isPhone() ? import('virtual:hosted/tally/mobile') : import('virtual:hosted/tally/tally'),
     isSupabaseConfigured ? getSupabase() : null,
   ])
+  // Weeks start where Orbit's do (Settings, Week starts on): Tally reads this when it starts, and is told of changes.
+  const weekStart = () => { localStorage.setItem('tally.weekStart', String(weekStartStore.get())); return weekStartStore.get() }
+  weekStart()
   // Tally gets the dashboard's own connection, so signing in to one signs in to both.
-  return hostApp(page, {
+  const hosted = hostApp(page, {
     ...(client && { supabase: { createClient: () => client } }),
     // Tally's buddy is Orbit's, on Orbit's bottom bar.
     OrbitBuddy: tallyBuddy,
@@ -37,6 +41,8 @@ async function load(): Promise<HostedApp> {
       },
     },
   })
+  weekStartStore.subscribe(() => (hosted.exports.TallyApp as TallyApp | undefined)?.setWeekStart?.(weekStart()))
+  return hosted
 }
 
 /** Started once and kept, so Tally is exactly as you left it when you come back. */
@@ -49,6 +55,8 @@ interface TallyApp {
   /** Its task editor (a <dialog>), and opening it on one task. */
   taskEditor?: string
   editTask?(date: string, kind: 'task' | 'rec', id: string): Promise<boolean>
+  /** Sunday (0) or Monday (1). */
+  setWeekStart?(day: 0 | 1): void
 }
 
 let editing = false

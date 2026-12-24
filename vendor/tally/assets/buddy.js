@@ -312,11 +312,13 @@
     if (h) { floor = h.floor(); homeX = h.home(); return floor > 0; }
     const bar = document.querySelector('.statusbar'), ver = document.getElementById('app-version');
     if (!bar || !ver) return false;
-    const edge = bar.getBoundingClientRect();
+    const edge = bar.getBoundingClientRect(), r = ver.getBoundingClientRect();
+    // A bar that isn't showing (hidden, or mid page change) measures 0 everywhere: that would put the wall at the
+    // screen's edge and the floor at its top, and let the buddy wander over a sidebar. It keeps what it had.
+    if (!edge.width || !edge.height && !edge.top || !r.width) return false;
     floor = edge.top; wall = Math.max(0, edge.left);
-    const r = ver.getBoundingClientRect();
     homeX = r.left + r.width / 2;
-    return r.width > 0;
+    return true;
   }
 
   /** Stretches of the bar with no buttons under them, so sitting there blocks nothing. */
@@ -2201,6 +2203,8 @@
     // Somewhere it shouldn't be (over a sidebar that wasn't there, or past an edge the window used to have):
     // it walks back onto its bar.
     const W = window.innerWidth, out = x < wall + 16 || x > W - 16;
+    // Already on its way somewhere the bar no longer reaches: home instead.
+    if (mode === 'calm' && act === 'walk' && (targetX < wall + 16 || targetX > W - 16)) targetX = homeX;
     if (mode === 'calm' && out && act !== 'walk') {
       if (x > W + 40) x = W - 16; // off the screen: in from its edge
       plan = [{ do: 'walk', x: homeX }, sitFor()]; advance(); return;

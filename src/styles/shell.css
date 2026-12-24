@@ -11,6 +11,7 @@
 .topbar .brand svg { color: color-mix(in oklab, var(--month) 75%, var(--ink)); }
 .topbar .brand h1 { font: inherit; letter-spacing: inherit; }
 .topbar-title { font-size: 1.6rem; line-height: 1.2; text-align: center; white-space: nowrap; }
+.topbar-center { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .page-sub { margin: 6px 0 16px; color: var(--muted); }
 
 .page:has(> .hosted, > .tempo-layout) { max-width: none; padding: 0; }
@@ -149,11 +150,16 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .page > .topbar .topbar-right { gap: 6px; }
-  .page > .topbar .topbar-right :is(.btn, .icon-btn) {
+  /* A middle slot (Mood's day) sits with the buttons, left of the right ones. */
+  .page > .topbar:has(> .topbar-center) { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .page > .topbar > .topbar-center { grid-area: 1 / 2; gap: 6px; }
+  .page > .topbar:has(> .topbar-center) > .topbar-phone { grid-area: 1 / 1; }
+  .page > .topbar:has(> .topbar-center) > .topbar-right { grid-area: 1 / 3; }
+  .page > .topbar :is(.topbar-right, .topbar-center) :is(.btn, .icon-btn) {
     width: 36px; height: 36px; min-height: 36px; padding: 0; justify-content: center; border-radius: 50%;
     background: var(--glass-strong); border: 1px solid var(--glass-line); color: var(--ink);
   }
-  .page > .topbar .topbar-right .btn-text { display: none; }
+  .page > .topbar :is(.topbar-right, .topbar-center) .btn-text { display: none; }
   .page:has(> .topbar:not(.topbar-lead)) > .page-sub { margin-top: 0; }
 }
 /* A page's views along the bottom (BottomTabs), just above the tab bar, as Tally's Calendar and Notes. */
