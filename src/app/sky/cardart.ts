@@ -226,8 +226,8 @@ const starD = (x: number, y: number, r: number) =>
 const AUTUMN = ['#b83a1b', '#d8571f', '#e8892a', '#c9a227', '#8f2d14', '#a35a1a']
 
 /** A spot along the top for something to sit on: middle-ish, where a card's header is usually empty. */
-/** Which top corner a piece goes in; a card that clips itself has its title or date on the left, so right. */
-const onRight = (c: Frame, rnd: Rnd) => rnd() < 0.5 || c.oy < 3
+/** Which top corner a piece goes in: always the right, as a card's title, date or icon is at its top left. */
+const onRight = (_c: Frame, rnd: Rnd) => (rnd(), true)
 const seat = (c: Frame, rnd: Rnd) => c.ox + c.w * between(rnd, 0.4, 0.66)
 /** Where the base of a thing sitting on the card goes: on the edge if there's room above, else just inside. */
 const base = (c: Frame, height: number) => (c.oy >= height * 0.7 ? c.oy + 1 : height * 0.7 + 1)
@@ -392,38 +392,90 @@ function flag(c: Frame, rnd: Rnd): string {
   return art + '</g>'
 }
 
-/**
- * [draw, weight, narrowest card it suits, where it goes]: 'hang' pieces hang into the card's top (only Orbit's
- * cards, which leave room); 'sit' pieces sit on its top edge; 'corner' ones keep to a corner (all a card that
- * clips itself gets).
- */
-type Piece = [(c: Frame, rnd: Rnd) => string, number, number?, ('hang' | 'sit' | 'corner')?]
-const XMAS_LIGHTS = [['#ff4040', '#ffc83d', '#4fa8ff', '#4fdc72', '#ff7ad1'], ['#ffe6a8'], ['#ff4040', '#f5f5f5'], ['#9fd3ff', '#f5f5f5']]
-const NONE: Piece = [() => '', 3, 0, 'corner']
-const PIECES: Record<HolidayId, Piece[]> = {
-  christmas: [[(c, r) => presents(c, r, [['#c8102e', '#f2c14e'], ['#1f6d33', '#e9e9ef'], ['#2a6fd6', '#e9e9ef'], ['#f2c14e', '#c8102e']]), 3, 0, 'sit'], [(c, r) => lights(c, r, XMAS_LIGHTS), 3, 160], [garland, 2, 160], [wreath, 2], [holly, 3, 0, 'corner'], [(c, r) => baubles(c, r, ['#d81b36', '#2a6fd6', '#f2c14e', '#e9e9ef', '#2f8a45']), 3], NONE],
-  halloween: [[(c, r) => lights(c, r, [['#ff8a1f', '#a35cff', '#7dff6a'], ['#ff8a1f']], '#111'), 2, 160], [web, 3, 0, 'corner'], [(c, r) => pumpkin(c, r, true), 3, 0, 'sit'], [bats, 2], NONE],
-  thanksgiving: [[(c, r) => strung(c, r, (x, y, i) => `<path d="${leafD(x, y + 5, 9)}" fill="${AUTUMN[i % AUTUMN.length]}" transform="rotate(${(i * 37) % 60 - 30} ${f(x)} ${f(y + 5)})"/>`, '#a7865f', 5), 3, 160], [leafPile, 3, 0, 'corner'], [(c, r) => pumpkin(c, r, false), 2, 0, 'sit'], NONE],
-  newyear: [[(c, r) => strung(c, r, (x, y, i) => `<path d="${starD(x, y + 4, 3)}" fill="${i % 2 ? '#e8e8ef' : '#e6c35c'}"/>`, '#c9a227', 4), 2, 160], [(c, r) => baubles(c, r, ['#e6c35c', '#d9d9e0', '#c9a227', '#20232a']), 3], [(c, r) => streamers(c, r, ['#e6c35c', '#d9d9e0', '#b88cff']), 2, 0, 'corner'], [(c, r) => confettiTop(c, r, ['#e6c35c', '#d9d9e0', '#ff6bd6', '#7af0ff']), 3, 0, 'corner'], NONE],
-  valentine: [[(c, r) => strung(c, r, (x, y, i) => `<line x1="${f(x)}" y1="${f(y)}" x2="${f(x)}" y2="${f(y + 2)}" stroke="#a7865f" stroke-width=".5"/><path d="${heartD(x, y + 2, 7)}" fill="${['#e63950', '#ff8fa3', '#c9184a'][i % 3]}"/>`), 3, 160], [(c, r) => bow(seat(c, r), c.oy + 3, 0.8, '#e63950'), 2], [rose, 3, 0, 'corner'], NONE],
-  stpatrick: [[(c, r) => pennants(c, r, ['#1f8a3b', '#f4f1e6', '#e8a33a']), 3, 160], [(c, r) => strung(c, r, (x, y) => shamrockAt(x, y + 5, 3.2)), 2, 160], [coins, 3, 0, 'corner'], NONE],
-  easter: [[(c, r) => pennants(c, r, ['#ffc8dd', '#bde0fe', '#fff1a8', '#c8f7c5', '#e2c6ff']), 3, 160], [eggs, 3, 0, 'sit'], [(c, r) => strung(c, r, (x, y, i) => blossom(x, y + 3, ['#ffc8dd', '#fff', '#e2c6ff'][i % 3]!), '#7fb36a', 5), 2, 160], [ears, 2, 0, 'sit'], NONE],
-  july4: [[flag, 3, 0, 'corner'], [fan, 3], [(c, r) => pennants(c, r, ['#c8102e', '#f5f5f5', '#1f3c88']), 3, 160], [(c, r) => strung(c, r, (x, y, i) => `<path d="${starD(x, y + 4, 3.2)}" fill="${['#c8102e', '#f5f5f5', '#1f3c88'][i % 3]}" stroke="rgb(0 0 0 / .15)" stroke-width=".3"/>`), 2, 160], NONE],
-  own: [[(c, r) => presents(c, r, [['#ef476f', '#ffd166'], ['#118ab2', '#ffd166'], ['#9b5de5', '#06d6a0']]), 2, 0, 'sit'], [(c, r) => pennants(c, r, ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#9b5de5']), 3, 160], [balloons, 3, 0, 'sit'], [(c, r) => confettiTop(c, r, ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#9b5de5']), 2, 0, 'corner'], [(c, r) => bow(seat(c, r), c.oy + 3, 0.8, pick(r, ['#ef476f', '#118ab2', '#9b5de5'])), 2], NONE],
+/** Where a corner piece hangs from: a top corner, just inside the card if there's no room above it. */
+const corner = (c: Frame, rnd: Rnd, inset = 13) => { const right = onRight(c, rnd); return { right, x: right ? c.ox + c.w - inset : c.ox + inset, y: Math.max(c.oy + 1, 2) } }
+
+function candyCane(c: Frame, rnd: Rnd): string {
+  const { right, x, y } = corner(c, rnd, 15), s = between(rnd, 0.9, 1.15), dir = right ? 1 : -1, tilt = f(dir * between(rnd, 8, 24))
+  const d = `M${f(x)} ${f(y + 21 * s)} L${f(x)} ${f(y + 6 * s)} A${f(4 * s)} ${f(4 * s)} 0 0 ${right ? 0 : 1} ${f(x - dir * 8 * s)} ${f(y + 6 * s)} L${f(x - dir * 8 * s)} ${f(y + 8.5 * s)}`
+  return `<g transform="rotate(${tilt} ${f(x)} ${f(y + 8)})"><path d="${d}" fill="none" stroke="#f4f1ec" stroke-width="${f(3.4 * s)}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#d0142c" stroke-width="${f(3.4 * s)}" stroke-dasharray="${f(2 * s)} ${f(2.4 * s)}"/><path d="${d}" fill="none" stroke="#fff" stroke-width=".7" opacity=".6" transform="translate(-.8 0)"/>${bow(x, y + 12 * s, 0.35, '#1f6d33')}</g>`
+}
+
+function bells(c: Frame, rnd: Rnd): string {
+  const { x, y } = corner(c, rnd, 14), s = between(rnd, 0.9, 1.1)
+  const bell = (bx: number, tilt: number) => { const by = y + 5 * s; return `<g transform="rotate(${tilt} ${f(bx)} ${f(y + 2)})"><path d="M${f(bx - 1 * s)} ${f(by)} C${f(bx - 4.5 * s)} ${f(by)} ${f(bx - 4 * s)} ${f(by + 6 * s)} ${f(bx - 6 * s)} ${f(by + 8.5 * s)} L${f(bx + 6 * s)} ${f(by + 8.5 * s)} C${f(bx + 4 * s)} ${f(by + 6 * s)} ${f(bx + 4.5 * s)} ${f(by)} ${f(bx + 1 * s)} ${f(by)}Z" fill="#e3b341" stroke="#a8801f" stroke-width=".5"/><path d="M${f(bx - 2.2 * s)} ${f(by + 1.5 * s)} q-1 3 -2.4 5.5" stroke="#fff6c7" stroke-width=".9" fill="none" opacity=".8"/><circle cx="${f(bx)}" cy="${f(by + 9.4 * s)}" r="${f(1.4 * s)}" fill="#a8801f"/></g>` }
+  return `<g>${bell(x - 4 * s, 14)}${bell(x + 4 * s, -12)}${bow(x, y + 3, 0.5, '#c8102e')}${sway(c.still, rnd, x, y, 6)}</g>`
+}
+
+function poinsettia(c: Frame, rnd: Rnd): string {
+  const { x, y: top } = corner(c, rnd, 13), y = top + 8, R = between(rnd, 7, 9), turn = rnd() * 60
+  let art = ''
+  for (let i = 0; i < 5; i++) { const a = turn + i * 72 + 36; art += `<ellipse cx="${f(x)}" cy="${f(y - R * 0.55)}" rx="${f(R * 0.22)}" ry="${f(R * 0.55)}" fill="#2f7a3a" transform="rotate(${f(a)} ${f(x)} ${f(y)})"/>` }
+  for (let i = 0; i < 7; i++) { const a = turn + (i * 360) / 7; art += `<ellipse cx="${f(x)}" cy="${f(y - R * 0.42)}" rx="${f(R * 0.2)}" ry="${f(R * 0.46)}" fill="${i % 2 ? '#c8102e' : '#e0233f'}" stroke="#8e0b1f" stroke-width=".3" transform="rotate(${f(a)} ${f(x)} ${f(y)})"/>` }
+  for (let i = 0; i < 5; i++) { const a = rnd() * TAU; art += `<circle cx="${f(x + Math.cos(a) * 1.2)}" cy="${f(y + Math.sin(a) * 1.2)}" r=".8" fill="#f2c14e"/>` }
+  return art
+}
+
+function starOrnament(c: Frame, rnd: Rnd, colors: string[]): string {
+  const { x, y } = corner(c, rnd, 12), len = between(rnd, 3, 8), r = between(rnd, 5, 6.5), col = pick(rnd, colors)
+  return `<g><line x1="${f(x)}" y1="${f(y - 1)}" x2="${f(x)}" y2="${f(y + len)}" stroke="#b38f3a" stroke-width=".5"/><path d="${starD(x, y + len + r, r)}" fill="${col}" stroke="rgb(0 0 0 / .2)" stroke-width=".4"/><path d="${starD(x - r * 0.2, y + len + r * 0.8, r * 0.35)}" fill="#fff" opacity=".55">${twinkle(c.still, rnd, 0.1, 0.8)}</path>${sway(c.still, rnd, x, y, 8)}</g>`
+}
+
+function stocking(c: Frame, rnd: Rnd): string {
+  const { right, x, y } = corner(c, rnd, 14), col = pick(rnd, ['#c8102e', '#1f6d33', '#c8102e']), flip = right ? -1 : 1
+  return `<g transform="translate(${f(x)} ${f(y)}) scale(${flip} 1)"><g><line x1="0" y1="-1" x2="0" y2="2" stroke="#8a7a5a" stroke-width=".6"/><path d="M-4 5 L-4 13 Q-4 18 1 18 L6 18 Q9.5 18 9.5 15 Q9.5 12.5 6 12.5 L3.5 12.5 L3.5 5Z" fill="${col}" stroke="rgb(0 0 0 / .2)" stroke-width=".4"/><rect x="-5" y="1.5" width="9.5" height="4.5" rx="1.8" fill="#f4f1ec"/>${col === '#1f6d33' ? '' : '<path d="M5.5 18 Q9.5 18 9.5 15 L7.5 14.5Z" fill="#f4f1ec" opacity=".9"/>'}${sway(c.still, rnd, 0, 0, 5)}</g></g>`
+}
+
+function smallWreath(c: Frame, rnd: Rnd): string {
+  const { x } = corner(c, rnd, 14)
+  return wreath({ ...c, ox: x - 8, w: 16 }, rnd)
+}
+
+function hearts(c: Frame, rnd: Rnd): string {
+  const { x, y } = corner(c, rnd, 14)
+  return [0, 1, 2].map((i) => `<path d="${heartD(x + (i - 1) * 6, y + 2 + (i % 2) * 4, between(rnd, 6, 8))}" fill="${['#e63950', '#ff8fa3', '#c9184a'][i]}" transform="rotate(${f(between(rnd, -20, 20))} ${f(x)} ${f(y + 5)})"/>`).join('')
+}
+
+function shamrock(c: Frame, rnd: Rnd): string {
+  const { x, y } = corner(c, rnd, 13)
+  return `<g transform="rotate(${f(between(rnd, -25, 25))} ${f(x)} ${f(y + 6)})">${shamrockAt(x, y + 7, between(rnd, 3.4, 4.2))}</g>`
 }
 
 /**
- * One piece for this card: `keep`, the one it was given earlier, if there is one; otherwise one that isn't
- * `avoid` (the piece on the card before it). Its art and its number.
+ * [draw, weight, narrowest card it suits, where it goes]: 'hang' pieces hang into the card's top (only Orbit's
+ * cards, which leave room); 'sit' pieces sit on its top edge; 'corner' ones keep to a corner (all a card that
+ * clips itself gets, with 'any', which sit just inside the top if there's no room above).
  */
-export function holidayArt(c: Frame, rnd: Rnd, id: HolidayId, avoid = -1, keep?: number): { art: string; piece: number } {
+type Piece = [(c: Frame, rnd: Rnd) => string, number, number?, ('hang' | 'sit' | 'corner' | 'any')?]
+const XMAS_LIGHTS = [['#ff4040', '#ffc83d', '#4fa8ff', '#4fdc72', '#ff7ad1'], ['#ffe6a8'], ['#ff4040', '#f5f5f5'], ['#9fd3ff', '#f5f5f5']]
+const NONE: Piece = [() => '', 3, 0, 'corner']
+const PIECES: Record<HolidayId, Piece[]> = {
+  christmas: [[(c, r) => presents(c, r, [['#c8102e', '#f2c14e'], ['#1f6d33', '#e9e9ef'], ['#2a6fd6', '#e9e9ef'], ['#f2c14e', '#c8102e']]), 3, 0, 'any'], [(c, r) => lights(c, r, XMAS_LIGHTS), 3, 160], [garland, 2, 160], [wreath, 2], [holly, 2, 0, 'corner'], [(c, r) => baubles(c, r, ['#d81b36', '#2a6fd6', '#f2c14e', '#e9e9ef', '#2f8a45']), 3],
+    [candyCane, 2, 0, 'corner'], [bells, 2, 0, 'corner'], [poinsettia, 2, 0, 'corner'], [(c, r) => starOrnament(c, r, ['#f2c14e', '#e3b341', '#d81b36']), 2, 0, 'corner'], [stocking, 2, 0, 'corner'], [smallWreath, 2, 0, 'corner'], NONE],
+  halloween: [[(c, r) => lights(c, r, [['#ff8a1f', '#a35cff', '#7dff6a'], ['#ff8a1f']], '#111'), 2, 160], [web, 3, 0, 'corner'], [(c, r) => pumpkin(c, r, true), 3, 0, 'any'], [(c, r) => starOrnament(c, r, ['#ff8a1f', '#a35cff']), 1, 0, 'corner'], [bats, 2], NONE],
+  thanksgiving: [[(c, r) => strung(c, r, (x, y, i) => `<path d="${leafD(x, y + 5, 9)}" fill="${AUTUMN[i % AUTUMN.length]}" transform="rotate(${(i * 37) % 60 - 30} ${f(x)} ${f(y + 5)})"/>`, '#a7865f', 5), 3, 160], [leafPile, 3, 0, 'corner'], [(c, r) => pumpkin(c, r, false), 2, 0, 'any'], NONE],
+  newyear: [[(c, r) => strung(c, r, (x, y, i) => `<path d="${starD(x, y + 4, 3)}" fill="${i % 2 ? '#e8e8ef' : '#e6c35c'}"/>`, '#c9a227', 4), 2, 160], [(c, r) => baubles(c, r, ['#e6c35c', '#d9d9e0', '#c9a227', '#20232a']), 3], [(c, r) => streamers(c, r, ['#e6c35c', '#d9d9e0', '#b88cff']), 2, 0, 'corner'], [(c, r) => confettiTop(c, r, ['#e6c35c', '#d9d9e0', '#ff6bd6', '#7af0ff']), 3, 0, 'corner'], NONE],
+  valentine: [[(c, r) => strung(c, r, (x, y, i) => `<line x1="${f(x)}" y1="${f(y)}" x2="${f(x)}" y2="${f(y + 2)}" stroke="#a7865f" stroke-width=".5"/><path d="${heartD(x, y + 2, 7)}" fill="${['#e63950', '#ff8fa3', '#c9184a'][i % 3]}"/>`), 3, 160], [(c, r) => bow(seat(c, r), c.oy + 3, 0.8, '#e63950'), 2], [rose, 3, 0, 'corner'], [hearts, 2, 0, 'corner'], NONE],
+  stpatrick: [[(c, r) => pennants(c, r, ['#1f8a3b', '#f4f1e6', '#e8a33a']), 3, 160], [(c, r) => strung(c, r, (x, y) => shamrockAt(x, y + 5, 3.2)), 2, 160], [coins, 3, 0, 'corner'], [shamrock, 2, 0, 'corner'], NONE],
+  easter: [[(c, r) => pennants(c, r, ['#ffc8dd', '#bde0fe', '#fff1a8', '#c8f7c5', '#e2c6ff']), 3, 160], [eggs, 3, 0, 'any'], [(c, r) => strung(c, r, (x, y, i) => blossom(x, y + 3, ['#ffc8dd', '#fff', '#e2c6ff'][i % 3]!), '#7fb36a', 5), 2, 160], [ears, 2, 0, 'sit'], NONE],
+  july4: [[flag, 3, 0, 'corner'], [(c, r) => starOrnament(c, r, ['#c8102e', '#f5f5f5', '#1f3c88']), 2, 0, 'corner'], [fan, 3], [(c, r) => pennants(c, r, ['#c8102e', '#f5f5f5', '#1f3c88']), 3, 160], [(c, r) => strung(c, r, (x, y, i) => `<path d="${starD(x, y + 4, 3.2)}" fill="${['#c8102e', '#f5f5f5', '#1f3c88'][i % 3]}" stroke="rgb(0 0 0 / .15)" stroke-width=".3"/>`), 2, 160], NONE],
+  own: [[(c, r) => presents(c, r, [['#ef476f', '#ffd166'], ['#118ab2', '#ffd166'], ['#9b5de5', '#06d6a0']]), 2, 0, 'any'], [(c, r) => pennants(c, r, ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#9b5de5']), 3, 160], [balloons, 3, 0, 'sit'], [(c, r) => confettiTop(c, r, ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#9b5de5']), 2, 0, 'corner'], [(c, r) => bow(seat(c, r), c.oy + 3, 0.8, pick(r, ['#ef476f', '#118ab2', '#9b5de5'])), 2], NONE],
+}
+
+/**
+ * One piece for this card: `keep`, the one it was given earlier, if there is one; otherwise one that isn't in
+ * `avoid` (the pieces on the cards just before it). Its art and its number.
+ */
+export function holidayArt(c: Frame, rnd: Rnd, id: HolidayId, avoid: number[] = [], keep?: number): { art: string; piece: number } {
   const tight = c.oy < 3, all = PIECES[id]
-  const fits = ([, , min, where = 'hang']: Piece) => (tight ? where === 'corner' : c.hosted ? where !== 'hang' : !min || c.w >= min)
+  const fits = ([, , min, where = 'hang']: Piece) => (where === 'any' || (tight ? where === 'corner' : c.hosted ? where !== 'hang' : !min || c.w >= min))
   const roll = rnd()
   if (keep !== undefined && all[keep] && fits(all[keep])) return { art: all[keep][0](c, rnd), piece: keep }
   // A card's own piece that doesn't fit where it is now: the same roll picks from what does, so it's always the same one.
-  if (keep !== undefined) avoid = -1
-  const list = all.map((p, i) => [p, i] as const).filter(([p, i]) => (i !== avoid || i === all.length - 1) && fits(p))
+  if (keep !== undefined) avoid = []
+  let list = all.map((p, i) => [p, i] as const).filter(([p, i]) => (!avoid.includes(i) || i === all.length - 1) && fits(p))
+  // Only nothing left besides what the neighbours have: then anything that fits.
+  if (list.length < 2) list = all.map((p, i) => [p, i] as const).filter(([p]) => fits(p))
   let total = list.reduce((s, [p]) => s + p[1], 0) * roll
   for (const [[draw, weight], i] of list) { total -= weight; if (total <= 0) return { art: draw(c, rnd), piece: i } }
   return { art: '', piece: -1 }
