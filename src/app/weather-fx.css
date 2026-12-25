@@ -27,13 +27,19 @@
 @property --sky-top { syntax: '<color>'; inherits: true; initial-value: transparent; }
 @property --sky-bottom { syntax: '<color>'; inherits: true; initial-value: transparent; }
 @property --sky-tint { syntax: '<color>'; inherits: true; initial-value: transparent; }
-:root[data-sky] { transition: --sky-top 2s ease, --sky-bottom 2s ease, --sky-tint 2s ease; }
-@media (prefers-reduced-motion: reduce) { :root[data-sky] { transition: none; } }
+:root[data-sky][data-sky-blend] { transition: --sky-top 2s ease, --sky-bottom 2s ease, --sky-tint 2s ease; }
+@media (prefers-reduced-motion: reduce) { :root[data-sky][data-sky-blend] { transition: none; } }
 
 /* The canvas the sky is drawn on, behind the page: z-index -1 under the body, so cards (and their blur) sit over it. */
 .weather-fx { position: fixed; inset: 0; z-index: -1; width: 100vw; height: 100vh; pointer-events: none; animation: wx-sky-in 1.2s ease-out both; }
 @keyframes wx-sky-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .weather-fx { animation: none; } }
+
+/* The sky stays behind every card: the hosted apps' cards are frosted as Orbit's are (styles/glass.css), so clouds
+   blur through them instead of showing sharp, as if in front. */
+:root[data-sky] :is([data-hosted='tally'] section.day, [data-hosted='mobile'] ul.list, [data-hosted='tempo'] .panel, [data-hosted='plateful'] .card) {
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+}
 
 /* Room under the snow and the string, so neither sits on a card's title. */
 :root:is([data-snow], [data-holiday], [data-weather='rain'], [data-weather='storm'], [data-weather='fog']) .card:not([data-hosted] *) > .card-header { padding-top: 12px; min-height: 40px; }

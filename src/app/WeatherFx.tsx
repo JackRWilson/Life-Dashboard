@@ -6,7 +6,7 @@ import { extrasStore, onThemeChange, resolvedBase, setPhase, type Phase } from '
 import { useToday } from '@/core/dates'
 import { useForecast, type Forecast } from '@/modules/weather/weather'
 import { createScene, moonPhase, type Sky } from './sky/scene'
-import { decorateCards } from './sky/cards'
+import { setCardLook } from './sky/cards'
 import './weather-fx.css'
 
 /**
@@ -96,17 +96,20 @@ export function WeatherFx() {
     const set = (k: string, v: string | null) => { if (v === null) delete dataset[k]; else dataset[k] = v }
     set('sky', phase); set('weather', sky); set('snow', snowy ? '' : null); set('heavy', heavy ? '' : null); set('holiday', holiday)
     setPhase(phase)
+    // The sky's colours blend from one weather or time of day to the next, but start as they are: not from blank.
+    const blend = phase ? requestAnimationFrame(() => requestAnimationFrame(() => set('skyBlend', ''))) : 0
+    if (!phase) set('skyBlend', null)
     return () => {
+      cancelAnimationFrame(blend)
       for (const k of ['sky', 'weather', 'snow', 'heavy', 'holiday']) delete dataset[k]
       setPhase(null)
     }
   }, [phase, sky, snowy, heavy, holiday, still])
 
   const onCards = snowy ? 'snow' : sky === 'rain' || sky === 'storm' ? 'rain' : sky === 'fog' ? 'fog' : null
-  useEffect(() => {
-    if (!onCards && !holiday) return
-    return decorateCards({ weather: onCards, heavy, holiday, still })
-  }, [onCards, heavy, holiday, still])
+  // The cards keep what they have: only a layer that changes fades out and back in (sky/cards.ts).
+  useEffect(() => setCardLook({ weather: onCards, heavy: Boolean(onCards && heavy), holiday, still }), [onCards, heavy, holiday, still])
+  useEffect(() => () => setCardLook(null), [])
 
   const show = Boolean(live || holiday)
   const canvas = useRef<HTMLCanvasElement>(null)

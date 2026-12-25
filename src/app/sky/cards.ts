@@ -1,8 +1,11 @@
 /**
- * Puts the weather and holiday art on every card: Orbit's own and those of the apps it hosts (Tally's days,
- * Tempo's panels, Plateful's cards). Cards are found as pages change; each gets a number, and one stylesheet
- * draws its art in ::before (weather) and ::after (holiday), sized to it. The art may reach above a card only
- * as far as nothing would clip it, so it's never cut off at the top of a scrolling page.
+ * Puts the weather and holiday art on every card: Orbit's own and those of the apps it hosts (Tally's days and its
+ * phone list, Tempo's panels, Plateful's cards). One stylesheet draws each card's art in ::before (weather) and
+ * ::after (holiday), sized to it. The art may reach above a card only as far as nothing would clip it.
+ *
+ * What a card shows stays put: it's chosen by the card's page, kind and place (never its text, which changes as
+ * you tick things off), kept for the day (across reloads too), and only redrawn when the card really changes size.
+ * When the look changes, only the layer that changed fades out and the new one fades in.
  */
 import type { HolidayId } from '@/core/holidays'
 import { hash, holidayArt, seeded, svgUrl, weatherArt, type CardWeather, type Frame } from './cardart'
@@ -12,9 +15,11 @@ export interface CardLook { weather: CardWeather; heavy: boolean; holiday: Holid
 const SELECTOR = [
   '.card', '.home-kpi', '.hero',
   "[data-hosted='tally'] section.day",
+  "[data-hosted='mobile'] ul.list",
   "[data-hosted='tempo'] .panel",
 ].join(', ')
 const MAX_UP = 14, SIDE = 8, DEPTH = 72
+const FADE_IN = 900, FADE_OUT = 600
 
 /**
  * How much room there is above an element before something clips or covers it: its scroll container (or the
@@ -43,108 +48,201 @@ function clipRoom(el: Element, top: number): number {
   return top + window.scrollY
 }
 
-/**
- * Which card this is, in words that stay the same while the app runs: its page, its kind and its title (not its
- * place in the list, which shifts as cards come and go). Cards alike in all of that are told apart by order.
- */
-function identity(el: Element) {
-  const head = el.querySelector('h1, h2, h3, h4, header, time, b, strong')
-  // Numbers left out: a count going up (1/4 → 2/4) is still the same card.
-  const label = (head?.textContent ?? el.textContent ?? '').replace(/\d+/g, '#').trim().slice(0, 40)
-  return `${location.pathname}|${el.className}|${label}`
-}
-
-// Shared by every run (the layers change, so a new run starts): which cards are tagged, and the decoration each
-// card was given today, so it keeps it until the page is reloaded or the day changes.
-const ids = new WeakMap<Element, number>()
-const tagged = new Set<Element>()
-const chosen = new Map<string, number>()
-let nextId = 1, running = 0, readyAt = 0
-const FADE_IN = 900, FADE_OUT = 600
-
-const keyframes = () => {
-  if (document.getElementById('orbit-card-weather-keys')) return
-  const st = document.createElement('style')
-  st.id = 'orbit-card-weather-keys'
-  st.textContent = '@keyframes wx-in { from { opacity: 0; } } @keyframes wx-out { to { opacity: 0; } }'
-  document.head.append(st)
-}
-
-export function decorateCards(look: CardLook) {
-  keyframes()
-  running++
-  const sheet = document.createElement('style')
-  sheet.className = 'orbit-card-weather'
-  document.head.append(sheet)
-  const rules = new Map<number, { key: string; css: string }>()
-  /** Cards that were static before we made them relative, so the art sits on them. */
-  const lifted = new WeakSet<Element>()
-  let timer = 0, stopped = false
-  const sizes = new ResizeObserver(() => schedule())
-  const fade = look.still ? '' : ` animation: wx-in ${FADE_IN}ms ease-out both;`
-
-  function scan() {
-    timer = 0
-    if (stopped) return
-    const found = [...document.querySelectorAll(SELECTOR)].filter((el) => !el.parentElement?.closest(SELECTOR))
-    const seen = new Set<number>(), count = new Map<string, number>(), day = new Date().toDateString()
-    let before = -1
-    for (const el of found) {
-      const rect = el.getBoundingClientRect()
-      if (rect.width < 60 || rect.height < 30) continue
-      let id = ids.get(el)
-      if (!id) { id = nextId++; ids.set(el, id) }
-      if (el.getAttribute('data-wx') !== String(id)) el.setAttribute('data-wx', String(id))
-      tagged.add(el)
-      sizes.observe(el)
-      seen.add(id)
-      const who = identity(el), nth = (count.get(who) ?? 0) + 1
-      count.set(who, nth)
-      const seed = hash(`${who}|${nth}`), pickKey = `${day}|${look.holiday}|${who}|${nth}`
-      const cs = getComputedStyle(el)
-      const clips = cs.overflowX !== 'visible' || cs.overflowY !== 'visible'
-      const up = clips ? 0 : Math.max(0, Math.min(MAX_UP, Math.floor(roomAbove(el, rect))))
-      const frame: Frame = { w: Math.round(rect.width), h: Math.round(rect.height), ox: clips ? 0 : SIDE, oy: up, r: parseFloat(cs.borderTopLeftRadius) || 0, still: look.still, hosted: !!el.closest('[data-hosted]') }
-      const key = `${frame.w}|${Math.min(frame.h, DEPTH)}|${frame.oy}|${frame.ox}|${frame.r}|${seed}|${chosen.get(pickKey)}`
-      if (rules.get(id)?.key === key) { before = chosen.get(pickKey) ?? -1; continue }
-      const height = frame.oy + Math.min(frame.h, DEPTH)
-      const weather = svgUrl(frame, height, weatherArt(frame, seeded(seed), look.weather, look.heavy))
-      const deco = look.holiday ? holidayArt(frame, seeded(seed ^ 0x9e3779b9), look.holiday, before, chosen.get(pickKey)) : { art: '', piece: -1 }
-      if (look.holiday) chosen.set(pickKey, deco.piece)
-      const holiday = svgUrl(frame, height, deco.art)
-      const sel = `[data-wx="${id}"]`, box = `content: ''; position: absolute; pointer-events: none; left: ${-frame.ox}px; top: ${-frame.oy}px; width: ${frame.w + frame.ox * 2}px; height: ${height}px; background-repeat: no-repeat;${fade}`
-      if (cs.position === 'static') lifted.add(el)
-      let css = lifted.has(el) ? `${sel} { position: relative; }\n` : ''
-      if (weather) css += `${sel}::before { ${box} z-index: 5; background-image: ${weather}; filter: drop-shadow(0 1px 1px rgb(40 60 90 / 0.2)); }\n`
-      if (holiday) css += `${sel}::after { ${box} z-index: 6; background-image: ${holiday}; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.2)); }\n`
-      rules.set(id, { key: `${frame.w}|${Math.min(frame.h, DEPTH)}|${frame.oy}|${frame.ox}|${frame.r}|${seed}|${chosen.get(pickKey)}`, css })
-      before = deco.piece
+/** Still sliding or rising into place (it, or what it's in): measured once it lands, so the art doesn't jump. */
+function moving(el: Element) {
+  for (let a: Element | null = el; a && a !== document.body; a = a.parentElement) {
+    for (const an of a.getAnimations()) {
+      if (an.playState === 'running' && Number.isFinite(an.effect?.getTiming().iterations ?? Infinity)) return true
     }
-    for (const id of rules.keys()) if (!seen.has(id)) rules.delete(id)
-    for (const el of tagged) if (!el.isConnected) { tagged.delete(el); sizes.unobserve(el) }
-    const text = [...rules.values()].map((r) => r.css).join('')
-    if (sheet.textContent !== text) sheet.textContent = text
   }
+  return false
+}
 
-  function schedule() { if (!timer && !stopped) timer = window.setTimeout(scan, Math.max(160, readyAt - Date.now())) }
-  const changes = new MutationObserver(schedule)
-  changes.observe(document.body, { childList: true, subtree: true })
-  window.addEventListener('resize', schedule)
-  // Cards slide in when a page opens: measure them again once they've landed.
-  document.addEventListener('animationend', schedule, true)
-  if (Date.now() < readyAt) schedule(); else scan()
+/** The kind of card: its page, the app it's in, and its tag and first class. Its place among its kind is added. */
+const kindOf = (el: Element) => `${location.pathname}|${el.closest('[data-hosted]')?.getAttribute('data-hosted') ?? ''}|${el.tagName}.${el.classList[0] ?? ''}`
 
-  return () => {
-    stopped = true; running--
-    clearTimeout(timer); changes.disconnect(); sizes.disconnect()
-    window.removeEventListener('resize', schedule); document.removeEventListener('animationend', schedule, true)
-    // The old look fades out before the new one fades in.
-    const out = look.still ? 0 : FADE_OUT
-    if (out) sheet.textContent += `[data-wx]::before, [data-wx]::after { animation: wx-out ${out}ms ease-in forwards !important; }`
-    readyAt = Date.now() + out
-    setTimeout(() => {
-      sheet.remove()
-      if (!running) for (const el of tagged) el.removeAttribute('data-wx')
-    }, out)
+/** The decoration each card was given today, kept across reloads until the day changes. */
+const PICKS = 'life.cardDecor'
+let picks: { day: string; map: Record<string, number> } | null = null
+function pickFor(key: string): number | undefined {
+  const day = new Date().toDateString()
+  if (picks?.day !== day) {
+    try { picks = JSON.parse(localStorage.getItem(PICKS) ?? 'null') } catch { picks = null }
+    if (picks?.day !== day) picks = { day, map: {} }
   }
+  return picks.map[key]
+}
+function keepPick(key: string, piece: number) {
+  if (!picks) return
+  picks.map[key] = piece
+  try { localStorage.setItem(PICKS, JSON.stringify(picks)) } catch { /* full or blocked: kept for this visit */ }
+}
+
+interface Card {
+  id: number
+  /** Its kind and place: what its art and decoration are chosen by. */
+  key: string
+  /** What its art was drawn for: the card's size and room, and each layer's look. */
+  drawn?: Frame
+  weather?: string
+  holiday?: string
+  css: string
+  /** Until when its rule carries the fade-in; after that the fade is left out, so showing it again doesn't replay it. */
+  fadeUntil?: number
+}
+
+const cards = new WeakMap<Element, Card>()
+const tagged = new Set<Element>()
+/** When each card's art for a layer was first shown: it fades in once, never again for the same look. */
+const shownAt = new Map<string, number>()
+let nextId = 1
+let look: CardLook | null = null
+let pending: CardLook | null = null
+let fading = 0, timer = 0
+let sheet: HTMLStyleElement | null = null, outSheet: HTMLStyleElement | null = null
+let changes: MutationObserver | null = null, sizes: ResizeObserver | null = null
+
+const weatherKey = (l: CardLook | null) => (l?.weather ? `${l.weather}|${l.heavy}` : '')
+const holidayKey = (l: CardLook | null) => l?.holiday ?? ''
+
+/** Shows this look on the cards, or none. Only a layer that changes fades out and back in. */
+export function setCardLook(next: CardLook | null) {
+  if (next && !next.weather && !next.holiday) next = null
+  const showing = fading ? pending : look
+  if (same(showing, next)) return
+  pending = next
+  const was = look, still = next?.still ?? was?.still ?? true
+  const wOut = !!weatherKey(was) && weatherKey(was) !== weatherKey(next)
+  const hOut = !!holidayKey(was) && holidayKey(was) !== holidayKey(next)
+  clearTimeout(fading)
+  if (still || !(wOut || hOut)) { fading = 0; apply(next); return }
+  ensureSheets()
+  outSheet!.textContent =
+    (wOut ? `[data-wx]::before { animation: wx-out ${FADE_OUT}ms ease-in forwards !important; }` : '') +
+    (hOut ? `[data-wx]::after { animation: wx-out ${FADE_OUT}ms ease-in forwards !important; }` : '')
+  fading = window.setTimeout(() => { fading = 0; apply(pending) }, FADE_OUT)
+}
+
+const same = (a: CardLook | null, b: CardLook | null) =>
+  weatherKey(a) === weatherKey(b) && holidayKey(a) === holidayKey(b) && (!a || !b || a.still === b.still)
+
+function ensureSheets() {
+  if (sheet) return
+  const keys = document.createElement('style')
+  keys.textContent = '@keyframes wx-in { from { opacity: 0; } } @keyframes wx-out { to { opacity: 0; } }'
+  sheet = document.createElement('style'); outSheet = document.createElement('style')
+  document.head.append(keys, sheet, outSheet)
+}
+
+function apply(next: CardLook | null) {
+  const was = look
+  look = next
+  if (outSheet) outSheet.textContent = ''
+  for (const k of [...shownAt.keys()]) {
+    if (k.startsWith('w|') && weatherKey(was) !== weatherKey(next)) shownAt.delete(k)
+    if (k.startsWith('h|') && holidayKey(was) !== holidayKey(next)) shownAt.delete(k)
+  }
+  if (!next) { stop(); return }
+  ensureSheets()
+  if (!changes) {
+    changes = new MutationObserver(schedule)
+    changes.observe(document.body, { childList: true, subtree: true })
+    sizes = new ResizeObserver(schedule)
+    window.addEventListener('resize', schedule)
+    // Cards slide in when a page opens: drawn once they've landed.
+    document.addEventListener('animationend', schedule, true)
+    document.addEventListener('transitionend', schedule, true)
+  }
+  scan()
+}
+
+function stop() {
+  clearTimeout(timer); timer = 0
+  changes?.disconnect(); sizes?.disconnect(); changes = sizes = null
+  window.removeEventListener('resize', schedule)
+  document.removeEventListener('animationend', schedule, true)
+  document.removeEventListener('transitionend', schedule, true)
+  if (sheet) sheet.textContent = ''
+  for (const el of tagged) { el.removeAttribute('data-wx'); el.removeAttribute('data-wx-lift'); const c = cards.get(el); if (c) { c.css = ''; c.drawn = undefined } }
+  tagged.clear()
+}
+
+function schedule() { if (!timer && look) timer = window.setTimeout(scan, 160) }
+
+/** Redrawn only when the card has really changed: a few pixels' growth just stretches the art a little. */
+function changed(a: Frame | undefined, b: Frame) {
+  if (!a) return true
+  if (a.ox !== b.ox || a.oy !== b.oy || a.r !== b.r || a.still !== b.still || a.hosted !== b.hosted) return true
+  return Math.abs(a.w - b.w) > Math.max(6, a.w * 0.04) || Math.abs(Math.min(a.h, DEPTH) - Math.min(b.h, DEPTH)) > 6
+}
+
+function scan() {
+  timer = 0
+  if (!look || !sheet) return
+  const found = [...document.querySelectorAll(SELECTOR)].filter((el) => !el.parentElement?.closest(SELECTOR))
+  // Places already held by cards on screen; a new card takes the first free place of its kind.
+  const taken = new Set<string>()
+  for (const el of found) { const c = cards.get(el); if (c) taken.add(c.key) }
+  const now = Date.now(), wKey = weatherKey(look), hKey = holidayKey(look)
+  let before = -1, waiting = false, css = ''
+  for (const el of found) {
+    const rect = el.getBoundingClientRect()
+    if (rect.width < 60 || rect.height < 30) { before = -1; continue }
+    let card = cards.get(el)
+    if (!card) {
+      const kind = kindOf(el)
+      let nth = 1
+      while (taken.has(`${kind}|${nth}`)) nth++
+      card = { id: nextId++, key: `${kind}|${nth}`, css: '' }
+      taken.add(card.key)
+      cards.set(el, card)
+    }
+    if (el.getAttribute('data-wx') !== String(card.id)) el.setAttribute('data-wx', String(card.id))
+    tagged.add(el)
+    sizes?.observe(el)
+    const pick = hKey ? pickFor(`${hKey}|${card.key}`) : undefined
+    // Still landing: keep what it has (if anything) and look again once it's still.
+    if (moving(el)) { waiting = true; css += card.css; before = pick ?? -1; continue }
+
+    const cs = getComputedStyle(el)
+    const clips = cs.overflowX !== 'visible' || cs.overflowY !== 'visible'
+    const up = clips ? 0 : Math.max(0, Math.min(MAX_UP, Math.floor(roomAbove(el, rect))))
+    const frame: Frame = { w: Math.round(rect.width), h: Math.round(rect.height), ox: clips ? 0 : SIDE, oy: up, r: parseFloat(cs.borderTopLeftRadius) || 0, still: look.still, hosted: !!el.closest('[data-hosted]') }
+    if (!changed(card.drawn, frame) && card.weather === wKey && card.holiday === hKey && card.css) {
+      if (card.fadeUntil && now > card.fadeUntil) { card.css = card.css.replace(/ animation: wx-in [^;]*;/g, ''); card.fadeUntil = 0 }
+      css += card.css; before = pick ?? -1; continue
+    }
+    if (changed(card.drawn, frame)) card.drawn = frame
+    const f = card.drawn!
+    const seed = hash(card.key), height = f.oy + Math.min(f.h, DEPTH)
+    const weather = svgUrl(f, height, weatherArt(f, seeded(seed), look.weather, look.heavy))
+    let holiday = ''
+    if (look.holiday) {
+      const deco = holidayArt(f, seeded(seed ^ 0x9e3779b9), look.holiday, before, pick)
+      if (pick === undefined) keepPick(`${hKey}|${card.key}`, deco.piece)
+      before = pick ?? deco.piece
+      holiday = svgUrl(f, height, deco.art)
+    } else before = -1
+    card.weather = wKey; card.holiday = hKey
+    const sel = `[data-wx="${card.id}"]`
+    const box = `content: ''; position: absolute; pointer-events: none; left: ${-f.ox}px; right: ${-f.ox}px; top: ${-f.oy}px; height: ${height}px; background-size: 100% 100%; background-repeat: no-repeat;`
+    const fade = (layer: string) => {
+      if (look!.still) return ''
+      const k = `${layer}|${card.key}`, at = shownAt.get(k) ?? now
+      shownAt.set(k, at)
+      if (now - at >= FADE_IN + 200) return ''
+      card!.fadeUntil = Math.max(card!.fadeUntil ?? 0, at + FADE_IN + 200)
+      return ` animation: wx-in ${FADE_IN}ms ease-out both;`
+    }
+    let rule = cs.position === 'static' || el.hasAttribute('data-wx-lift') ? `${sel} { position: relative; }\n` : ''
+    if (rule) el.setAttribute('data-wx-lift', '')
+    if (weather) rule += `${sel}::before { ${box} z-index: 2; background-image: ${weather}; filter: drop-shadow(0 1px 1px rgb(40 60 90 / 0.2));${fade('w')} }\n`
+    if (holiday) rule += `${sel}::after { ${box} z-index: 3; background-image: ${holiday}; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.2));${fade('h')} }\n`
+    card.css = rule
+    css += rule
+  }
+  for (const el of tagged) if (!el.isConnected) { tagged.delete(el); sizes?.unobserve(el) }
+  if (sheet.textContent !== css) sheet.textContent = css
+  // Something was still landing and may not say when it's done (a script's animation): look again soon.
+  if (waiting && !timer) timer = window.setTimeout(scan, 300)
 }

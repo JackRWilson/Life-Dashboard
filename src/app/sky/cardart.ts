@@ -420,7 +420,9 @@ export function holidayArt(c: Frame, rnd: Rnd, id: HolidayId, avoid = -1, keep?:
   const tight = c.oy < 3, all = PIECES[id]
   const fits = ([, , min, where = 'hang']: Piece) => (tight ? where === 'corner' : c.hosted ? where !== 'hang' : !min || c.w >= min)
   const roll = rnd()
-  if (keep !== undefined) { const p = all[keep]; return p && fits(p) ? { art: p[0](c, rnd), piece: keep } : { art: '', piece: keep } }
+  if (keep !== undefined && all[keep] && fits(all[keep])) return { art: all[keep][0](c, rnd), piece: keep }
+  // A card's own piece that doesn't fit where it is now: the same roll picks from what does, so it's always the same one.
+  if (keep !== undefined) avoid = -1
   const list = all.map((p, i) => [p, i] as const).filter(([p, i]) => (i !== avoid || i === all.length - 1) && fits(p))
   let total = list.reduce((s, [p]) => s + p[1], 0) * roll
   for (const [[draw, weight], i] of list) { total -= weight; if (total <= 0) return { art: draw(c, rnd), piece: i } }
@@ -435,4 +437,4 @@ export function weatherArt(c: Frame, rnd: Rnd, kind: CardWeather, heavy: boolean
 }
 
 export const svgUrl = (c: Frame, height: number, inner: string) =>
-  inner ? `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${f(c.w + c.ox * 2)}" height="${f(height)}" viewBox="0 0 ${f(c.w + c.ox * 2)} ${f(height)}">${inner}</svg>`)}")` : ''
+  inner ? `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${f(c.w + c.ox * 2)}" height="${f(height)}" viewBox="0 0 ${f(c.w + c.ox * 2)} ${f(height)}" preserveAspectRatio="none">${inner}</svg>`)}")` : ''
