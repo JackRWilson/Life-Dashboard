@@ -76,6 +76,12 @@
    Orbit's bar is frosted, which makes it what a fixed element inside it is placed against: so the clock sits on top
    of the bar, exactly as wide, rather than offset by the sidebar twice. The page leaves room for it at its end. */
 .orbit-bar [data-hosted='tempo'] .status.wk { position: fixed; left: 0; right: 0; bottom: 100%; padding-bottom: 0; }
+/* The bar under it then says which workout it is, its block and the week's progress (Tempo's #status-sum). */
+.orbit-bar [data-hosted='tempo'] .status-sum:not([hidden]) { display: flex; }
+/* Of the two lent to the bar, only the one in it takes its width: the clock rises above it, the summary is off outside workouts. */
+.orbit-bar .sb-app > .lent:has(> .status.wk) { display: contents; }
+.orbit-bar .sb-app > .lent:has(> .status-sum[hidden]) { display: none; }
+.orbit-bar [data-hosted='tempo'] .status-sum b { color: var(--ink); font-weight: 600; }
 /* Out here it's outside Tempo's page, so it needs the dashboard's font too (not Tempo's typewriter one). */
 .orbit-bar [data-hosted='tempo'] { --mono: var(--font); }
 /* A phone on its side has little height to spare: a lower clock bar. */

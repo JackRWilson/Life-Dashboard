@@ -15,7 +15,10 @@ export default function TempoPage() {
   const [app, setApp] = useState<HostedApp | null>(null)
   useEffect(() => void start().then(setApp, () => {}), [])
   // Tempo's status line (and its workout clock) goes in Orbit's bottom bar.
-  const lent = useLentToBar(app, '#status', useWide())
+  const wide = useWide()
+  const lent = useLentToBar(app, '#status', wide)
+  // During a workout, what it is stays in the bar under its clock.
+  useLentToBar(app, '#status-sum', wide)
   // Garmin's advice beside Today and Progress, where there's room for it.
   const { hash } = useLocation()
   const coach = useMedia('(min-width: 1360px)') && ['', '#today', '#progress'].includes(hash)
