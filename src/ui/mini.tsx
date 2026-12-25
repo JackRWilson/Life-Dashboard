@@ -82,7 +82,7 @@ export function MiniLine({ dots, xMin, xMax, yMin, yMax, label, height = 64, tic
         {dots.map((d, i) => (
           <g key={i} className={d.now ? 'mini-now' : undefined}>
             {d.above && <text x={x(d.x)} y={y(d.y) - 7} className="mini-above">{d.above}</text>}
-            <circle cx={x(d.x)} cy={y(d.y)} r={i === at || d.now ? 5 : 4} className="mini-dot" style={d.color ? { fill: d.color } : undefined} />
+            <circle cx={x(d.x)} cy={y(d.y)} r={d.now ? 5 : i === at ? 4 : 3} className="mini-dot" style={d.color ? { fill: d.color } : undefined} />
           </g>
         ))}
         <rect x={0} y={0} width={W} height={height} fill="transparent" />

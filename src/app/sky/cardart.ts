@@ -131,8 +131,11 @@ function fog(c: Frame, rnd: Rnd): string {
 // ---------- holiday pieces ----------
 
 /** Swags of wire (or twine, or garland) across the card's top, with points to hang things from. */
+/** On a card whose top-left has its title or date in reach (the apps' cards, or none above it), the right part only. */
+const crowded = (c: Frame) => c.hosted || c.oy < 3
 function swags(c: Frame, rnd: Rnd, span = 1) {
-  const width = c.w * span - 16, x0 = c.ox + (c.w - width) / 2, n = Math.max(1, Math.round(width / between(rnd, 90, 150))), sag = between(rnd, 5, 9), y0 = c.oy + 1.5
+  if (crowded(c)) span = Math.min(span, 0.55)
+  const width = c.w * span - 16, x0 = crowded(c) ? c.ox + c.w - width - 10 : c.ox + (c.w - width) / 2, n = Math.max(1, Math.round(width / between(rnd, 90, 150))), sag = between(rnd, 5, 9), y0 = c.oy + 1.5
   const at = (t: number): [number, number] => { const k = t * n, i = Math.min(n - 1, Math.floor(k)), u = k - i; return [x0 + (width * (i + u)) / n, y0 + 4 * sag * u * (1 - u)] }
   const path = Array.from({ length: n }, (_, i) => `M${f(x0 + (width * i) / n)} ${f(y0)} Q${f(x0 + (width * (i + 0.5)) / n)} ${f(y0 + sag * 2)} ${f(x0 + (width * (i + 1)) / n)} ${f(y0)}`).join('')
   const hooks = Array.from({ length: n + 1 }, (_, i) => [x0 + (width * i) / n, y0] as [number, number])
@@ -163,6 +166,26 @@ function garland(c: Frame, rnd: Rnd): string {
   return art
 }
 
+function tinsel(c: Frame, rnd: Rnd): string {
+  const sw = swags(c, rnd, between(rnd, 0.7, 1)), [base, light, dark] = pick(rnd, [['#e6c35c', '#fff3c4', '#a8801f'], ['#cfd5e0', '#ffffff', '#8a93a6'], ['#d81b36', '#ff9aa8', '#8e0b1f'], ['#2f8a45', '#a8e6b4', '#1d5c2e']])
+  // A fluffy strand: short shiny threads sticking out all round the swag, dark ones underneath, bright ones on top.
+  const steps = Math.round((c.w * 1.1) / 1.4)
+  const layer = (col: string, len: number, width: number, n: number) => {
+    let d = ''
+    for (let i = 0; i < n; i++) {
+      const [x, y] = sw.at((i + rnd()) / n), a = rnd() * TAU, l = len * between(rnd, 0.5, 1)
+      d += `M${f(x)} ${f(y + 1)}l${f(Math.cos(a) * l)} ${f(Math.sin(a) * l)}`
+    }
+    return `<path d="${d}" stroke="${col}" stroke-width="${width}" stroke-linecap="round" fill="none"/>`
+  }
+  let art = layer(dark, 4.4, 0.9, steps) + layer(base, 4, 0.8, steps) + layer(light, 3, 0.6, Math.round(steps * 0.6))
+  for (let i = 0; i < sw.n * 5; i++) {
+    const [x, y] = sw.at((i + rnd()) / (sw.n * 5))
+    art += `<circle cx="${f(x + between(rnd, -2, 2))}" cy="${f(y + 1 + between(rnd, -2, 2))}" r="${f(between(rnd, 0.5, 0.9))}" fill="#fff">${twinkle(c.still, rnd, 0, 1)}</circle>`
+  }
+  return art
+}
+
 function bow(x: number, y: number, s: number, col: string): string {
   const d = (k: number) => f(k * s)
   return `<g fill="${col}" stroke="rgb(0 0 0 / .2)" stroke-width=".4"><path d="M${f(x)} ${f(y)} C${f(x - 10 * s)} ${f(y - 8 * s)} ${f(x - 13 * s)} ${f(y + 4 * s)} ${f(x)} ${f(y)}Z"/><path d="M${f(x)} ${f(y)} C${f(x + 10 * s)} ${f(y - 8 * s)} ${f(x + 13 * s)} ${f(y + 4 * s)} ${f(x)} ${f(y)}Z"/>
@@ -170,7 +193,7 @@ function bow(x: number, y: number, s: number, col: string): string {
 }
 
 function wreath(c: Frame, rnd: Rnd): string {
-  const R = Math.min(14, c.w * 0.07 + 6), cx = c.ox + c.w * between(rnd, 0.42, 0.62), cy = Math.max(R + 1, c.oy + R * 0.35)
+  const R = Math.min(crowded(c) ? 10 : 14, c.w * 0.07 + 6), cx = c.ox + c.w * (crowded(c) && c.w > 40 ? between(rnd, 0.68, 0.8) : between(rnd, 0.42, 0.62)), cy = Math.max(R + 1, c.oy + R * 0.35)
   let art = `<line x1="${f(cx)}" y1="${f(c.oy - Math.min(c.oy, 4))}" x2="${f(cx)}" y2="${f(cy - R)}" stroke="#b0122a" stroke-width="1.4"/>`
   art += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(R * 0.72)}" fill="none" stroke="#1d5c2e" stroke-width="${f(R * 0.55)}"/>`
   for (let i = 0; i < 26; i++) {
@@ -190,9 +213,9 @@ function holly(c: Frame, rnd: Rnd): string {
 
 function baubles(c: Frame, rnd: Rnd, colors: string[]): string {
   let art = ''
-  const n = c.w < 220 ? 2 : 2 + Math.floor(rnd() * 3)
+  const n = c.w < 220 || crowded(c) ? 2 : 2 + Math.floor(rnd() * 3)
   for (let i = 0; i < n; i++) {
-    const x = c.ox + c.w * between(rnd, 0.3, 0.75) + (i - n / 2) * 14, len = between(rnd, 3, 12), r = between(rnd, 3.5, 5.2), col = pick(rnd, colors), y = c.oy + len
+    const x = c.ox + c.w * (crowded(c) ? between(rnd, 0.66, 0.82) : between(rnd, 0.3, 0.75)) + (i - n / 2) * 14, len = between(rnd, 3, 12), r = between(rnd, 3.5, 5.2), col = pick(rnd, colors), y = c.oy + len
     art += `<g><line x1="${f(x)}" y1="${c.oy}" x2="${f(x)}" y2="${f(y)}" stroke="#b38f3a" stroke-width=".5"/><rect x="${f(x - 1.3)}" y="${f(y - 0.5)}" width="2.6" height="2" rx=".4" fill="#c9a227"/>
 <circle cx="${f(x)}" cy="${f(y + 1.5 + r)}" r="${f(r)}" fill="${col}"/><circle cx="${f(x)}" cy="${f(y + 1.5 + r)}" r="${f(r)}" fill="url(#shine)"/>${sway(c.still, rnd, x, c.oy, 7)}</g>`
   }
@@ -442,28 +465,28 @@ function shamrock(c: Frame, rnd: Rnd): string {
 }
 
 /**
- * [draw, weight, narrowest card it suits, where it goes]: 'hang' pieces hang into the card's top (only Orbit's
- * cards, which leave room); 'sit' pieces sit on its top edge; 'corner' ones keep to a corner (all a card that
- * clips itself gets, with 'any', which sit just inside the top if there's no room above).
+ * [draw, weight, narrowest card it suits, where it goes]: 'hang' pieces (strings of lights, tinsel, garlands,
+ * baubles) hang along the card's top, along its right part where a title or date is at the left; 'sit' pieces sit on
+ * its top edge (only with room above); 'corner' ones keep to a corner; 'any' sit just inside the top without room.
  */
 type Piece = [(c: Frame, rnd: Rnd) => string, number, number?, ('hang' | 'sit' | 'corner' | 'any')?]
 const XMAS_LIGHTS = [['#ff4040', '#ffc83d', '#4fa8ff', '#4fdc72', '#ff7ad1'], ['#ffe6a8'], ['#ff4040', '#f5f5f5'], ['#9fd3ff', '#f5f5f5']]
-const NONE: Piece = [() => '', 3, 0, 'corner']
+const NONE: Piece = [() => '', 0, 0, 'corner']
 const PIECES: Record<HolidayId, Piece[]> = {
-  christmas: [[(c, r) => presents(c, r, [['#c8102e', '#f2c14e'], ['#1f6d33', '#e9e9ef'], ['#2a6fd6', '#e9e9ef'], ['#f2c14e', '#c8102e']]), 3, 0, 'any'], [(c, r) => lights(c, r, XMAS_LIGHTS), 3, 160], [garland, 2, 160], [wreath, 2], [holly, 2, 0, 'corner'], [(c, r) => baubles(c, r, ['#d81b36', '#2a6fd6', '#f2c14e', '#e9e9ef', '#2f8a45']), 3],
-    [candyCane, 2, 0, 'corner'], [bells, 2, 0, 'corner'], [poinsettia, 2, 0, 'corner'], [(c, r) => starOrnament(c, r, ['#f2c14e', '#e3b341', '#d81b36']), 2, 0, 'corner'], [stocking, 2, 0, 'corner'], [smallWreath, 2, 0, 'corner'], NONE],
-  halloween: [[(c, r) => lights(c, r, [['#ff8a1f', '#a35cff', '#7dff6a'], ['#ff8a1f']], '#111'), 2, 160], [web, 3, 0, 'corner'], [(c, r) => pumpkin(c, r, true), 3, 0, 'any'], [(c, r) => starOrnament(c, r, ['#ff8a1f', '#a35cff']), 1, 0, 'corner'], [bats, 2], NONE],
-  thanksgiving: [[(c, r) => strung(c, r, (x, y, i) => `<path d="${leafD(x, y + 5, 9)}" fill="${AUTUMN[i % AUTUMN.length]}" transform="rotate(${(i * 37) % 60 - 30} ${f(x)} ${f(y + 5)})"/>`, '#a7865f', 5), 3, 160], [leafPile, 3, 0, 'corner'], [(c, r) => pumpkin(c, r, false), 2, 0, 'any'], NONE],
-  newyear: [[(c, r) => strung(c, r, (x, y, i) => `<path d="${starD(x, y + 4, 3)}" fill="${i % 2 ? '#e8e8ef' : '#e6c35c'}"/>`, '#c9a227', 4), 2, 160], [(c, r) => baubles(c, r, ['#e6c35c', '#d9d9e0', '#c9a227', '#20232a']), 3], [(c, r) => streamers(c, r, ['#e6c35c', '#d9d9e0', '#b88cff']), 2, 0, 'corner'], [(c, r) => confettiTop(c, r, ['#e6c35c', '#d9d9e0', '#ff6bd6', '#7af0ff']), 3, 0, 'corner'], NONE],
-  valentine: [[(c, r) => strung(c, r, (x, y, i) => `<line x1="${f(x)}" y1="${f(y)}" x2="${f(x)}" y2="${f(y + 2)}" stroke="#a7865f" stroke-width=".5"/><path d="${heartD(x, y + 2, 7)}" fill="${['#e63950', '#ff8fa3', '#c9184a'][i % 3]}"/>`), 3, 160], [(c, r) => bow(seat(c, r), c.oy + 3, 0.8, '#e63950'), 2], [rose, 3, 0, 'corner'], [hearts, 2, 0, 'corner'], NONE],
-  stpatrick: [[(c, r) => pennants(c, r, ['#1f8a3b', '#f4f1e6', '#e8a33a']), 3, 160], [(c, r) => strung(c, r, (x, y) => shamrockAt(x, y + 5, 3.2)), 2, 160], [coins, 3, 0, 'corner'], [shamrock, 2, 0, 'corner'], NONE],
-  easter: [[(c, r) => pennants(c, r, ['#ffc8dd', '#bde0fe', '#fff1a8', '#c8f7c5', '#e2c6ff']), 3, 160], [eggs, 3, 0, 'any'], [(c, r) => strung(c, r, (x, y, i) => blossom(x, y + 3, ['#ffc8dd', '#fff', '#e2c6ff'][i % 3]!), '#7fb36a', 5), 2, 160], [ears, 2, 0, 'sit'], NONE],
-  july4: [[flag, 3, 0, 'corner'], [(c, r) => starOrnament(c, r, ['#c8102e', '#f5f5f5', '#1f3c88']), 2, 0, 'corner'], [fan, 3], [(c, r) => pennants(c, r, ['#c8102e', '#f5f5f5', '#1f3c88']), 3, 160], [(c, r) => strung(c, r, (x, y, i) => `<path d="${starD(x, y + 4, 3.2)}" fill="${['#c8102e', '#f5f5f5', '#1f3c88'][i % 3]}" stroke="rgb(0 0 0 / .15)" stroke-width=".3"/>`), 2, 160], NONE],
-  own: [[(c, r) => presents(c, r, [['#ef476f', '#ffd166'], ['#118ab2', '#ffd166'], ['#9b5de5', '#06d6a0']]), 2, 0, 'any'], [(c, r) => pennants(c, r, ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#9b5de5']), 3, 160], [balloons, 3, 0, 'sit'], [(c, r) => confettiTop(c, r, ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#9b5de5']), 2, 0, 'corner'], [(c, r) => bow(seat(c, r), c.oy + 3, 0.8, pick(r, ['#ef476f', '#118ab2', '#9b5de5'])), 2], NONE],
+  christmas: [[(c, r) => presents(c, r, [['#c8102e', '#f2c14e'], ['#1f6d33', '#e9e9ef'], ['#2a6fd6', '#e9e9ef'], ['#f2c14e', '#c8102e']]), 4, 0, 'any'], [(c, r) => lights(c, r, XMAS_LIGHTS), 6, 120], [garland, 3, 120], [wreath, 2], [holly, 1, 0, 'corner'], [(c, r) => baubles(c, r, ['#d81b36', '#2a6fd6', '#f2c14e', '#e9e9ef', '#2f8a45']), 3],
+    [candyCane, 1, 0, 'corner'], [bells, 1, 0, 'corner'], [poinsettia, 1, 0, 'corner'], [(c, r) => starOrnament(c, r, ['#f2c14e', '#e3b341', '#d81b36']), 1, 0, 'corner'], [stocking, 1, 0, 'corner'], [smallWreath, 1, 0, 'corner'], [tinsel, 5, 120], NONE],
+  halloween: [[(c, r) => lights(c, r, [['#ff8a1f', '#a35cff', '#7dff6a'], ['#ff8a1f']], '#111'), 2, 120], [web, 3, 0, 'corner'], [(c, r) => pumpkin(c, r, true), 3, 0, 'any'], [(c, r) => starOrnament(c, r, ['#ff8a1f', '#a35cff']), 1, 0, 'corner'], [bats, 2], NONE],
+  thanksgiving: [[(c, r) => strung(c, r, (x, y, i) => `<path d="${leafD(x, y + 5, 9)}" fill="${AUTUMN[i % AUTUMN.length]}" transform="rotate(${(i * 37) % 60 - 30} ${f(x)} ${f(y + 5)})"/>`, '#a7865f', 5), 3, 120], [leafPile, 3, 0, 'corner'], [(c, r) => pumpkin(c, r, false), 2, 0, 'any'], NONE],
+  newyear: [[(c, r) => strung(c, r, (x, y, i) => `<path d="${starD(x, y + 4, 3)}" fill="${i % 2 ? '#e8e8ef' : '#e6c35c'}"/>`, '#c9a227', 4), 2, 120], [(c, r) => baubles(c, r, ['#e6c35c', '#d9d9e0', '#c9a227', '#20232a']), 3], [(c, r) => streamers(c, r, ['#e6c35c', '#d9d9e0', '#b88cff']), 2, 0, 'corner'], [(c, r) => confettiTop(c, r, ['#e6c35c', '#d9d9e0', '#ff6bd6', '#7af0ff']), 3, 0, 'corner'], NONE],
+  valentine: [[(c, r) => strung(c, r, (x, y, i) => `<line x1="${f(x)}" y1="${f(y)}" x2="${f(x)}" y2="${f(y + 2)}" stroke="#a7865f" stroke-width=".5"/><path d="${heartD(x, y + 2, 7)}" fill="${['#e63950', '#ff8fa3', '#c9184a'][i % 3]}"/>`), 3, 120], [(c, r) => bow(seat(c, r), c.oy + 3, 0.8, '#e63950'), 2], [rose, 3, 0, 'corner'], [hearts, 2, 0, 'corner'], NONE],
+  stpatrick: [[(c, r) => pennants(c, r, ['#1f8a3b', '#f4f1e6', '#e8a33a']), 3, 120], [(c, r) => strung(c, r, (x, y) => shamrockAt(x, y + 5, 3.2)), 2, 120], [coins, 3, 0, 'corner'], [shamrock, 2, 0, 'corner'], NONE],
+  easter: [[(c, r) => pennants(c, r, ['#ffc8dd', '#bde0fe', '#fff1a8', '#c8f7c5', '#e2c6ff']), 3, 120], [eggs, 3, 0, 'any'], [(c, r) => strung(c, r, (x, y, i) => blossom(x, y + 3, ['#ffc8dd', '#fff', '#e2c6ff'][i % 3]!), '#7fb36a', 5), 2, 120], [ears, 2, 0, 'sit'], NONE],
+  july4: [[flag, 3, 0, 'corner'], [(c, r) => starOrnament(c, r, ['#c8102e', '#f5f5f5', '#1f3c88']), 2, 0, 'corner'], [fan, 3], [(c, r) => pennants(c, r, ['#c8102e', '#f5f5f5', '#1f3c88']), 3, 120], [(c, r) => strung(c, r, (x, y, i) => `<path d="${starD(x, y + 4, 3.2)}" fill="${['#c8102e', '#f5f5f5', '#1f3c88'][i % 3]}" stroke="rgb(0 0 0 / .15)" stroke-width=".3"/>`), 2, 120], NONE],
+  own: [[(c, r) => presents(c, r, [['#ef476f', '#ffd166'], ['#118ab2', '#ffd166'], ['#9b5de5', '#06d6a0']]), 2, 0, 'any'], [(c, r) => pennants(c, r, ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#9b5de5']), 3, 120], [balloons, 3, 0, 'sit'], [(c, r) => confettiTop(c, r, ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#9b5de5']), 2, 0, 'corner'], [(c, r) => bow(seat(c, r), c.oy + 3, 0.8, pick(r, ['#ef476f', '#118ab2', '#9b5de5'])), 2], NONE],
 }
 
 /** The share of cards left without a holiday piece, so the pieces are sparse. */
-const BARE = 0.62
+const BARE = 0.55
 /** The number a card with no piece is given. */
 export const bare = (id: HolidayId) => PIECES[id].length - 1
 
@@ -473,7 +496,8 @@ export const bare = (id: HolidayId) => PIECES[id].length - 1
  */
 export function holidayArt(c: Frame, rnd: Rnd, id: HolidayId, avoid: number[] = [], keep?: number): { art: string; piece: number } {
   const tight = c.oy < 3, all = PIECES[id]
-  const fits = ([, , min, where = 'hang']: Piece) => (where === 'any' || (tight ? where === 'corner' : c.hosted ? where !== 'hang' : !min || c.w >= min))
+  // Strings hang along the top (along its right part on a crowded card, see swags); things sitting on top need room.
+  const fits = ([, , min, where = 'hang']: Piece) => (where === 'hang' ? !min || c.w >= min : where === 'sit' ? !tight : true)
   let roll = rnd()
   if (keep !== undefined && all[keep] && fits(all[keep])) return { art: all[keep][0](c, rnd), piece: keep }
   // Most cards go without: a few pieces here and there, not one on every card.

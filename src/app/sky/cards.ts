@@ -95,7 +95,7 @@ function landed<T>(measure: () => T): T {
 const kindOf = (el: Element) => `${location.pathname}|${el.closest('[data-hosted]')?.getAttribute('data-hosted') ?? ''}|${el.tagName}.${el.classList[0] ?? ''}`
 
 /** The decoration each card was given today, kept across reloads until the day changes. */
-const PICKS = 'life.cardDecor3'
+const PICKS = 'life.cardDecor4'
 let picks: { day: string; map: Record<string, number> } | null = null
 function pickFor(key: string): number | undefined {
   const day = new Date().toDateString()
