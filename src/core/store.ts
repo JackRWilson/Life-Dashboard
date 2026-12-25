@@ -19,6 +19,7 @@ export const arrayOf = (item: Check): Check => (v) => Array.isArray(v) && v.ever
 export const recordOf = (item: Check): Check => (v) => isRecord(v) && Object.values(v).every(item)
 export const isString: Check = (v) => typeof v === 'string'
 export const isNumber: Check = (v) => typeof v === 'number' && Number.isFinite(v)
+export const isBoolean: Check = (v) => typeof v === 'boolean'
 export const oneOf = (...values: unknown[]): Check => (v) => values.includes(v)
 
 /**

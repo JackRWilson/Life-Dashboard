@@ -502,3 +502,14 @@ i[data-level], .contrib-day[data-level] { background: color-mix(in oklab, var(--
   .habits-stack { flex: 1; display: flex; flex-direction: column; }
   .habits-stack > :last-child { flex: 1; }
 }
+
+/* Settings: switches for the theme's layers, and your own dates. */
+.switch { flex: none; position: relative; width: 44px; height: 26px; padding: 0; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--hover); cursor: pointer; transition: background-color 0.2s, border-color 0.2s; }
+.switch i { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); transition: translate 0.2s var(--orbit-ease, ease-out); }
+.switch[aria-checked='true'] { background: var(--accent); border-color: var(--accent); }
+.switch[aria-checked='true'] i { translate: 18px 0; background: var(--on-accent); }
+.own-date-list { margin: 8px 0 0; padding: 0; list-style: none; }
+.own-date-list li { display: flex; align-items: center; gap: 10px; padding: 2px 0; }
+.own-date-list li span:first-child { flex: 1; }
+.own-date-form { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.own-date-form input:first-child { flex: 1 1 160px; }
