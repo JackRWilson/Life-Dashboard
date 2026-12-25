@@ -3,7 +3,7 @@ import { useAuth } from './auth'
 import { weekStartStore } from './dates'
 import { createStore, isNumber, PREFIX, recordOf, type Store } from './store'
 import { getSupabase } from './supabase'
-import { themeStore } from './theme'
+import { extrasStore, themeStore } from './theme'
 
 /**
  * Orbit's own settings follow you to every device: they are kept in your account as well as in this
@@ -23,6 +23,7 @@ export function syncSetting<T>(name: string, store: Store<T>): Store<T> {
 }
 syncSetting('theme', themeStore)
 syncSetting('weekStart', weekStartStore)
+syncSetting('themeExtras', extrasStore)
 
 /** Merges two copies: for each setting, the one changed last. */
 export function merge(a: Synced, b: Synced): Synced {

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Download } from 'lucide-react'
+import { ArrowDown, ArrowUp, Download, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { useLocation, useNavigate } from 'react-router'
@@ -7,7 +7,7 @@ import { toKey, weekStartStore } from '@/core/dates'
 import { MODULES } from '@/core/modules'
 import { localKeys, useStore } from '@/core/store'
 import { isSupabaseConfigured } from '@/core/supabase'
-import { THEMES, themeStore } from '@/core/theme'
+import { BASES, baseOf, extrasStore, isSeasonal, themeFrom, themeStore } from '@/core/theme'
 import { useLayout } from '@/modules/dashboard/widgets'
 import { useHabits } from '@/modules/habits'
 import { useHealth } from '@/modules/health'
@@ -61,9 +61,10 @@ function Appearance() {
   return (
     <Card title="Everywhere">
       <ul className="rows settings-rows">
-        <Row title="Theme" detail="For all of Orbit. Seasonal takes its colors from the month.">
-          <Segmented label="Theme" value={theme} onChange={themeStore.set} options={THEMES} />
+        <Row title="Theme" detail="For all of Orbit. Add the layers below on top of it in any mix.">
+          <Segmented label="Theme" value={baseOf(theme)} onChange={(b) => themeStore.set(themeFrom(b, isSeasonal(theme)))} options={BASES} />
         </Row>
+        <ThemeLayers />
         <Row title="Week starts on" detail="For Home, Habits, Insights and Plateful. Tally’s calendar always starts on Sunday, and Tempo plans from Monday.">
           <Segmented label="Week starts on" value={String(weekStart) as '0' | '1'} onChange={(d) => weekStartStore.set(d === '0' ? 0 : 1)}
             options={[{ value: '1', label: 'Monday' }, { value: '0', label: 'Sunday' }]} />
@@ -72,6 +73,69 @@ function Appearance() {
       </ul>
     </Card>
   )
+}
+
+/** The layers that go on top of the base theme: the season, the live weather and holidays. */
+function ThemeLayers() {
+  const theme = useStore(themeStore)
+  const extras = useStore(extrasStore)
+  const { place } = useWeatherSettings()
+  const set = (patch: Partial<typeof extras>) => extrasStore.set((x) => ({ ...x, ...patch }))
+  return (
+    <>
+      <Row title="Seasonal colors" detail="Tints everything with the month’s color.">
+        <Switch label="Seasonal colors" on={isSeasonal(theme)} onChange={(on) => themeStore.set(themeFrom(baseOf(theme), on))} />
+      </Row>
+      <Row title="Live weather" info="The sky follows the weather and the sun where you are: bright when it’s sunny, rain or snow falling behind the cards, snow on things when it’s freezing in winter, stars at night. With the System theme, Orbit is light by day and dark at night."
+        detail={extras.weather && !place ? <span className="error-text">Choose a weather place below to see it.</span> : undefined}>
+        <Switch label="Live weather" on={extras.weather} onChange={(weather) => set({ weather })} />
+      </Row>
+      <Row title="Holiday decorations" info="Wreaths and presents at Christmas, pumpkins at Halloween, hearts, clovers, eggs, fireworks, turkeys, and balloons on your own dates.">
+        <Switch label="Holiday decorations" on={extras.holidays} onChange={(holidays) => set({ holidays })} />
+      </Row>
+      {extras.holidays && <OwnDates />}
+    </>
+  )
+}
+
+/** Birthdays and other days of your own, celebrated every year. */
+function OwnDates() {
+  const { dates } = useStore(extrasStore)
+  const [name, setName] = useState('')
+  const [date, setDate] = useState('')
+  const add = () => {
+    if (!name.trim() || !date) return
+    extrasStore.set((x) => ({ ...x, dates: [...x.dates, { name: name.trim(), day: date.slice(5) }].sort((a, b) => a.day.localeCompare(b.day)) }))
+    setName(''); setDate('')
+  }
+  const label = (day: string) => new Date(2024, Number(day.slice(0, 2)) - 1, Number(day.slice(3))).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })
+  return (
+    <li className="own-dates">
+      <div className="grow">
+        <b>Your dates</b>
+        <div className="muted">Birthdays and other days, celebrated every year.</div>
+        {dates.length > 0 && (
+          <ul className="own-date-list">
+            {dates.map((d, i) => (
+              <li key={`${d.day}${d.name}`}>
+                <span>🎈 {d.name}</span><span className="muted">{label(d.day)}</span>
+                <button className="icon-btn" aria-label={`Remove ${d.name}`} onClick={() => extrasStore.set((x) => ({ ...x, dates: x.dates.filter((_, j) => j !== i) }))}><X size={16} /></button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <form className="own-date-form" onSubmit={(e) => { e.preventDefault(); add() }}>
+          <input aria-label="Name" placeholder="Mom’s birthday" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
+          <input aria-label="Date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          <button className="btn" disabled={!name.trim() || !date}>Add</button>
+        </form>
+      </div>
+    </li>
+  )
+}
+
+function Switch({ label, on, onChange }: { label: string; on: boolean; onChange(on: boolean): void }) {
+  return <button type="button" role="switch" className="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}><i /></button>
 }
 
 function WeatherRows() {

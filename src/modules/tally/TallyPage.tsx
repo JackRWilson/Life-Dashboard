@@ -6,7 +6,7 @@ import { weekStartStore } from '@/core/dates'
 import { useWide } from '@/core/useWide'
 import { settingsLink } from '@/core/settingsLink'
 import { getSupabase, isSupabaseConfigured, isSignedIn } from '@/core/supabase'
-import { themeStore, type Theme } from '@/core/theme'
+import { onThemeChange, tallyTheme, themeStore, type Theme } from '@/core/theme'
 import { HostedView } from '@/ui/HostedView'
 import './tally-host.css'
 
@@ -30,9 +30,10 @@ async function load(): Promise<HostedApp> {
     // Tally's buddy is Orbit's, on Orbit's bottom bar.
     OrbitBuddy: tallyBuddy,
     TALLY_HOST: {
-      theme: themeStore.get,
+      // Tally knows four themes; the season over "system" (or the sun, with the weather on) becomes one of them.
+      theme: tallyTheme,
       setTheme: (t: Theme) => themeStore.set(t),
-      onTheme: themeStore.subscribe,
+      onTheme: onThemeChange,
       // The dashboard's settings edit your account's Tally. Signed out, Tally shows its own.
       openSettings(page: string) {
         if (!isSignedIn()) return false

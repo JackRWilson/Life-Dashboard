@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { themeStore } from '@/core/theme'
+import { extrasStore, isSeasonal, themeStore } from '@/core/theme'
 import { useStore } from '@/core/store'
 
 /** As in Tally: a few small, slow, faint particles for the season, with the seasonal themes. */
@@ -19,7 +19,10 @@ const flakes = (season: number) => Array.from({ length: 7 }, (_, i) => ({
 }))
 
 export function SeasonFx() {
-  const seasonal = useStore(themeStore).startsWith('seasonal')
+  // With the live weather on, the sky is the weather's: no seasonal flakes in the sunshine.
+  const theme = useStore(themeStore)
+  const extras = useStore(extrasStore)
+  const seasonal = isSeasonal(theme) && !extras.weather
   const [still, setStill] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   useEffect(() => {
     const query = matchMedia('(prefers-reduced-motion: reduce)')
