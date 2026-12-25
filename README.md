@@ -175,3 +175,7 @@ GitHub Pages is free for public repositories. Every push to `main` builds and pu
 The Supabase URL and publishable key are safe in the browser: row level security keeps each person's
 rows to themselves. Nothing else belongs in a `VITE_` variable or in the repository. The Garmin key, the
 watch's token and the scheduler's token are Supabase function secrets only, and `.env.local` is ignored by git.
+
+## License
+
+[MIT](LICENSE)
