@@ -26,23 +26,6 @@
 /* The canvas the sky is drawn on, behind the page: z-index -1 under the body, so cards (and their blur) sit over it. */
 .weather-fx { position: fixed; inset: 0; z-index: -1; width: 100vw; height: 100vh; pointer-events: none; }
 
-/* On the cards of Orbit's own pages (the hosted apps keep their own look). Both sit inside the card's top edge,
-   so the sticky top bar or a scrolling page never cuts them off. */
-:root[data-snow] :is(.card, .home-kpi, .hero):not([data-hosted] *),
-:root[data-holiday] :is(.hero, .dashboard .widget .card):not([data-hosted] *) { position: relative; }
-/* Snow settled along the top, with a few icicles. */
-:root[data-snow] :is(.card, .home-kpi, .hero):not([data-hosted] *)::before {
-  content: ''; position: absolute; z-index: 3; inset: -1px 0 auto; height: 18px; pointer-events: none;
-  background: var(--snow-cap) 0 0 / 160px 18px repeat-x; border-radius: var(--radius) var(--radius) 0 0;
-  filter: drop-shadow(0 1px 1px rgb(60 80 110 / 0.22)); opacity: light-dark(1, 0.86);
-}
-/* A holiday's string along the top: lights on a garland, tinsel, bunting, hearts or leaves. */
-:root[data-holiday] :is(.hero, .dashboard .widget .card):not([data-hosted] *)::after {
-  content: ''; position: absolute; z-index: 4; top: 0; left: 14px; right: 14px; height: 20px; pointer-events: none;
-  background: var(--hx-strip);
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.18));
-}
-:root[data-holiday][data-snow] :is(.hero, .dashboard .widget .card):not([data-hosted] *)::after { top: 3px; }
 /* Room under the snow and the string, so neither sits on a card's title. */
-:root:is([data-snow], [data-holiday]) .card:not([data-hosted] *) > .card-header { padding-top: 12px; min-height: 40px; }
+:root:is([data-snow], [data-holiday], [data-weather='rain'], [data-weather='storm'], [data-weather='fog']) .card:not([data-hosted] *) > .card-header { padding-top: 12px; min-height: 40px; }
 :root[data-holiday] .hero:not([data-hosted] *) { padding-top: 24px; }
