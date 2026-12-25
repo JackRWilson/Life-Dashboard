@@ -104,6 +104,9 @@
   }
   /* A sheet or dialog open in Tempo goes over Orbit's tab bar, as before. */
   .hosted > [data-hosted='tempo'].lock { z-index: 60; }
+  /* The page is a layer of its own (its slide between tabs), under Orbit's tab bar: while a sheet is open the
+     whole page goes above the tabs, or they'd cover the sheet's Confirm and Cancel. */
+  .page:has([data-hosted='tempo'].lock) { position: relative; z-index: 60; }
   /* Pinned to the screen, it leaves its page with no height, and the slide between tabs (shell.css) only
      shows what's inside the page's box: so the box covers the screen, and Tempo slides in like the others. */
   .page:has(> .tempo-layout) { min-height: 100dvh; }
