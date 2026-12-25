@@ -12,7 +12,7 @@ export const THEMES: { value: Theme; label: string }[] = [
   { value: 'seasonal', label: 'Seasonal' }, { value: 'seasonal-dark', label: 'Seasonal dark' }, { value: 'seasonal-system', label: 'Seasonal' },
 ]
 export const BASES: { value: Base; label: string }[] = [{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]
-export const themeStore = createStore<Theme>('theme', () => 'system', oneOf(...THEMES.map((t) => t.value)))
+export const themeStore = createStore<Theme>('theme', () => 'seasonal-system', oneOf(...THEMES.map((t) => t.value)))
 
 export const baseOf = (t: Theme): Base => (t === 'system' || t === 'seasonal-system' ? 'system' : t.endsWith('dark') ? 'dark' : 'light')
 export const isSeasonal = (t: Theme) => t.startsWith('seasonal')
@@ -22,7 +22,7 @@ export const themeFrom = (base: Base, seasonal: boolean): Theme =>
 /** A day you added for the holiday layer: balloons and confetti on it, every year. */
 export interface OwnDate { name: string; /** MM-DD */ day: string }
 export interface ThemeExtras { weather: boolean; holidays: boolean; dates: OwnDate[] }
-export const extrasStore = createStore<ThemeExtras>('themeExtras', () => ({ weather: false, holidays: false, dates: [] }),
+export const extrasStore = createStore<ThemeExtras>('themeExtras', () => ({ weather: true, holidays: false, dates: [] }),
   (v) => isRecord(v) && isBoolean(v.weather) && isBoolean(v.holidays) && arrayOf((d) => isRecord(d) && isString(d.name) && isString(d.day))(v.dates))
 
 /** Where the sun is at your weather place, while the weather layer is on (WeatherFx sets it). */
