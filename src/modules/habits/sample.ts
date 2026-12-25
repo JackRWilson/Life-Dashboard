@@ -2,7 +2,7 @@ import { addDays, range, toKey } from '@/core/dates'
 import { hash } from '@/core/random'
 import { EVERY_DAY, type Habit, type HabitsData, type Logs } from './model'
 
-const DAYS = 180
+const DAYS = 371
 const WEEKDAYS = [1, 2, 3, 4, 5]
 
 const HABITS: (Omit<Habit, 'startedOn'> & { odds: number })[] = [

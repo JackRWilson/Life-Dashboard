@@ -103,3 +103,12 @@ export function withValue(data: HabitsData, id: string, date: DateKey, value: nu
   else delete days[date]
   return { ...data, logs: { ...data.logs, [id]: days } }
 }
+
+/** Each habit's own color, by its place in the list, so the table, its grid and Home tell them apart. */
+export const HABIT_COLORS = ['#7c6cf0', '#2bb5a0', '#f08a3c', '#e0559a', '#3d9be9', '#c9a227', '#8fc142', '#b065e0']
+export const habitColor = (habits: Habit[], id: string) => HABIT_COLORS[Math.max(0, habits.findIndex((h) => h.id === id)) % HABIT_COLORS.length]!
+
+/** Streak lengths worth a cheer. */
+export const MILESTONES = [7, 14, 30, 50, 100, 200, 365]
+/** The milestone a streak has reached, if any. */
+export const milestoneOf = (n: number) => MILESTONES.findLast((m) => n >= m) ?? null

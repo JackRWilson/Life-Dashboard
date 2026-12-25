@@ -39,7 +39,7 @@ export default function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" />
-      <div className="settings" style={{ '--orbit-from': `${from * 18}px` } as CSSProperties}>
+      <div className="settings" data-cols={section === 'general' || section === 'account' ? 2 : undefined} style={{ '--orbit-from': `${from * 18}px` } as CSSProperties}>
         <div className="scroll-tabs">
           <Segmented label="Section" value={section} options={SECTIONS} onChange={(s) => void navigate(`#${s}`, { replace: true })} />
         </div>
@@ -92,7 +92,7 @@ function WeatherRows() {
 function DashboardSettings() {
   const { all, visible, isVisible, setVisible, step, reset } = useLayout()
   return (
-    <Card title="Dashboard widgets" aside={<button className="btn quiet" onClick={reset}>Reset layout</button>}>
+    <Card title="Dashboard widgets" className="settings-tall" aside={<button className="btn quiet" onClick={reset}>Reset layout</button>}>
       <ul className="rows">
         {all.map((w) => {
           const at = visible.indexOf(w)

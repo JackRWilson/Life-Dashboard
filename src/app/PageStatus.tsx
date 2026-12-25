@@ -61,7 +61,9 @@ export function MoodStatus() {
 
 export function PlatefulStatus() {
   const today = useToday()
-  const { on } = useMeals()
+  // Sample meals belong to Home's preview: Plateful's own page is empty until you plan, and so is its bar.
+  const meals = useMeals()
+  const on = meals.sample ? () => [] : meals.on
   const days = range(weekStart(today), 7)
   const planned = days.filter((d) => on(d).length > 0).length
   const tomorrow = on(addDays(today, 1))

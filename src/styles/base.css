@@ -32,6 +32,14 @@
   --series-3: light-dark(#00b894, #00a888);
   --series-4: light-dark(#f2a600, #d28e05);
   --series-5: light-dark(#9b5de5, #a06be6);
+  /* Each app's own color: its icon, its charts, the glow behind its summary. */
+  --app-tally: light-dark(#6a5ae0, #9d8fff);
+  --app-tempo: light-dark(#e2632a, #f58a52);
+  --app-plateful: light-dark(#1f9d5c, #4cc98a);
+  --app-habits: light-dark(#c98a06, #f2b53c);
+  --app-mood: light-dark(#d4467f, #f278a8);
+  --app-insights: light-dark(#257de0, #5aa6f5);
+  --app-health: light-dark(#0f9bb0, #3cc8db);
 
   /* Space the navigation takes up: a sidebar, or a bottom bar on small screens. */
   --nav-w: 164px;
@@ -238,3 +246,4 @@ main:focus { outline: none; }
   .form input, select { min-height: 40px; font-size: 16px; } /* 16px stops iOS zooming in */
 }
 @media (max-width: 360px) { .settings-rows .segmented button { padding: 3px 3px; font-size: 0.75rem; } }
+.plot .area { stroke: none; pointer-events: none; }

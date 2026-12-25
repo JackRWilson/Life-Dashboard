@@ -1,5 +1,5 @@
 import { Table2 } from 'lucide-react'
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 
 /** Small SVG charts: one axis each, a tooltip on hover or arrow keys, and a table view. */
 
@@ -12,6 +12,8 @@ export interface Series {
   values: (number | null)[]
   /** Colors each point by its value, and puts a dot on every point. */
   pointColor?(v: number): string
+  /** Colors the line by height, and shades the area under it the same way: value and color, any order. */
+  gradient?: { value: number; color: string }[]
 }
 
 function useWidth() {
@@ -238,6 +240,7 @@ export function LineChart({ title, subtitle, labels, series, format = plain, hei
 }) {
   const n = labels.length
   const center = (i: number, w: number) => (n > 1 ? (i * w) / (n - 1) : w / 2)
+  const uid = useId().replace(/:/g, '')
   return (
     <ChartFrame title={title} subtitle={subtitle} legend={series} table={tableOf(labels, series, format)}>
       <Plot label={title} height={height} labels={labels} center={center} format={format} formatTick={formatTick}
@@ -256,9 +259,27 @@ export function LineChart({ title, subtitle, labels, series, format = plain, hei
               }).join('')
               const at = active ?? s.values.findLastIndex((v) => v !== null)
               const v = s.values[at]
+              const id = `${uid}-${s.name.replace(/\W/g, '')}`
+              const known = s.values.flatMap((v, i) => (v === null ? [] : [[center(i, width), y(v)] as const]))
+              const stops = s.gradient && [...s.gradient].sort((a, b) => b.value - a.value)
+              const [top, bottom] = stops ? [y(stops[0]!.value), y(stops.at(-1)!.value)] : [0, 0]
               return (
                 <g key={s.name}>
-                  <path className="line" d={d} stroke={s.color} />
+                  {stops && (
+                    <defs>
+                      <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={top} y2={bottom}>
+                        {stops.map((g) => <stop key={g.value} offset={(y(g.value) - top) / (bottom - top || 1)} stopColor={g.color} />)}
+                      </linearGradient>
+                      {/* The shade fades out toward the bottom, so it tints the area without painting it. */}
+                      <linearGradient id={`${id}-area`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={top} y2={bottom}>
+                        {stops.map((g) => { const at = (y(g.value) - top) / (bottom - top || 1); return <stop key={g.value} offset={at} stopColor={g.color} stopOpacity={0.38 * (1 - at) ** 1.4} /> })}
+                      </linearGradient>
+                    </defs>
+                  )}
+                  {stops && known.length > 1 && (
+                    <path className="area" fill={`url(#${id}-area)`} d={`M${known.map(([x, yy]) => `${x.toFixed(1)},${yy.toFixed(1)}`).join('L')}L${known.at(-1)![0].toFixed(1)},${base}L${known[0]![0].toFixed(1)},${base}Z`} />
+                  )}
+                  <path className="line" d={d} stroke={stops ? `url(#${id})` : s.color} />
                   {/* A value with gaps on both sides has no line to show it. */}
                   {s.values.map((v, i) => v !== null && i !== at && (s.pointColor || (connect ? s.values.includes(null) : s.values[i - 1] == null && s.values[i + 1] == null)) && (
                     <circle key={i} className="dot" cx={center(i, width)} cy={y(v)} r={s.pointColor && n <= 24 ? 4.5 : 3.5} fill={s.pointColor?.(v) ?? s.color} />
