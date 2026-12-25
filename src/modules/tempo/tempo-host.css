@@ -117,10 +117,11 @@
   [data-hosted='tempo'] main > .wrap { padding-top: 0; }
   /* A workout or a day opens with its way back ("‹ Today"), below the phone's status bar where it can be tapped. */
   [data-hosted='tempo'] main > .wrap:has(> .back) { padding-top: var(--phone-top); }
+  /* Over the cards' weather and holiday art (z-index 2 and 3, sky/cards.ts), which scrolls under it. */
   [data-hosted='tempo'] main > .wrap > h1:first-of-type, [data-hosted='tempo'] main > .plan > .wkbar:first-of-type {
-    position: sticky; top: 0; z-index: 1; margin: 0 -16px 8px; padding: var(--phone-top) 60px 10px 16px; background: var(--bg);
+    position: sticky; top: 0; z-index: 4; margin: 0 -16px 8px; padding: var(--phone-top) 60px 10px 16px; background: var(--bg);
   }
-  [data-hosted='tempo'] .status { position: fixed; left: var(--edge-l, 0px); right: var(--edge-r, 0px); z-index: 2; bottom: calc(var(--nav-h) + var(--bottom-tabs-h)); }
+  [data-hosted='tempo'] .status { position: fixed; left: var(--edge-l, 0px); right: var(--edge-r, 0px); z-index: 4; bottom: calc(var(--nav-h) + var(--bottom-tabs-h)); }
   [data-hosted='tempo'] .brand { display: none; }
   /* Today, Plan and Progress as Tally's Calendar and Notes: an icon over its name, the page you're on in the accent color. */
   .hosted > [data-hosted='tempo'] .nav, .hosted > [data-hosted='tempo'].inwk .nav {
@@ -136,7 +137,7 @@
   .hosted > [data-hosted='tempo'] .nav a:not([href='#prefs']) svg { display: block; width: 24px; height: 24px; stroke-width: 1.7; }
   /* The gear in the top corner, where Tally has it; it stays put while the page scrolls under it. */
   .hosted > [data-hosted='tempo'] .nav a[href='#prefs'] {
-    position: fixed; top: calc(var(--phone-top) - 2px); right: calc(12px + var(--edge-r, 0px)); z-index: 2; width: 36px; height: 36px; min-height: 36px;
+    position: fixed; top: calc(var(--phone-top) - 2px); right: calc(12px + var(--edge-r, 0px)); z-index: 4; width: 36px; height: 36px; min-height: 36px;
     background: var(--glass-strong); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--glass-line);
   }
   /* Its week line stays in Tempo's Plan and Progress; the clock during a workout stays. */

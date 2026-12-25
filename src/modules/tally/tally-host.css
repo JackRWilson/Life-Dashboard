@@ -73,6 +73,12 @@
 @media (hover: none) { [data-hosted='tally'] :is(.topbar, .notes-head), [data-hosted='tally'] .dow::before { background: var(--bg); } }
 /* Tally on the phone: its header the same way. */
 [data-hosted='mobile'] .top { background: var(--bg); backdrop-filter: none; border-bottom: 0; }
+/* With the weather or a holiday on its list (sky/cards.ts), the art rests on the list's top and runs down its sides,
+   so the list can't clip what's in it: each row clips itself instead (its swipe actions), the ends rounded. */
+[data-hosted='mobile'] ul.list[data-wx] { overflow: visible; }
+[data-hosted='mobile'] ul.list[data-wx] > li { overflow: clip; }
+[data-hosted='mobile'] ul.list[data-wx] > li:first-child { border-top-left-radius: 14px; border-top-right-radius: 14px; }
+[data-hosted='mobile'] ul.list[data-wx] > li:last-child { border-bottom-left-radius: 14px; border-bottom-right-radius: 14px; }
 
 /* Tally's task editor, opened over another page (editTallyTask): the page behind dims, as in Tally. */
 .tally-editor dialog::backdrop { background: rgb(0 0 0 / 0.45); }
