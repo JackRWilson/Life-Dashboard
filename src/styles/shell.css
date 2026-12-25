@@ -79,6 +79,9 @@
 /* Moving between apps: pages slide in the direction of the navigation. */
 .page { view-transition-name: page; }
 .nav { view-transition-name: nav; }
+/* The slide's overlay lets taps and lookups through to the page underneath (the cards' art measures what's above
+   each card as the page comes in: sky/cards.ts). */
+::view-transition { pointer-events: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 ::view-transition-group(nav) { z-index: 1; animation: none; }
 ::view-transition-old(nav) { display: none; }

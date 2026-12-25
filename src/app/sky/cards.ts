@@ -21,19 +21,34 @@ const SELECTOR = [
 const MAX_UP = 14, SIDE = 8, DEPTH = 72
 const FADE_IN = 900, FADE_OUT = 600
 
+interface Blocker { el: Element; r: DOMRect }
+
 /**
- * How much room there is above an element before something clips or covers it: its scroll container (or the
- * page), and anything drawn just above it that isn't one of its own containers, like a sticky top bar.
+ * What can cover the space above a card: the bars that stay put (sticky or fixed, like a top bar or Tally's day
+ * names) and the other cards. Worked out from where things are, not by looking at the screen, so it gives the same
+ * answer while a page is still sliding in (when the screen shows a picture of it) as after.
  */
-function roomAbove(el: Element, rect: DOMRect): number {
-  let room = clipRoom(el, rect.top)
-  for (const x of [rect.left + 24, rect.left + rect.width / 2, rect.right - 24]) {
-    for (let up = 1; up <= Math.min(room, MAX_UP); up += 2) {
-      const y = rect.top - up
-      if (y < 0 || y > window.innerHeight) break
-      const hit = document.elementFromPoint(x, y)
-      if (hit && !hit.contains(el)) { room = Math.min(room, up - 1); break }
-    }
+function blockersNow(found: Element[]): { bars: Blocker[]; others: Blocker[] } {
+  const out: Blocker[] = [], cardSet = new Set(found)
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT, {
+    acceptNode(n) {
+      const el = n as Element
+      if (cardSet.has(el) || el instanceof SVGElement || el.matches('script, style, canvas, template')) return NodeFilter.FILTER_REJECT
+      const cs = getComputedStyle(el)
+      if (cs.display === 'none') return NodeFilter.FILTER_REJECT
+      return (cs.position === 'sticky' || cs.position === 'fixed') && cs.pointerEvents !== 'none' && cs.visibility !== 'hidden' ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP
+    },
+  })
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) { const r = (n as Element).getBoundingClientRect(); if (r.width && r.height) out.push({ el: n as Element, r }) }
+  return { bars: out, others: found.map((el) => ({ el, r: el.getBoundingClientRect() })) }
+}
+
+/** How much room there is above a card before one of these covers it (starting from `room`). */
+function roomAbove(el: Element, rect: DOMRect, blockers: Blocker[], room = Infinity): number {
+  for (const { el: b, r } of blockers) {
+    if (r.top >= rect.top || r.right <= rect.left + 8 || r.left >= rect.right - 8) continue
+    if (b === el || b.contains(el) || el.contains(b)) continue
+    room = Math.min(room, Math.max(0, rect.top - r.bottom))
   }
   return room
 }
@@ -48,7 +63,7 @@ function clipRoom(el: Element, top: number): number {
   return top + window.scrollY
 }
 
-/** Still sliding or rising into place (it, or what it's in): measured once it lands, so the art doesn't jump. */
+/** Still sliding or rising into place (it, or what it's in): its art comes in with it rather than fading in. */
 function moving(el: Element) {
   for (let a: Element | null = el; a && a !== document.body; a = a.parentElement) {
     for (const an of a.getAnimations()) {
@@ -59,10 +74,28 @@ function moving(el: Element) {
 }
 
 /** The kind of card: its page, the app it's in, and its tag and first class. Its place among its kind is added. */
+const isPageSlide = (an: Animation) => (an.effect as KeyframeEffect | null)?.pseudoElement?.startsWith('::view-transition') ?? false
+
+/**
+ * Measures the page as it will be once what's rising or sliding in has landed: those animations are wound to
+ * their end for the moment, then put back, all before anything is painted. So a card's art is drawn for where it
+ * lands, as it appears, and comes in with it.
+ */
+function landed<T>(measure: () => T): T {
+  const wound: [Animation, CSSNumberish | null][] = []
+  for (const an of document.getAnimations()) {
+    const end = Number(an.effect?.getComputedTiming().endTime)
+    if (an.playState !== 'running' || !Number.isFinite(end) || isPageSlide(an)) continue
+    wound.push([an, an.currentTime])
+    an.currentTime = end
+  }
+  try { return measure() } finally { for (const [an, t] of wound) an.currentTime = t }
+}
+
 const kindOf = (el: Element) => `${location.pathname}|${el.closest('[data-hosted]')?.getAttribute('data-hosted') ?? ''}|${el.tagName}.${el.classList[0] ?? ''}`
 
 /** The decoration each card was given today, kept across reloads until the day changes. */
-const PICKS = 'life.cardDecor'
+const PICKS = 'life.cardDecor2'
 let picks: { day: string; map: Record<string, number> } | null = null
 function pickFor(key: string): number | undefined {
   const day = new Date().toDateString()
@@ -95,12 +128,17 @@ const cards = new WeakMap<Element, Card>()
 const tagged = new Set<Element>()
 /** When each card's art for a layer was first shown: it fades in once, never again for the same look. */
 const shownAt = new Map<string, number>()
+/**
+ * The room the bars that stay put left above each card where it first showed. Kept, so the card's art doesn't
+ * change as it scrolls under a bar, or as things above it load and move it next to one; covering it is fine.
+ */
+const barRoom = new Map<string, number>()
 let nextId = 1
 let look: CardLook | null = null
 let pending: CardLook | null = null
 let fading = 0, timer = 0
 let sheet: HTMLStyleElement | null = null, outSheet: HTMLStyleElement | null = null
-let changes: MutationObserver | null = null, sizes: ResizeObserver | null = null
+let changes: MutationObserver | null = null, sizes: ResizeObserver | null = null, soon = 0
 
 const weatherKey = (l: CardLook | null) => (l?.weather ? `${l.weather}|${l.heavy}` : '')
 const holidayKey = (l: CardLook | null) => l?.holiday ?? ''
@@ -157,7 +195,7 @@ function apply(next: CardLook | null) {
 }
 
 function stop() {
-  clearTimeout(timer); timer = 0
+  clearTimeout(timer); timer = 0; cancelAnimationFrame(soon); soon = 0
   changes?.disconnect(); sizes?.disconnect(); changes = sizes = null
   window.removeEventListener('resize', schedule)
   document.removeEventListener('animationend', schedule, true)
@@ -167,7 +205,14 @@ function stop() {
   tagged.clear()
 }
 
-function schedule() { if (!timer && look) timer = window.setTimeout(scan, 160) }
+const cardsNow = () => [...document.querySelectorAll(SELECTOR)].filter((el) => !el.parentElement?.closest(SELECTOR))
+
+/** Looked at again shortly; a card that has just appeared gets its art before the next frame, so it comes in with it. */
+function schedule() {
+  if (!look) return
+  if (!timer) timer = window.setTimeout(scan, 160)
+  if (!soon) soon = requestAnimationFrame(() => { soon = 0; if (look && cardsNow().some((el) => !cards.has(el))) scan() })
+}
 
 /** Redrawn only when the card has really changed: a few pixels' growth just stretches the art a little. */
 function changed(a: Frame | undefined, b: Frame) {
@@ -177,72 +222,83 @@ function changed(a: Frame | undefined, b: Frame) {
 }
 
 function scan() {
-  timer = 0
+  clearTimeout(timer); timer = 0
   if (!look || !sheet) return
-  const found = [...document.querySelectorAll(SELECTOR)].filter((el) => !el.parentElement?.closest(SELECTOR))
+  const found = cardsNow()
   // Places already held by cards on screen; a new card takes the first free place of its kind.
   const taken = new Set<string>()
   for (const el of found) { const c = cards.get(el); if (c) taken.add(c.key) }
-  const now = Date.now(), wKey = weatherKey(look), hKey = holidayKey(look)
-  let before = -1, waiting = false, css = ''
   for (const el of found) {
+    if (cards.has(el)) continue
+    const kind = kindOf(el)
+    let nth = 1
+    while (taken.has(`${kind}|${nth}`)) nth++
+    cards.set(el, { id: nextId++, key: `${kind}|${nth}`, css: '' })
+    taken.add(`${kind}|${nth}`)
+  }
+  const sliding = document.getAnimations().some(isPageSlide)
+  const entering = new Set(found.filter((el) => sliding || moving(el)))
+  const still = look.still
+  const measured = landed(() => { const blockers = blockersNow(found); return found.map((el) => {
     const rect = el.getBoundingClientRect()
-    if (rect.width < 60 || rect.height < 30) { before = -1; continue }
-    let card = cards.get(el)
-    if (!card) {
-      const kind = kindOf(el)
-      let nth = 1
-      while (taken.has(`${kind}|${nth}`)) nth++
-      card = { id: nextId++, key: `${kind}|${nth}`, css: '' }
-      taken.add(card.key)
-      cards.set(el, card)
-    }
+    if (rect.width < 60 || rect.height < 30) return null
+    const cs = getComputedStyle(el)
+    const clips = cs.overflowX !== 'visible' || cs.overflowY !== 'visible'
+    const key = cards.get(el)!.key
+    if (!clips && !barRoom.has(key)) barRoom.set(key, roomAbove(el, rect, blockers.bars))
+    const room = clips ? 0 : Math.min(roomAbove(el, rect, blockers.others, clipRoom(el, rect.top)), barRoom.get(key)!)
+    const up = Math.max(0, Math.min(MAX_UP, Math.floor(room)))
+    const frame: Frame = { w: Math.round(rect.width), h: Math.round(rect.height), ox: clips ? 0 : SIDE, oy: up, r: parseFloat(cs.borderTopLeftRadius) || 0, still, hosted: !!el.closest('[data-hosted]') }
+    return { frame, lift: cs.position === 'static' }
+  }) })
+  const now = Date.now(), wKey = weatherKey(look), hKey = holidayKey(look)
+  // The pieces on the last few cards, so neighbours differ.
+  const recent: number[] = []
+  const near = (piece: number) => { recent.push(piece); if (recent.length > 3) recent.shift() }
+  let css = ''
+  found.forEach((el, i) => {
+    const m = measured[i], card = cards.get(el)!
+    if (!m) return
     if (el.getAttribute('data-wx') !== String(card.id)) el.setAttribute('data-wx', String(card.id))
     tagged.add(el)
     sizes?.observe(el)
     const pick = hKey ? pickFor(`${hKey}|${card.key}`) : undefined
-    // Still landing: keep what it has (if anything) and look again once it's still.
-    if (moving(el)) { waiting = true; css += card.css; before = pick ?? -1; continue }
-
-    const cs = getComputedStyle(el)
-    const clips = cs.overflowX !== 'visible' || cs.overflowY !== 'visible'
-    const up = clips ? 0 : Math.max(0, Math.min(MAX_UP, Math.floor(roomAbove(el, rect))))
-    const frame: Frame = { w: Math.round(rect.width), h: Math.round(rect.height), ox: clips ? 0 : SIDE, oy: up, r: parseFloat(cs.borderTopLeftRadius) || 0, still: look.still, hosted: !!el.closest('[data-hosted]') }
+    const { frame } = m
     if (!changed(card.drawn, frame) && card.weather === wKey && card.holiday === hKey && card.css) {
       if (card.fadeUntil && now > card.fadeUntil) { card.css = card.css.replace(/ animation: wx-in [^;]*;/g, ''); card.fadeUntil = 0 }
-      css += card.css; before = pick ?? -1; continue
+      css += card.css
+      if (pick !== undefined) near(pick)
+      return
     }
     if (changed(card.drawn, frame)) card.drawn = frame
     const f = card.drawn!
     const seed = hash(card.key), height = f.oy + Math.min(f.h, DEPTH)
-    const weather = svgUrl(f, height, weatherArt(f, seeded(seed), look.weather, look.heavy))
+    const weather = svgUrl(f, height, weatherArt(f, seeded(seed), look!.weather, look!.heavy))
     let holiday = ''
-    if (look.holiday) {
-      const deco = holidayArt(f, seeded(seed ^ 0x9e3779b9), look.holiday, before, pick)
+    if (look!.holiday) {
+      const deco = holidayArt(f, seeded(seed ^ 0x9e3779b9), look!.holiday, [...recent], pick)
       if (pick === undefined) keepPick(`${hKey}|${card.key}`, deco.piece)
-      before = pick ?? deco.piece
+      near(pick ?? deco.piece)
       holiday = svgUrl(f, height, deco.art)
-    } else before = -1
+    }
     card.weather = wKey; card.holiday = hKey
     const sel = `[data-wx="${card.id}"]`
     const box = `content: ''; position: absolute; pointer-events: none; left: ${-f.ox}px; right: ${-f.ox}px; top: ${-f.oy}px; height: ${height}px; background-size: 100% 100%; background-repeat: no-repeat;`
+    // Fades in when the look changes; a card that's coming in (a new page, a card added) brings its art with it.
     const fade = (layer: string) => {
-      if (look!.still) return ''
-      const k = `${layer}|${card.key}`, at = shownAt.get(k) ?? now
+      const k = `${layer}|${card.key}`, at = shownAt.get(k) ?? (entering.has(el) ? 0 : now)
       shownAt.set(k, at)
-      if (now - at >= FADE_IN + 200) return ''
-      card!.fadeUntil = Math.max(card!.fadeUntil ?? 0, at + FADE_IN + 200)
+      if (still || now - at >= FADE_IN + 200) return ''
+      card.fadeUntil = Math.max(card.fadeUntil ?? 0, at + FADE_IN + 200)
       return ` animation: wx-in ${FADE_IN}ms ease-out both;`
     }
-    let rule = cs.position === 'static' || el.hasAttribute('data-wx-lift') ? `${sel} { position: relative; }\n` : ''
+    let rule = m.lift || el.hasAttribute('data-wx-lift') ? `${sel} { position: relative; }\n` : ''
     if (rule) el.setAttribute('data-wx-lift', '')
     if (weather) rule += `${sel}::before { ${box} z-index: 2; background-image: ${weather}; filter: drop-shadow(0 1px 1px rgb(40 60 90 / 0.2));${fade('w')} }\n`
     if (holiday) rule += `${sel}::after { ${box} z-index: 3; background-image: ${holiday}; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.2));${fade('h')} }\n`
     card.css = rule
     css += rule
-  }
+  })
   for (const el of tagged) if (!el.isConnected) { tagged.delete(el); sizes?.unobserve(el) }
   if (sheet.textContent !== css) sheet.textContent = css
-  // Something was still landing and may not say when it's done (a script's animation): look again soon.
-  if (waiting && !timer) timer = window.setTimeout(scan, 300)
 }
