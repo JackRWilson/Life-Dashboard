@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router'
 import { hostApp, type HostedApp } from '@/core/hosted'
 import { toKey } from '@/core/dates'
+import { milestoneOf, streak, useHabits } from '@/modules/habits'
 import { useTasks } from '@/modules/tally'
 import './orbit-bar.css'
 
@@ -78,7 +79,41 @@ export function OrbitBar({ onSlot }: { onSlot(slot: HTMLElement | null): void })
     }
   }, [onSlot])
   useBuddy()
-  return <div ref={ref} className="orbit-bar" />
+  const cheer = useStreakCheers()
+  return (
+    <>
+      <div ref={ref} className="orbit-bar" />
+      {cheer && <div className="milestone-toast" role="status">{cheer}</div>}
+    </>
+  )
+}
+
+/** A streak reaching 7, 14, 30… days gets a cheer from the buddy and a word on screen, once, as it happens. */
+function useStreakCheers() {
+  const { habits, logs, loading, sample } = useHabits()
+  const today = toKey(new Date())
+  const [message, setMessage] = useState<string | null>(null)
+  const was = useRef<Map<string, number> | null>(null)
+  const runs = loading ? null : habits.map((h) => [h.id, h.name, streak(h, logs, today)] as const)
+  const key = runs?.map((r) => r[2]).join(',')
+  useEffect(() => {
+    if (!runs) return
+    const before = was.current
+    was.current = new Map(runs.map(([id, , n]) => [id, n]))
+    if (!before || sample) return
+    const hit = runs.find(([id, , n]) => { const m = milestoneOf(n); return m !== null && n === m && (before.get(id) ?? 0) < m })
+    if (!hit) return
+    buddy()?.play('cheer')
+    setMessage(`${hit[2]}-day streak: ${hit[1]}!`)
+    // runs is rebuilt each render; key holds what matters in it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, sample])
+  useEffect(() => {
+    if (!message) return
+    const timer = setTimeout(() => setMessage(null), 4000)
+    return () => clearTimeout(timer)
+  }, [message])
+  return message
 }
 
 /** Tally's buddy setting counts everywhere; it's this month's character; it cheers when today's tasks are done. */
