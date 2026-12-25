@@ -13,7 +13,7 @@ import { Card } from '@/ui/ui'
 export function WeekWidget() {
   const today = useToday()
   const days = range(weekStart(today), 7)
-  const { habits, logs } = useHabits()
+  const { all: habits, logs } = useHabits()
   const workouts = useWorkouts()
   const meals = useMeals()
   const tasks = useTasks()

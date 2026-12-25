@@ -30,7 +30,7 @@ export function HomeStatus() {
 
 export function HabitsStatus() {
   const today = useToday()
-  const { habits, logs } = useHabits()
+  const { all: habits, logs } = useHabits()
   const due = habits.filter((h) => statusOn(h, logs, today, today) !== 'off')
   // A habit to break counts as kept today until it slips.
   const kept = due.filter((h) => { const s = statusOn(h, logs, today, today); return outcome(s) === true || (h.kind === 'break' && s === 'pending') }).length

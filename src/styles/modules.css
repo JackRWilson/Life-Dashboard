@@ -483,3 +483,22 @@ i[data-level], .contrib-day[data-level] { background: color-mix(in oklab, var(--
   .quick-faces button { padding: 1px; }
   .quick-faces .mood-face { width: 100%; height: auto; max-width: 34px; }
 }
+
+/* Habits: reordering, and the color picker in the habit form. */
+.habit-head { display: inline-flex; align-items: center; gap: 4px; }
+.habit-order { display: inline-flex; }
+.habit-order .icon-btn { width: 30px; height: 30px; }
+.color-picker { display: flex; flex-wrap: wrap; gap: 8px; }
+.color-swatch { position: relative; width: 30px; height: 30px; padding: 0; border: 2px solid transparent; border-radius: 50%; cursor: pointer; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15); }
+.color-swatch[aria-pressed='true'] { border-color: var(--surface); outline: 2px solid var(--ink); }
+.color-swatch.custom { display: grid; place-items: center; background: conic-gradient(#e05d5d, #f0b43c, #8fc142, #2bb5a0, #3d9be9, #7c6cf0, #e0559a, #e05d5d); overflow: hidden; }
+.color-swatch.custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+.past-habits li { flex-wrap: wrap; gap: 10px; }
+.past-habits .grow p { margin: 2px 0 0; font-size: 0.85rem; }
+.past-habits .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+/* Desktop: the page reaches the bottom of the screen, its last card taking what's left. */
+@media (min-width: 821px) and (pointer: fine), (min-width: 821px) and (min-height: 501px) {
+  .page[data-module='habits'] { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: calc(16px + var(--bar-h)); }
+  .habits-stack { flex: 1; display: flex; flex-direction: column; }
+  .habits-stack > :last-child { flex: 1; }
+}

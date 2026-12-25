@@ -4,14 +4,14 @@ import { Kpi, MiniBars, Ring } from '@/ui/mini'
 import { Card } from '@/ui/ui'
 import { HabitToggle } from './HabitToggle'
 import { useHabits } from './HabitsProvider'
-import { habitColor, keptRate, outcome, statusOn, streak, valueOn, type DayStatus, type Habit } from './model'
+import { keptRate, outcome, statusOn, streak, valueOn, type DayStatus, type Habit } from './model'
 
 const DAYS = 14
 const STATUS_TEXT: Record<DayStatus, string> = { done: 'kept', clean: 'kept', missed: 'missed', slipped: 'slipped', pending: 'to do', off: 'not scheduled' }
 
 /** Today's habits to tick, with how the week and the last two weeks went. */
 export function HabitsWidget() {
-  const { habits, logs, loading, sample, error } = useHabits()
+  const { habits, logs, loading, sample, error, colorOf } = useHabits()
   const today = useToday()
   const due = habits.filter((h) => h.days.includes(weekday(today)) && h.startedOn <= today)
   const week = range(addDays(today, -6), 7)
@@ -53,7 +53,7 @@ export function HabitsWidget() {
                 <span className="habit-note" />
               </li>
               {due.map((h) => (
-                <li key={h.id} style={{ '--accent': habitColor(habits, h.id) } as React.CSSProperties}>
+                <li key={h.id} style={{ '--accent': colorOf(h.id) } as React.CSSProperties}>
                   <HabitToggle habit={h} date={today} today={today} />
                   <span className="grow">{h.name}</span>
                   <span className="week-dots">
