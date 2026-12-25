@@ -135,12 +135,13 @@ i[data-level], .contrib-day[data-level] { background: color-mix(in oklab, var(--
   position: absolute; z-index: 30; left: -10px; top: calc(100% + 8px); width: max-content; max-width: min(280px, 70vw);
   padding: 8px 11px; border-radius: 10px; background: var(--ink); color: var(--surface); box-shadow: var(--shadow);
   font: 400 0.85rem/1.5 var(--font); text-align: left; white-space: normal;
-  opacity: 0; visibility: hidden; transition: opacity .12s; pointer-events: none;
+  display: none; pointer-events: none;
 }
 .info-tip-text code { color: inherit; }
 /* Hover only where there's a mouse: a phone keeps "hover" on what was last tapped, so there it's the tap that counts. */
-.info-tip[data-open] .info-tip-text { opacity: 1; visibility: visible; }
-@media (hover: hover) { .info-tip:hover .info-tip-text { opacity: 1; visibility: visible; } }
+.info-tip[data-open] .info-tip-text { display: block; animation: tip-in .12s ease-out; }
+@media (hover: hover) { .info-tip:hover .info-tip-text { display: block; animation: tip-in .12s ease-out; } }
+@keyframes tip-in { from { opacity: 0; } }
 .info-tip:focus { outline: none; }
 
 @media (max-width: 1100px) {

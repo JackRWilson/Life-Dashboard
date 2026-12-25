@@ -55,6 +55,9 @@
   .orbit-bar .statusbar { left: var(--edge-l, 0px); right: var(--edge-r, 0px); bottom: var(--nav-h); height: 0; padding: 0; border: 0; background: none; }
   .orbit-bar .sb-app { display: none; }
   .orbit-bar .sb-home { right: 40px; }
+  /* A page's own tab bar over Orbit's (Tempo, Plateful, Insights, Tally's Calendar and Notes): its tabs leave
+     the buddy's corner free, so it sits beside the last label instead of over it. */
+  :is(.page .bottom-tabs, [data-hosted='tempo'] nav.nav, [data-hosted='plateful'] nav.tabs, [data-hosted='mobile'] footer.bottom nav.tabs) { padding-right: 58px !important; box-sizing: border-box; }
 }
 /* A phone on its side: a slim bar along the bottom, beside the tabs, for the buddy to stand on. */
 @media (pointer: coarse) and (max-height: 500px) {

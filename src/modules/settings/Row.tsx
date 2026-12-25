@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 
 /**
  * A setting. Its explanation (`info`, or a plain-text `detail`) sits in an ⓘ bubble by the title, shown on
@@ -19,16 +19,28 @@ export function Row({ title, detail, info, children }: { title: string; detail?:
   )
 }
 
-/** ⓘ: its text on hover, or on tap on phones; a second tap (or a tap anywhere else) puts it away. */
+/**
+ * ⓘ: its text on hover, or on tap on phones; a second tap (or a tap anywhere else) puts it away. The bubble is
+ * out of the layout while closed (so it never widens a phone's page) and, once open, kept inside the screen.
+ */
 export function InfoTip({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false)
+  const text = useRef<HTMLSpanElement>(null)
+  const fit = () => {
+    const el = text.current
+    if (!el) return
+    el.style.translate = ''
+    const r = el.getBoundingClientRect(), over = r.right - (document.documentElement.clientWidth - 8)
+    if (r.width && over > 0) el.style.translate = `${-Math.min(over, r.left - 8)}px 0`
+  }
+  useLayoutEffect(() => { if (open) fit() }, [open])
   return (
-    <span className="info-tip" tabIndex={0} role="note" data-open={open || undefined}
+    <span className="info-tip" tabIndex={0} role="note" data-open={open || undefined} onMouseEnter={() => requestAnimationFrame(fit)}
       onClick={(e) => { if (open) e.currentTarget.blur(); setOpen(!open) }}
       onBlur={() => setOpen(false)} onMouseLeave={() => setOpen(false)}
       onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(!open) } }}>
       <span aria-hidden>i</span>
-      <span className="info-tip-text">{children}</span>
+      <span className="info-tip-text" ref={text}>{children}</span>
     </span>
   )
 }

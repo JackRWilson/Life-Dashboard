@@ -412,12 +412,17 @@ const PIECES: Record<HolidayId, Piece[]> = {
   own: [[(c, r) => presents(c, r, [['#ef476f', '#ffd166'], ['#118ab2', '#ffd166'], ['#9b5de5', '#06d6a0']]), 2, 0, 'sit'], [(c, r) => pennants(c, r, ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#9b5de5']), 3, 160], [balloons, 3, 0, 'sit'], [(c, r) => confettiTop(c, r, ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#9b5de5']), 2, 0, 'corner'], [(c, r) => bow(seat(c, r), c.oy + 3, 0.8, pick(r, ['#ef476f', '#118ab2', '#9b5de5'])), 2], NONE],
 }
 
-/** One piece for this card, not the same as `avoid` (the piece on the card before it); its art and its number. */
-export function holidayArt(c: Frame, rnd: Rnd, id: HolidayId, avoid = -1): { art: string; piece: number } {
+/**
+ * One piece for this card: `keep`, the one it was given earlier, if there is one; otherwise one that isn't
+ * `avoid` (the piece on the card before it). Its art and its number.
+ */
+export function holidayArt(c: Frame, rnd: Rnd, id: HolidayId, avoid = -1, keep?: number): { art: string; piece: number } {
   const tight = c.oy < 3, all = PIECES[id]
   const fits = ([, , min, where = 'hang']: Piece) => (tight ? where === 'corner' : c.hosted ? where !== 'hang' : !min || c.w >= min)
+  const roll = rnd()
+  if (keep !== undefined) { const p = all[keep]; return p && fits(p) ? { art: p[0](c, rnd), piece: keep } : { art: '', piece: keep } }
   const list = all.map((p, i) => [p, i] as const).filter(([p, i]) => (i !== avoid || i === all.length - 1) && fits(p))
-  let total = list.reduce((s, [p]) => s + p[1], 0) * rnd()
+  let total = list.reduce((s, [p]) => s + p[1], 0) * roll
   for (const [[draw, weight], i] of list) { total -= weight; if (total <= 0) return { art: draw(c, rnd), piece: i } }
   return { art: '', piece: -1 }
 }

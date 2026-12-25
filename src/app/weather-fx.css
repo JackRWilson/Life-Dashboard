@@ -23,8 +23,17 @@
 :root[data-sky='night'] { --sky-top: #070b1f; --sky-bottom: #142148; --sky-glow: rgb(200 215 255 / 0.12); }
 :root[data-sky='night']:is([data-weather='cloudy'], [data-weather='fog'], [data-weather='rain'], [data-weather='storm'], [data-weather='snow']) { --sky-top: #0c1018; --sky-bottom: #1f2532; --sky-glow: transparent; }
 
+/* The sky's colours blend into the next weather or time of day, rather than switching at once. */
+@property --sky-top { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --sky-bottom { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --sky-tint { syntax: '<color>'; inherits: true; initial-value: transparent; }
+:root[data-sky] { transition: --sky-top 2s ease, --sky-bottom 2s ease, --sky-tint 2s ease; }
+@media (prefers-reduced-motion: reduce) { :root[data-sky] { transition: none; } }
+
 /* The canvas the sky is drawn on, behind the page: z-index -1 under the body, so cards (and their blur) sit over it. */
-.weather-fx { position: fixed; inset: 0; z-index: -1; width: 100vw; height: 100vh; pointer-events: none; }
+.weather-fx { position: fixed; inset: 0; z-index: -1; width: 100vw; height: 100vh; pointer-events: none; animation: wx-sky-in 1.2s ease-out both; }
+@keyframes wx-sky-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .weather-fx { animation: none; } }
 
 /* Room under the snow and the string, so neither sits on a card's title. */
 :root:is([data-snow], [data-holiday], [data-weather='rain'], [data-weather='storm'], [data-weather='fog']) .card:not([data-hosted] *) > .card-header { padding-top: 12px; min-height: 40px; }
