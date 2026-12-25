@@ -1,9 +1,32 @@
 # Orbit
 
-One app for tasks and notes (Tally), training (Tempo), meals and shopping (Plateful), habits, mood and health.
+A personal dashboard that brings your day into one place: tasks and notes, training, meals and shopping,
+habits, mood and health, with the weather and the news on the home page. It runs in the browser, installs
+on your phone as an app, and works with no account at all.
+
+Fork it to build your own: every part is optional, and each app is a module you can keep, change or drop.
+
+## What's in it
+
+| Tab | What it does |
+| --- | --- |
+| **Home** | Today at a glance: tasks, workout, meals, habits, mood, health, weather and headlines |
+| **Tally** | Tasks by day, notes and lists ([its own app](https://github.com/JackRWilson/Tally)) |
+| **Tempo** | Training plan, workouts and a guide to each stretch ([its own app](https://github.com/JackRWilson/Tempo)) |
+| **Plateful** | Meal plan, recipes and the shopping list ([its own app](https://github.com/JackRWilson/Plateful)) |
+| **Habits** | Daily habits with streaks and milestones |
+| **Mood** | A mood log by the hour, by hand or from a Garmin watch |
+| **Insights** | How sleep, training, habits and mood line up over time |
+| **Settings** | One page for the theme, weather place, account and every app's options |
 
 Anything without real data yet is labeled "Sample" until you sign in or start using it.
-Weather comes from Open-Meteo for the city you choose in Settings; news is read from a few public RSS feeds.
+Weather comes from [Open-Meteo](https://open-meteo.com) for the city you choose in Settings; news is read
+from a few public RSS feeds.
+
+**Looks.** The theme follows your device, or is always light or dark. On top of it, by default, the
+month's seasonal colours and the live weather: the sky, clouds, rain or snow outside, and light and dark
+following the sun. Holiday decorations (lights, tinsel, pumpkins and so on, on the holidays) are off by
+default; turn them on in **Settings > General**, where you can also add your own days.
 
 ## Run it
 
@@ -15,6 +38,43 @@ npm run build
 ```
 
 It works without any setup. Data is then saved in the browser only.
+
+You need [Node.js](https://nodejs.org) 20 or later.
+
+## Make your own
+
+1. **Fork** this repository on GitHub, and clone your fork.
+2. **Run it** (above) to check it works. Everything except sign-in, Garmin and the watch works right away.
+3. **Publish it** (below). The address is `https://<username>.github.io/<repository>/`: the build takes
+   the base path from the repository's name, so you can rename the fork. Locally it is `/Life-Dashboard/`
+   unless you set `BASE_PATH`.
+4. **Add sign-in** (below) if you want your data on every device. Without it, data stays in the browser.
+5. **Make it yours:**
+   - **Tabs:** the list, their order, names and icons are in `src/core/modules.ts`; the pages are wired
+     up in `src/app/router.tsx`. To drop a tab, remove it from both. The home page's cards are in
+     `src/modules/dashboard`.
+   - **A new tab:** add a folder in `src/modules` with a page (and a widget for Home if you like), then
+     add it to `modules.ts` and `router.tsx`. `habits` is a small, complete example: a model with tests,
+     a provider that saves to the browser or Supabase, a page and a widget.
+   - **Colours and sizes:** `src/styles/base.css`. The seasonal colour for each month is in
+     `src/core/season.ts`, and the holidays in `src/core/holidays.ts`.
+   - **News feeds:** `supabase/functions/news`.
+   - **Tally, Tempo and Plateful** are separate apps, copied into `vendor/` (see below). Fork those too to
+     change them, or leave them as they are.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the parts fit together.
+
+## Project layout
+
+```
+src/app/        Shell, navigation, page transitions, weather and seasonal effects
+src/core/       Dates, storage, theme, sign-in, the list of tabs
+src/ui/         Shared components and charts
+src/modules/    One folder per tab
+vendor/         Copies of Tally, Tempo and Plateful
+build/          Turns those copies into tabs
+supabase/       Database tables and access rules, and the server functions
+```
 
 ## On your phone
 
@@ -28,13 +88,14 @@ by themselves the next time it opens with a connection. The icon and the install
 
 ## Sign-in and syncing
 
-Use the Supabase project Tally already uses, so there is one account for everything.
+Optional. Create a free project at [supabase.com](https://supabase.com) (or use the one Tally already
+uses, so there is one account for everything).
 
 1. In the **SQL Editor**, run the files in `supabase/migrations` in order. Later ones only add to earlier
    ones, so after an update, run just the new files (0006 lets Orbit's settings follow you between devices).
 2. Under **Authentication > URL Configuration**, add these redirect URLs:
    - `http://localhost:5173/Life-Dashboard/**`
-   - `https://<username>.github.io/Life-Dashboard/**`
+   - `https://<username>.github.io/<repository>/**`
    - `https://<username>.github.io/Tempo/` and `https://<username>.github.io/Plateful/`, to sign in there too
 3. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key.
 4. For the published site, add the same two values in GitHub under
@@ -101,10 +162,16 @@ npm test               # checks that Orbit still follows their rules
 ```
 
 This copies the last commit of the branch checked out in the folder next to this one, such as `../Tally`.
+To use your own fork of one, clone it next to this folder (or pass its path: `npm run update:tally -- ../my-tally`).
 
 ## Publish
 
 In GitHub, set **Settings > Pages > Source** to **GitHub Actions**, then push to `main`.
-GitHub Pages is free for public repositories.
+GitHub Pages is free for public repositories. Every push to `main` builds and publishes it again
+(`.github/workflows/deploy.yml`).
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it is built.
+## Keep secrets out
+
+The Supabase URL and publishable key are safe in the browser: row level security keeps each person's
+rows to themselves. Nothing else belongs in a `VITE_` variable or in the repository. The Garmin key, the
+watch's token and the scheduler's token are Supabase function secrets only, and `.env.local` is ignored by git.
