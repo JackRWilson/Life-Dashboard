@@ -34,7 +34,7 @@ const signed = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1)}`
 
 export default function InsightsPage() {
   const today = useToday()
-  const { habits, logs, sample } = useHabits()
+  const { all: habits, habits: current, logs, sample } = useHabits()
   const taskList = useTasks()
   const workouts = useWorkouts()
   const meals = useMeals()
@@ -87,7 +87,7 @@ export default function InsightsPage() {
   }
   const facts: Fact[] = [
     { label: 'Tasks completed', value: done.toLocaleString(), note: `${percent((done / Math.max(1, planned)) * 100)} of planned`, trend: pct(done, doneB) },
-    { label: 'Habits kept', value: overall === null ? '–' : percent(overall * 100), note: `${habits.length} tracked`,
+    { label: 'Habits kept', value: overall === null ? '–' : percent(overall * 100), note: `${current.length} tracked`,
       trend: overall === null || overallB === null ? null : { by: overall - overallB, text: `${overall >= overallB ? '+' : '−'}${Math.abs(Math.round((overall - overallB) * 100))} pts` } },
     { label: 'Workouts', value: String(sessions.length), note: formatMinutes(sum(sessions.map((t) => t.minutes))), trend: pct(sessions.length, sessionsB.length) },
     { label: 'Average sleep', value: slept === null ? '–' : formatMinutes(slept), note: 'per night',

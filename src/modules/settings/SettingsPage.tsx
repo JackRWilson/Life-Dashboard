@@ -207,7 +207,7 @@ function About() {
 }
 
 function Data() {
-  const { habits, logs, sample } = useHabits()
+  const { all: habits, logs, sample } = useHabits()
   const [confirming, setConfirming] = useState(false)
 
   const download = () => {

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { toKey } from '@/core/dates'
 import { Dialog, Segmented } from '@/ui/ui'
-import { EVERY_DAY, type Habit } from './model'
+import { EVERY_DAY, HABIT_COLORS, type Habit } from './model'
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const MONDAY_FIRST = [1, 2, 3, 4, 5, 6, 0]
@@ -10,15 +10,21 @@ const blank = (): Habit => ({
   id: crypto.randomUUID(), name: '', kind: 'build', days: EVERY_DAY, target: 1, unit: '', startedOn: toKey(new Date()),
 })
 
-export function HabitForm({ habit, onSave, onDelete, onClose }: {
+export function HabitForm({ habit, color: shown, onColor, onSave, onArchive, onDelete: _onDelete, onClose }: {
   habit: Habit | null
+  /** Its color now; null for a new habit, which gets the next one in turn unless one is picked. */
+  color: string | null
+  onColor(id: string, color: string | null): void
   onSave(habit: Habit): void
+  /** Stops tracking it, keeping its history. */
+  onArchive(id: string): void
   onDelete(id: string): void
   onClose(): void
 }) {
   const [draft, setDraft] = useState(() => habit ?? blank())
   const [target, setTarget] = useState(String(draft.target))
   const [confirming, setConfirming] = useState(false)
+  const [color, setColor] = useState<string | null>(shown)
   const set = (patch: Partial<Habit>) => setDraft((d) => ({ ...d, ...patch }))
   const isBreak = draft.kind === 'break'
 
@@ -33,6 +39,7 @@ export function HabitForm({ habit, onSave, onDelete, onClose }: {
       days: isBreak ? EVERY_DAY : [...draft.days].sort(),
       target: Number(target),
     })
+    if (color !== shown) onColor(draft.id, color)
     onClose()
   }
 
@@ -79,6 +86,18 @@ export function HabitForm({ habit, onSave, onDelete, onClose }: {
             {!draft.days.length && <p className="error-text">Pick at least one day.</p>}
           </fieldset>
         )}
+        <fieldset>
+          <legend>Color</legend>
+          <div className="color-picker">
+            {HABIT_COLORS.map((c) => (
+              <button key={c} type="button" className="color-swatch" style={{ background: c }} aria-label={`Color ${c}`} aria-pressed={color === c} onClick={() => setColor(c)} />
+            ))}
+            <label className="color-swatch custom" title="Any color" style={color && !HABIT_COLORS.includes(color) ? { background: color } : undefined}>
+              <span className="sr-only">Any color</span>
+              <input type="color" value={color ?? '#7c6cf0'} onChange={(e) => setColor(e.target.value)} />
+            </label>
+          </div>
+        </fieldset>
         <label>
           Track from
           <input type="date" required max={toKey(new Date())} value={draft.startedOn}
@@ -86,15 +105,15 @@ export function HabitForm({ habit, onSave, onDelete, onClose }: {
         </label>
         {confirming ? (
           <div className="confirm">
-            <p>Delete “{habit?.name}” and its whole history? This can’t be undone.</p>
+            <p>Stop tracking “{habit?.name}”? Its history is kept: it moves to Past habits, where you can bring it back.</p>
             <div className="actions">
-              <button type="button" className="btn" onClick={() => setConfirming(false)}>Keep it</button>
-              <button type="button" className="btn danger" onClick={() => { onDelete(draft.id); onClose() }}>Delete habit</button>
+              <button type="button" className="btn" onClick={() => setConfirming(false)}>Keep tracking</button>
+              <button type="button" className="btn primary" onClick={() => { onArchive(draft.id); onClose() }}>Stop tracking</button>
             </div>
           </div>
         ) : (
           <div className="actions spread">
-            {habit && <button type="button" className="btn quiet danger-text" onClick={() => setConfirming(true)}>Delete</button>}
+            {habit && <button type="button" className="btn quiet danger-text" onClick={() => setConfirming(true)}>Stop tracking</button>}
             <button className="btn primary">{habit ? 'Save changes' : 'Add habit'}</button>
           </div>
         )}

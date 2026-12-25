@@ -1,8 +1,9 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useAuth } from '@/core/auth'
-import type { DateKey } from '@/core/dates'
+import { addDays, toKey, type DateKey } from '@/core/dates'
 import { arrayOf, createStore, isNumber, isRecord, isString, recordOf, useStore } from '@/core/store'
 import { getSupabase } from '@/core/supabase'
+import { colorOf, lookStore, moved, ordered } from './look'
 import { withHabit, withoutHabit, withValue, type Habit, type HabitsData } from './model'
 import * as repo from './repo'
 import { sampleHabits } from './sample'
@@ -14,6 +15,12 @@ const localStore = createStore<LocalHabits>('habits', () => ({ ...sampleHabits()
 const EMPTY: HabitsData = { habits: [], logs: {} }
 
 interface HabitsApi extends HabitsData {
+  /** Habits still tracked (habits), plus those you stopped tracking, with endedOn set: for history. */
+  all: Habit[]
+  archived: Habit[]
+  /** Stops tracking it from today; its history is kept. */
+  archive(id: string): void
+  restore(id: string): void
   loading: boolean
   /** Still showing the built-in sample habits. */
   sample: boolean
@@ -28,6 +35,11 @@ interface HabitsApi extends HabitsData {
   clearSample(): void
   importLocal(): void
   retry(): void
+  /** Each habit's color: picked, or from the palette. */
+  colorOf(id: string): string
+  setColor(id: string, color: string | null): void
+  /** Up or down past the next habit of the same kind. */
+  move(id: string, by: -1 | 1): void
 }
 
 const HabitsContext = createContext<HabitsApi | null>(null)
@@ -36,6 +48,7 @@ const HabitsContext = createContext<HabitsApi | null>(null)
 export function HabitsProvider({ children }: { children: ReactNode }) {
   const { status, user } = useAuth()
   const local = useStore(localStore)
+  const look = useStore(lookStore)
   const userId = user?.id
   const [cloud, setCloud] = useState<{ userId: string; data: HabitsData } | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -81,8 +94,19 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
         })
     }
 
+    const ended = look.ended ?? {}
+    const all = ordered(data.habits, look.order).map((h) => (ended[h.id] ? { ...h, endedOn: ended[h.id] } : h))
+    const habits = all.filter((h) => !h.endedOn)
+    const setEnded = (id: string, on: DateKey | null) => lookStore.set((l) => {
+      const { [id]: _, ...rest } = l.ended ?? {}
+      return { ...l, ended: on ? { ...rest, [id]: on } : rest }
+    })
     return {
-      habits: data.habits,
+      habits,
+      all,
+      archived: all.filter((h) => h.endedOn),
+      archive: (id) => setEnded(id, addDays(toKey(new Date()), -1)),
+      restore: (id) => setEnded(id, null),
       logs: data.logs,
       loading: status === 'loading' || (signedIn && !ready && !error),
       sample: !signedIn && local.sample,
@@ -92,12 +116,18 @@ export function HabitsProvider({ children }: { children: ReactNode }) {
       setValue: (id, date, value) =>
         change((d) => withValue(d, id, date, value), (sb) => repo.saveValue(sb, id, date, value)),
       save: (habit) => change((d) => withHabit(d, habit), (sb) => repo.saveHabit(sb, habit)),
-      remove: (id) => change((d) => withoutHabit(d, id), (sb) => repo.deleteHabit(sb, id)),
+      remove: (id) => { setEnded(id, null); change((d) => withoutHabit(d, id), (sb) => repo.deleteHabit(sb, id)) },
       clearSample: () => localStore.set((prev) => (prev.sample ? { ...EMPTY, sample: false } : prev)),
       importLocal: () => change(() => ({ habits: local.habits, logs: local.logs }), (sb) => repo.importHabits(sb, local)),
       retry,
+      colorOf: (id) => colorOf(data.habits, look.colors, id),
+      setColor: (id, color) => lookStore.set((l) => {
+        const { [id]: _, ...colors } = l.colors
+        return { ...l, colors: color ? { ...colors, [id]: color } : colors }
+      }),
+      move: (id, by) => lookStore.set((l) => ({ ...l, order: moved(habits, id, by) })),
     }
-  }, [status, userId, cloud, local, error, retry])
+  }, [status, userId, cloud, local, error, retry, look])
 
   return <HabitsContext value={api}>{children}</HabitsContext>
 }

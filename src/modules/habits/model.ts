@@ -13,6 +13,8 @@ export interface Habit {
   unit: string
   /** Days before this are ignored. */
   startedOn: DateKey
+  /** The last day it was tracked, once you stop tracking it; days after are ignored. */
+  endedOn?: DateKey
 }
 
 /** Count per habit per day. A missing day is zero. */
@@ -38,7 +40,7 @@ export const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6]
 export const valueOn = (logs: Logs, id: string, date: DateKey) => logs[id]?.[date] ?? 0
 
 export function statusOn(habit: Habit, logs: Logs, date: DateKey, today: DateKey): DayStatus {
-  if (date < habit.startedOn || date > today || !habit.days.includes(weekday(date))) return 'off'
+  if (date < habit.startedOn || date > today || (habit.endedOn && date > habit.endedOn) || !habit.days.includes(weekday(date))) return 'off'
   const value = valueOn(logs, habit.id, date)
   if (habit.kind === 'break') return value > habit.target ? 'slipped' : date === today ? 'pending' : 'clean'
   if (value >= habit.target) return 'done'
@@ -55,7 +57,7 @@ export function outcome(status: DayStatus): boolean | null {
 /** Scheduled days kept in a row. Today only counts once it is decided. */
 export function streak(habit: Habit, logs: Logs, today: DateKey): number {
   let count = 0
-  for (let date = today; date >= habit.startedOn; date = addDays(date, -1)) {
+  for (let date = habit.endedOn && habit.endedOn < today ? habit.endedOn : today; date >= habit.startedOn; date = addDays(date, -1)) {
     const kept = outcome(statusOn(habit, logs, date, today))
     if (kept === false) break
     if (kept) count++
@@ -104,9 +106,8 @@ export function withValue(data: HabitsData, id: string, date: DateKey, value: nu
   return { ...data, logs: { ...data.logs, [id]: days } }
 }
 
-/** Each habit's own color, by its place in the list, so the table, its grid and Home tell them apart. */
-export const HABIT_COLORS = ['#7c6cf0', '#2bb5a0', '#f08a3c', '#e0559a', '#3d9be9', '#c9a227', '#8fc142', '#b065e0']
-export const habitColor = (habits: Habit[], id: string) => HABIT_COLORS[Math.max(0, habits.findIndex((h) => h.id === id)) % HABIT_COLORS.length]!
+/** Colors offered for habits, and given in turn to those with none picked (look.ts). */
+export const HABIT_COLORS = ['#7c6cf0', '#2bb5a0', '#f08a3c', '#e0559a', '#3d9be9', '#c9a227', '#8fc142', '#b065e0', '#e05d5d', '#7a8a9e']
 
 /** Streak lengths worth a cheer. */
 export const MILESTONES = [7, 14, 30, 50, 100, 200, 365]
