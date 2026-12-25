@@ -126,6 +126,9 @@ export function createScene(canvas: HTMLCanvasElement) {
   let groundPts: number[] = [], glints: { x: number; y: number; ph: number }[] = []
   let raf = 0, last = 0, time = 0
   let deck: CloudImg | null = null
+  /** The sky as it was before the weather changed, fading out over the new one. */
+  let prev: HTMLCanvasElement | null = null, prevT = 0, fading = false
+  const CROSSFADE = 1.6
   const snowDot = dot('255 255 255')
 
   function resize() {
@@ -628,6 +631,11 @@ export function createScene(canvas: HTMLCanvasElement) {
     if (drops.length) drawRain(s)
     if (flakes.length) drawFlakes(s)
     if (s.ground) drawGround(s)
+    if (fading && prev) {
+      prevT += dt
+      if (prevT >= CROSSFADE) fading = false
+      else { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1 - prevT / CROSSFADE; g.drawImage(prev, 0, 0, canvas.width, canvas.height); g.globalAlpha = 1 }
+    }
   }
 
   function loop(now: number) {
@@ -643,6 +651,12 @@ export function createScene(canvas: HTMLCanvasElement) {
     set(next: SceneState) {
       const rebuild = !state || (['sky', 'phase', 'heavy', 'holiday', 'dark'] as const).some((k) => state![k] !== next[k])
       state = next
+      if (rebuild && state && w && !next.still) {
+        prev ??= document.createElement('canvas')
+        prev.width = canvas.width; prev.height = canvas.height
+        const pg = prev.getContext('2d')!
+        pg.clearRect(0, 0, prev.width, prev.height); pg.drawImage(canvas, 0, 0); prevT = 0; fading = true
+      }
       if (!w) resize(); else if (rebuild) build()
       cancelAnimationFrame(raf); last = 0
       if (next.still) { time = 20; frame(0) } else raf = requestAnimationFrame(loop)
