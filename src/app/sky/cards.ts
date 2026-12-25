@@ -8,7 +8,7 @@
  * When the look changes, only the layer that changed fades out and the new one fades in.
  */
 import type { HolidayId } from '@/core/holidays'
-import { hash, holidayArt, seeded, svgUrl, weatherArt, type CardWeather, type Frame } from './cardart'
+import { bare, hash, holidayArt, seeded, svgUrl, weatherArt, type CardWeather, type Frame } from './cardart'
 
 export interface CardLook { weather: CardWeather; heavy: boolean; holiday: HolidayId | null; still: boolean }
 
@@ -95,7 +95,7 @@ function landed<T>(measure: () => T): T {
 const kindOf = (el: Element) => `${location.pathname}|${el.closest('[data-hosted]')?.getAttribute('data-hosted') ?? ''}|${el.tagName}.${el.classList[0] ?? ''}`
 
 /** The decoration each card was given today, kept across reloads until the day changes. */
-const PICKS = 'life.cardDecor2'
+const PICKS = 'life.cardDecor3'
 let picks: { day: string; map: Record<string, number> } | null = null
 function pickFor(key: string): number | undefined {
   const day = new Date().toDateString()
@@ -252,9 +252,9 @@ function scan() {
     return { frame, lift: cs.position === 'static' }
   }) })
   const now = Date.now(), wKey = weatherKey(look), hKey = holidayKey(look)
-  // The pieces on the last few cards, so neighbours differ.
+  // The pieces on the last few cards that have one, so neighbours differ.
   const recent: number[] = []
-  const near = (piece: number) => { recent.push(piece); if (recent.length > 3) recent.shift() }
+  const near = (piece: number) => { if (look!.holiday && piece === bare(look!.holiday)) return; recent.push(piece); if (recent.length > 3) recent.shift() }
   let css = ''
   found.forEach((el, i) => {
     const m = measured[i], card = cards.get(el)!

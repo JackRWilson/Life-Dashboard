@@ -462,6 +462,11 @@ const PIECES: Record<HolidayId, Piece[]> = {
   own: [[(c, r) => presents(c, r, [['#ef476f', '#ffd166'], ['#118ab2', '#ffd166'], ['#9b5de5', '#06d6a0']]), 2, 0, 'any'], [(c, r) => pennants(c, r, ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#9b5de5']), 3, 160], [balloons, 3, 0, 'sit'], [(c, r) => confettiTop(c, r, ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#9b5de5']), 2, 0, 'corner'], [(c, r) => bow(seat(c, r), c.oy + 3, 0.8, pick(r, ['#ef476f', '#118ab2', '#9b5de5'])), 2], NONE],
 }
 
+/** The share of cards left without a holiday piece, so the pieces are sparse. */
+const BARE = 0.62
+/** The number a card with no piece is given. */
+export const bare = (id: HolidayId) => PIECES[id].length - 1
+
 /**
  * One piece for this card: `keep`, the one it was given earlier, if there is one; otherwise one that isn't in
  * `avoid` (the pieces on the cards just before it). Its art and its number.
@@ -469,8 +474,11 @@ const PIECES: Record<HolidayId, Piece[]> = {
 export function holidayArt(c: Frame, rnd: Rnd, id: HolidayId, avoid: number[] = [], keep?: number): { art: string; piece: number } {
   const tight = c.oy < 3, all = PIECES[id]
   const fits = ([, , min, where = 'hang']: Piece) => (where === 'any' || (tight ? where === 'corner' : c.hosted ? where !== 'hang' : !min || c.w >= min))
-  const roll = rnd()
+  let roll = rnd()
   if (keep !== undefined && all[keep] && fits(all[keep])) return { art: all[keep][0](c, rnd), piece: keep }
+  // Most cards go without: a few pieces here and there, not one on every card.
+  if (keep === undefined && roll < BARE) return { art: '', piece: all.length - 1 }
+  roll = keep === undefined ? (roll - BARE) / (1 - BARE) : roll
   // A card's own piece that doesn't fit where it is now: the same roll picks from what does, so it's always the same one.
   if (keep !== undefined) avoid = []
   let list = all.map((p, i) => [p, i] as const).filter(([p, i]) => (!avoid.includes(i) || i === all.length - 1) && fits(p))
