@@ -36,36 +36,69 @@ function sprite(w: number, h: number, draw: (g: CanvasRenderingContext2D) => voi
   draw(c.getContext('2d')!); return c
 }
 
-/** A soft round dot, used for snow, stars' glow and bokeh. */
-const dot = (color: string) => sprite(64, 64, (g) => {
+/** A soft round dot, used for snow, stars' glow and bokeh. It fades to the same colour, never to black. */
+const dot = (rgb: string) => sprite(64, 64, (g) => {
   const r = g.createRadialGradient(32, 32, 0, 32, 32, 32)
-  r.addColorStop(0, color); r.addColorStop(0.35, color); r.addColorStop(1, 'transparent')
+  r.addColorStop(0, `rgb(${rgb} / 1)`); r.addColorStop(0.35, `rgb(${rgb} / 0.9)`); r.addColorStop(0.7, `rgb(${rgb} / 0.25)`); r.addColorStop(1, `rgb(${rgb} / 0)`)
   g.fillStyle = r; g.fillRect(0, 0, 64, 64)
 })
 
-/** A cumulus cloud: a cluster of puffs, lit from above and shaded underneath. */
-function cloudSprite(rnd: Rnd, w: number, h: number, tone: { lit: string; shade: string; alpha: number; flat: boolean }) {
-  return sprite(w, h, (g) => {
-    const puffs = tone.flat ? 22 : 14
-    for (let i = 0; i < puffs; i++) {
-      const t = i / (puffs - 1)
-      const x = lerp(w * 0.16, w * 0.84, t) + (rnd() - 0.5) * w * 0.08
-      const hump = Math.sin(t * Math.PI) * (tone.flat ? 0.18 : 0.42)
-      const r = h * (0.2 + hump * 0.75 + rnd() * 0.12)
-      const y = h * 0.68 - r * 0.55 + (rnd() - 0.5) * h * 0.06
-      const gr = g.createRadialGradient(x, y - r * 0.2, r * 0.1, x, y, r)
-      gr.addColorStop(0, `rgb(255 255 255 / ${tone.alpha})`); gr.addColorStop(0.6, `rgb(255 255 255 / ${tone.alpha * 0.8})`); gr.addColorStop(1, 'rgb(255 255 255 / 0)')
+const rgbOf = (hex: string) => { const n = parseInt(hex.slice(1), 16); return `${n >> 16} ${(n >> 8) & 255} ${n & 255}` }
+export interface Tone { lit: string; shade: string; flat: boolean; wisp?: boolean }
+
+/** A cloud sprite: drawn small and shown larger, which softens every edge the way real cloud looks. */
+interface CloudImg { img: HTMLCanvasElement; w: number; h: number }
+const SOFT = 0.38
+
+/**
+ * A cloud: many small puffs along a flat base, with towers rising from it, each drawn twice, once in shadow and
+ * once lit from the sun's side, so it has volume. The canvas has room around the cloud so no edge is ever cut.
+ */
+function cloudSprite(rnd: Rnd, cw: number, ch: number, tone: Tone, light: number): CloudImg {
+  const pad = ch * 0.7, W = cw + pad * 2, H = ch + pad * 2
+  const puffs: [number, number, number][] = []
+  if (tone.wisp) {
+    for (let i = 0; i < 60; i++) { const t = i / 59; puffs.push([pad + cw * t + (rnd() - 0.5) * 20, pad + ch * (0.5 + Math.sin(t * 5 + rnd()) * 0.15), ch * (0.1 + rnd() * 0.12)]) }
+  } else {
+    const base = pad + ch * 0.84, n = Math.max(10, Math.round(cw / (ch * 0.13)))
+    for (let i = 0; i < n; i++) {
+      const t = rnd(), edge = Math.sin(t * Math.PI)
+      puffs.push([pad + cw * (0.04 + t * 0.92), base - ch * (0.05 + rnd() * 0.22) * edge, ch * (0.1 + edge * 0.12 + rnd() * 0.08)])
+    }
+    const towers = tone.flat ? 2 + Math.floor(rnd() * 3) : 2 + Math.floor(rnd() * 4)
+    for (let k = 0; k < towers; k++) {
+      let x = pad + cw * (0.18 + rnd() * 0.64), y = base - ch * 0.22, r = ch * (tone.flat ? 0.15 : 0.24 + rnd() * 0.08)
+      const rise = tone.flat ? 1 + Math.floor(rnd() * 2) : 3 + Math.floor(rnd() * 4)
+      for (let j = 0; j < rise; j++) {
+        for (let q = 0; q < 7; q++) puffs.push([x + (rnd() - 0.5) * r * 2, y + (rnd() - 0.3) * r * 0.9, r * (0.45 + rnd() * 0.4)])
+        y -= r * (0.6 + rnd() * 0.25); x += (rnd() - 0.5) * r * 0.7; r *= 0.8
+        if (y - r < pad * 0.3) break
+      }
+    }
+  }
+  const lit = rgbOf(tone.lit), shade = rgbOf(tone.shade), k = SOFT
+  const img = sprite(W * k, H * k, (g) => {
+    g.scale(k, k)
+    for (const [x, y, r] of puffs) {
+      const gr = g.createRadialGradient(x, y, 0, x, y, r)
+      gr.addColorStop(0, `rgb(${shade} / 0.55)`); gr.addColorStop(0.6, `rgb(${shade} / 0.35)`); gr.addColorStop(1, `rgb(${shade} / 0)`)
       g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill()
     }
-    // Colour it: lit tops, shaded bellies.
+    for (const [x, y, r] of puffs) {
+      const lx = x + light * r * 0.3, ly = y - r * 0.35, rr = r * 0.85
+      const gr = g.createRadialGradient(lx, ly, 0, lx, ly, rr)
+      gr.addColorStop(0, `rgb(${lit} / 0.8)`); gr.addColorStop(0.5, `rgb(${lit} / 0.45)`); gr.addColorStop(1, `rgb(${lit} / 0)`)
+      g.fillStyle = gr; g.beginPath(); g.arc(lx, ly, rr, 0, TAU); g.fill()
+    }
     g.globalCompositeOperation = 'source-atop'
-    const sh = g.createLinearGradient(0, h * 0.1, 0, h)
-    sh.addColorStop(0, tone.lit); sh.addColorStop(0.55, tone.lit); sh.addColorStop(1, tone.shade)
-    g.fillStyle = sh; g.fillRect(0, 0, w, h)
+    const belly = g.createLinearGradient(0, pad + ch * 0.5, 0, pad + ch)
+    belly.addColorStop(0, `rgb(${shade} / 0)`); belly.addColorStop(1, `rgb(${shade} / 0.35)`)
+    g.fillStyle = belly; g.fillRect(0, 0, W, H)
   })
+  return { img, w: W, h: H }
 }
 
-interface Cloud { img: HTMLCanvasElement; x: number; y: number; depth: number }
+interface Cloud { img: CloudImg; x: number; y: number; depth: number; alpha: number }
 interface Drop { x: number; y: number; z: number; len: number; v: number }
 interface Flake { x: number; y: number; z: number; r: number; v: number; ph: number; sway: number }
 interface Splash { x: number; y: number; t: number; z: number }
@@ -92,7 +125,8 @@ export function createScene(canvas: HTMLCanvasElement) {
   let bits: Bit[] = [], bokeh: { x: number; y: number; r: number; c: string; ph: number }[] = []
   let groundPts: number[] = [], glints: { x: number; y: number; ph: number }[] = []
   let raf = 0, last = 0, time = 0
-  const snowDot = dot('rgb(255 255 255 / 1)')
+  let deck: CloudImg | null = null
+  const snowDot = dot('255 255 255')
 
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 1.5)
@@ -110,22 +144,28 @@ export function createScene(canvas: HTMLCanvasElement) {
     if (!state) return
     const s = state, rnd = seeded(7), area = (w * h) / (1400 * 900)
     const night = s.phase === 'night', warm = s.phase === 'dawn' || s.phase === 'dusk'
-    // Clouds.
-    const n = !s.sky || s.sky === 'fog' ? 0 : s.sky === 'partly' ? 4 : s.sky === 'clear' ? 2 : 8
+    // Clouds, near and far, across the whole sky, lit from the sun's side.
     const stormy = s.sky === 'rain' || s.sky === 'storm' || s.sky === 'snow'
-    const tone = (depth: number) => {
-      if (night) return { lit: stormy ? '#3a4150' : '#4a5468', shade: stormy ? '#141820' : '#1c2333', alpha: 0.75, flat: stormy }
-      if (warm) return { lit: s.phase === 'dawn' ? '#ffe2c8' : '#ffd0b0', shade: '#8d6b8a', alpha: 0.85, flat: false }
-      if (s.sky === 'storm') return { lit: '#8a93a3', shade: '#3c4350', alpha: 0.9, flat: true }
-      if (stormy) return { lit: '#c3cad4', shade: '#6d7684', alpha: 0.85, flat: true }
-      if (s.sky === 'cloudy') return { lit: '#f1f4f8', shade: '#9aa6b6', alpha: 0.85, flat: depth > 0.5 }
-      return { lit: '#ffffff', shade: s.dark ? '#7f8ea6' : '#b9c6d8', alpha: 0.92, flat: false }
+    const n = !s.sky || s.sky === 'fog' ? 0 : s.sky === 'partly' ? 7 : s.sky === 'clear' ? 3 : 12
+    const tone = (depth: number): Tone => {
+      const wisp = s.sky === 'clear'
+      if (night) return { lit: stormy ? '#454d5e' : '#5a6580', shade: stormy ? '#12151c' : '#1a2030', flat: stormy, wisp }
+      if (warm) return { lit: s.phase === 'dawn' ? '#ffe6cf' : '#ffcfa8', shade: depth > 0.5 ? '#8a6a8e' : '#a07c98', flat: false, wisp }
+      if (s.sky === 'storm') return { lit: '#8d96a6', shade: '#3a404c', flat: true }
+      if (s.sky === 'snow') return { lit: '#eef1f5', shade: '#aeb7c4', flat: depth > 0.3 }
+      if (stormy) return { lit: '#cfd5dd', shade: '#78818f', flat: true }
+      if (s.sky === 'cloudy') return { lit: '#f6f8fb', shade: '#97a3b4', flat: depth > 0.6 }
+      return { lit: '#ffffff', shade: s.dark ? '#71809a' : '#aebcd0', flat: false, wisp }
     }
+    const light = s.phase === 'night' ? 0.3 : (s.arc ?? 0.5) < 0.5 ? -1 : 1
     clouds = Array.from({ length: n }, (_, i) => {
-      const depth = i / Math.max(1, n - 1)
-      const cw = lerp(w * 0.22, w * 0.5, depth) * (0.8 + rnd() * 0.4), ch = cw * lerp(0.34, 0.24, depth)
-      return { img: cloudSprite(rnd, cw, ch, tone(depth)), x: rnd() * (w + cw) - cw, y: lerp(-ch * 0.25, h * 0.38, rnd()) - (stormy ? ch * 0.3 : 0), depth }
+      const depth = i / Math.max(1, n - 1), t = tone(depth)
+      const cw = Math.min(760, lerp(w * 0.14, w * 0.42, depth) * (0.75 + rnd() * 0.5)), ch = cw * (t.wisp ? 0.12 : t.flat ? 0.3 : lerp(0.42, 0.36, depth))
+      const img = cloudSprite(rnd, cw, ch, t, light)
+      return { img, x: rnd() * (w + img.w) - img.w, y: lerp(-img.h * 0.35, h * 0.78, (i * 0.618 + rnd() * 0.3) % 1) - img.h * 0.3, depth, alpha: t.wisp ? 0.45 : lerp(0.6, 0.95, depth) }
     }).sort((a, b) => a.depth - b.depth)
+    // A grey deck over everything on overcast days.
+    deck = stormy || s.sky === 'cloudy' ? cloudSprite(rnd, w * 1.2, h * 0.22, { ...tone(0), flat: true }, light) : null
     // Rain and snow.
     const raining = s.sky === 'rain' || s.sky === 'storm'
     drops = raining ? Array.from({ length: Math.round((s.heavy ? 320 : 150) * area) }, () => newDrop(rnd, true)) : []
@@ -186,7 +226,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     const gust = s.wind * (1 + Math.sin(time * 0.21) * 0.35 + Math.sin(time * 0.53) * 0.2)
     for (const c of clouds) {
       c.x += (6 + Math.abs(s.wind) * 30) * Math.sign(s.wind || 1) * (0.4 + c.depth * 0.8) * dt
-      const cw = c.img.width
+      const cw = c.img.w
       if (c.x > w + 20) c.x = -cw - 20; else if (c.x < -cw - 20) c.x = w + 20
     }
     const floor = h - (s.ground ? groundH - 6 : 0)
@@ -390,6 +430,16 @@ export function createScene(canvas: HTMLCanvasElement) {
       g.fillStyle = `rgb(${c} / ${(1 - f) * 0.6})`
       for (const sx of [-1, 1]) { g.beginPath(); g.arc(p.x + sx * f * 8, p.y - Math.sin(f * Math.PI) * 9 * p.z, 0.9, 0, TAU); g.fill() }
     }
+    // Curtains of heavier rain sweeping across.
+    g.save()
+    for (let k = 0; k < (s.heavy ? 3 : 2); k++) {
+      const span = w * 1.8, x = ((time * (26 + k * 14) + k * span * 0.37) % span) - w * 0.4, cw = w * (0.25 + k * 0.08)
+      const cg = g.createLinearGradient(x, 0, x + cw, 0)
+      cg.addColorStop(0, `rgb(${c} / 0)`); cg.addColorStop(0.5, `rgb(${c} / ${s.heavy ? 0.09 : 0.06})`); cg.addColorStop(1, `rgb(${c} / 0)`)
+      g.setTransform(dpr, 0, -0.18 * dpr * Math.sign(s.wind || 1), dpr, 0, 0)
+      g.fillStyle = cg; g.fillRect(x, 0, cw, h)
+    }
+    g.restore()
     // A wet haze toward the bottom.
     const hz = g.createLinearGradient(0, h * 0.55, 0, h)
     hz.addColorStop(0, `rgb(${night ? '120 130 150' : '200 208 220'} / 0)`); hz.addColorStop(1, `rgb(${night ? '120 130 150' : '200 208 220'} / ${s.heavy ? 0.28 : 0.16})`)
@@ -560,7 +610,14 @@ export function createScene(canvas: HTMLCanvasElement) {
     if (s.phase === 'night' && (s.sky === 'clear' || s.sky === 'partly')) { drawStars(s); drawMoon(s) }
     if (sunUp) drawSun(s)
     if (s.holiday === 'christmas') drawBokeh()
-    for (const c of clouds) g.drawImage(c.img, c.x, c.y)
+    if (deck) {
+      const x = -((time * 4) % deck.w)
+      g.globalAlpha = s.sky === 'cloudy' ? 0.55 : 0.8
+      g.drawImage(deck.img, x, -deck.h * 0.45, deck.w, deck.h); g.drawImage(deck.img, x + deck.w, -deck.h * 0.45, deck.w, deck.h)
+      g.globalAlpha = 1
+    }
+    for (const c of clouds) { g.globalAlpha = c.alpha; g.drawImage(c.img.img, c.x, c.y, c.img.w, c.img.h) }
+    g.globalAlpha = 1
     if (flash > 0) { g.fillStyle = `rgb(220 228 255 / ${flash * 0.35})`; g.fillRect(0, 0, w, h) }
     drawBolt()
     if (s.sky === 'fog') drawFog(s)

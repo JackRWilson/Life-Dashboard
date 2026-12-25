@@ -6,14 +6,13 @@ import { extrasStore, onThemeChange, resolvedBase, setPhase, type Phase } from '
 import { useToday } from '@/core/dates'
 import { useForecast, type Forecast } from '@/modules/weather/weather'
 import { createScene, moonPhase, type Sky } from './sky/scene'
-import { holidayStrip, snowCap } from './sky/decor'
+import { decorateCards } from './sky/cards'
 import './weather-fx.css'
 
 /**
  * The live weather and holiday layers of the theme. The sky behind everything follows your city's weather and
- * the sun (drawn on a canvas, see sky/scene.ts); snow settles on the cards in the cold and holidays string
- * decorations along their tops (sky/decor.ts). All of it sits behind the page or on the cards' top edges, so
- * text stays easy to read.
+ * the sun (drawn on a canvas, see sky/scene.ts); every card, in Orbit and in the apps it hosts, gets its own
+ * dusting of snow, rain beads or fog, and on holidays its own decoration (sky/cards.ts).
  */
 export type { Sky }
 
@@ -93,18 +92,21 @@ export function WeatherFx() {
   const holiday = holidays ? holidayOn(new Date(`${today}T12:00`), dates)?.id ?? null : null
 
   useEffect(() => {
-    const root = document.documentElement, { dataset } = root
+    const { dataset } = document.documentElement
     const set = (k: string, v: string | null) => { if (v === null) delete dataset[k]; else dataset[k] = v }
     set('sky', phase); set('weather', sky); set('snow', snowy ? '' : null); set('heavy', heavy ? '' : null); set('holiday', holiday)
-    if (snowy) root.style.setProperty('--snow-cap', snowCap()); else root.style.removeProperty('--snow-cap')
-    const strip = holiday ? holidayStrip(holiday, still) : null
-    if (strip) root.style.setProperty('--hx-strip', strip); else root.style.removeProperty('--hx-strip')
     setPhase(phase)
     return () => {
       for (const k of ['sky', 'weather', 'snow', 'heavy', 'holiday']) delete dataset[k]
-      root.style.removeProperty('--snow-cap'); root.style.removeProperty('--hx-strip'); setPhase(null)
+      setPhase(null)
     }
   }, [phase, sky, snowy, heavy, holiday, still])
+
+  const onCards = snowy ? 'snow' : sky === 'rain' || sky === 'storm' ? 'rain' : sky === 'fog' ? 'fog' : null
+  useEffect(() => {
+    if (!onCards && !holiday) return
+    return decorateCards({ weather: onCards, heavy, holiday, still })
+  }, [onCards, heavy, holiday, still])
 
   const show = Boolean(live || holiday)
   const canvas = useRef<HTMLCanvasElement>(null)
