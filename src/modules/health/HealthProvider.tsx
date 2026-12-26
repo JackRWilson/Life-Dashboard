@@ -33,7 +33,7 @@ async function load(): Promise<HealthData> {
   const from = addDays(toKey(new Date()), -DAYS_KEPT)
   const [health, activities, runs] = await Promise.all([
     sb.from('health_daily').select('date,sleep_minutes,sleep_score,resting_hr,hrv_ms,steps,stress_avg,body_battery_high,weight_kg').gte('date', from),
-    sb.from('activities').select('external_id,sport,name,local_date,duration_s,distance_m,avg_hr,calories').gte('local_date', from).order('started_at', { ascending: false }).limit(1000),
+    sb.from('activities').select('external_id,sport,name,local_date,duration_s,distance_m,avg_hr,calories,started_at,max_hr,metrics').gte('local_date', from).order('started_at', { ascending: false }).limit(1000),
     sb.from('sync_runs').select('started_at').eq('provider', 'garmin').eq('status', 'succeeded').order('started_at', { ascending: false }).limit(1),
   ])
   const error = health.error ?? activities.error ?? runs.error

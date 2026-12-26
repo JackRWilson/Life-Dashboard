@@ -14,3 +14,10 @@ test('rows become pounds and miles, and gaps stay gaps', () => {
   expect(activityFromRow(activity)).toMatchObject({ minutes: 30, miles: expect.closeTo(3.107, 3) as number })
   expect(activityFromRow({ ...activity, distance_m: null }).miles).toBeNull()
 })
+
+test('a workout keeps what else Garmin reported, and leaves out what it did not', () => {
+  const activity = { external_id: '2', sport: 'bike', name: 'Ride', local_date: '2026-12-01', duration_s: 3600, distance_m: 30000, avg_hr: 140, calories: 700,
+    started_at: '2026-12-01T15:00:00Z', max_hr: 172, metrics: { moving_s: 3300, elevation_m: 210, avg_power: 185, training_load: 96, aerobic_effect: 3.2 } }
+  expect(activityFromRow(activity)).toMatchObject({ maxHr: 172, movingMinutes: 55, elevationM: 210, avgPower: 185, trainingLoad: 96, aerobicEffect: 3.2, swolf: null })
+  expect(activityFromRow({ ...activity, metrics: null, max_hr: undefined })).toMatchObject({ maxHr: null, movingMinutes: null, aerobicEffect: null })
+})

@@ -27,6 +27,15 @@ export interface Activity {
   miles: number | null
   avgHr: number | null
   calories: number | null
+  /** What else Garmin reported, when it did: when it started (ISO), and the details below. */
+  startedAt?: string | null
+  maxHr?: number | null
+  movingMinutes?: number | null
+  elevationM?: number | null
+  avgPower?: number | null
+  trainingLoad?: number | null
+  aerobicEffect?: number | null
+  swolf?: number | null
 }
 
 export interface HealthRow {
@@ -50,6 +59,9 @@ export interface ActivityRow {
   distance_m: number | string | null
   avg_hr: number | null
   calories: number | null
+  started_at?: string | null
+  max_hr?: number | null
+  metrics?: { moving_s?: number; elevation_m?: number; avg_power?: number; training_load?: number; aerobic_effect?: number; swolf?: number } | null
 }
 
 export const healthFromRow = (r: HealthRow): HealthDay => ({
@@ -72,6 +84,14 @@ export const activityFromRow = (r: ActivityRow): Activity => ({
   miles: r.distance_m === null ? null : Number(r.distance_m) / 1609.344,
   avgHr: r.avg_hr,
   calories: r.calories,
+  startedAt: r.started_at ?? null,
+  maxHr: r.max_hr ?? null,
+  movingMinutes: r.metrics?.moving_s ? Math.round(r.metrics.moving_s / 60) : null,
+  elevationM: r.metrics?.elevation_m ?? null,
+  avgPower: r.metrics?.avg_power ?? null,
+  trainingLoad: r.metrics?.training_load ?? null,
+  aerobicEffect: typeof r.metrics?.aerobic_effect === 'number' ? r.metrics.aerobic_effect : null,
+  swolf: r.metrics?.swolf ?? null,
 })
 
 /** Mean of the values that exist. */
