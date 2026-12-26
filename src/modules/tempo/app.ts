@@ -1,4 +1,4 @@
-import type { DateKey } from '@/core/dates'
+import { weekStartStore, type DateKey } from '@/core/dates'
 import { hostApp, type HostedApp } from '@/core/hosted'
 import { settingsLink } from '@/core/settingsLink'
 import { getSupabase, isSupabaseConfigured } from '@/core/supabase'
@@ -19,13 +19,20 @@ export interface TempoApi {
   ease(id: string): void
   settings(): TempoSettings
   setSetting(name: keyof TempoSettings, value: string): void
+  /** This week's "How recovered do you feel?" (1 Fresh to 5 Drained, null until answered); null before the plan starts. */
+  recovery(): { week: DateKey; answer: number | null } | null
+  setRecovery(answer: number): void
+  /** The day weeks start on, 0 Sunday or 1 Monday. Tempo regroups its weeks when it changes. */
+  setWeekStart(day: 0 | 1): void
   /** Draws the app again unless the user is typing in it. */
   redraw(): void
 }
 
 export interface TempoSettings {
-  /** The Monday the plan starts. */
+  /** The day the plan starts: nothing is planned before it. */
   start: DateKey
+  /** Follows Orbit's week start (setWeekStart). */
+  weekStart?: 0 | 1
   wunit: 'lb' | 'kg'
   punit: 'm' | 'yd'
   maxHR: string
@@ -51,12 +58,33 @@ export interface TempoSession {
 
 export interface Tempo { app: HostedApp; api: TempoApi }
 
+/** Told each time Tempo draws a page, so Orbit can put its own parts in (TempoPage.tsx). */
+export const tempoRendered = new Set<() => void>()
+
 let tempo: Promise<Tempo> | undefined
 
 async function load(): Promise<Tempo> {
   const [page, client] = await Promise.all([import('virtual:hosted/tempo/index'), isSupabaseConfigured ? getSupabase() : null])
-  const app = hostApp(page, { TEMPO_HOSTED: { openSettings: () => settingsLink.open('tempo') }, supabase: client && { createClient: () => client } }, { ownHash: true })
-  return { app, get api() { app.start(); return app.exports.TempoApp as TempoApi } }
+  const app = hostApp(page, {
+    TEMPO_HOSTED: { openSettings: () => settingsLink.open('tempo'), rendered: () => tempoRendered.forEach((fn) => fn()) },
+    supabase: client && { createClient: () => client },
+  }, { ownHash: true })
+  let following = false
+  return {
+    app,
+    get api() {
+      app.start()
+      const api = app.exports.TempoApp as TempoApi
+      // Tempo's weeks start on the day Orbit's do.
+      if (!following) {
+        following = true
+        const follow = () => api.setWeekStart(weekStartStore.get())
+        follow()
+        weekStartStore.subscribe(follow)
+      }
+      return api
+    },
+  }
 }
 
 /** One Tempo serves the page and every widget, so they always agree. */

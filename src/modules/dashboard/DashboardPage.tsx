@@ -6,6 +6,7 @@ import { ensureSampleWeek } from '@/modules/tally'
 import { PageHeader } from '@/ui/ui'
 import { WidgetBoundary } from '@/ui/WidgetBoundary'
 import { HomeKpis } from './HomeKpis'
+import { Notifications } from './Notifications'
 import { useLayout } from './widgets'
 
 export function DashboardPage() {
@@ -25,6 +26,7 @@ export function DashboardPage() {
         actions={
           <>
             {/* Icons alone on phones (the words are hidden there), so they say what they do. */}
+            {!editing && <Notifications />}
             {editing && <button className="btn quiet" aria-label="Reset layout" onClick={layout.reset}><RotateCcw size={18} aria-hidden /><span className="btn-text">Reset layout</span></button>}
             <button className={`btn ${editing ? 'primary' : ''}`} aria-label={editing ? 'Done' : 'Customize'} aria-pressed={editing} onClick={() => setEditing(!editing)}>
               {editing ? <><Check size={18} aria-hidden /><span className="btn-text">Done</span></> : <><SlidersHorizontal size={18} aria-hidden /><span className="btn-text">Customize</span></>}
