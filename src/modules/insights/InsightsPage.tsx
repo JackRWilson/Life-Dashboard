@@ -113,6 +113,7 @@ export default function InsightsPage() {
           facts={facts}
         />
 
+        <h2 className="section-title">Highlights</h2>
         <div className="chart-grid">
           <StandOut days={days} sample={own.length < 6} health={health.on} mood={(d) => meanScore(mood.on(d))} trainingMinutes={(d) => sum(trainedOn(d).map((t) => t.minutes))}
             tasksDone={(d) => taskList.counts(d).done} habitRate={(d) => { const r = d < today ? keptRate(habits, logs, [d], today) : null; return r === null ? null : r * 100 }} />
@@ -123,14 +124,19 @@ export default function InsightsPage() {
         <Compare days={days} own={{ tasks: !taskList.sample, habits: !sample, training: !workouts.sample, mood: !mood.sample, garmin: !health.sample }}
           health={health.on} mood={(d) => meanScore(mood.on(d))} trainingMinutes={(d) => sum(trainedOn(d).map((t) => t.minutes))} tasksDone={(d) => taskList.counts(d).done} habitRate={(d) => { const r = d < today ? keptRate(habits, logs, [d], today) : null; return r === null ? null : r * 100 }} />
 
-        <h2 className="section-title">Your apps</h2>
+        {/* Grouped by what they are, as Tempo's Progress is: training, then the rest of the day, then health */}
+        <h2 className="section-title">Training</h2>
         <div className="chart-grid">
-          <ColumnChart title="Tasks completed" subtitle="Per week" labels={labels} series={[{ name: 'Completed', color: TALLY, values: tasks.map((t) => t.done) }]} />
-          <LineChart title="Habits kept" subtitle="Share of scheduled habits, per week" labels={labels} format={percent} series={[{ name: 'Kept', color: HABITS, values: kept }]} />
           <ColumnChart title="Training time" subtitle="Minutes per week" labels={labels}
             series={SPORTS.map((s) => ({ name: s.name, color: s.color, values: training.map((w) => sum(w.filter((t) => t.kind === s.id).map((t) => t.minutes))) }))} />
           {(!health.sample || workouts.sample) && <ColumnChart title="Mileage" subtitle="Running and cycling, miles per week" labels={labels}
             series={SPORTS.slice(0, 2).map((s) => ({ name: s.name, color: s.color, values: weeks.map((w) => miles(w, s.id)) }))} />}
+        </div>
+
+        <h2 className="section-title">Day to day</h2>
+        <div className="chart-grid">
+          <ColumnChart title="Tasks completed" subtitle="Per week" labels={labels} series={[{ name: 'Completed', color: TALLY, values: tasks.map((t) => t.done) }]} />
+          <LineChart title="Habits kept" subtitle="Share of scheduled habits, per week" labels={labels} format={percent} series={[{ name: 'Kept', color: HABITS, values: kept }]} />
           <ColumnChart title="Meal planning" subtitle="Days with a planned meal, per week" labels={labels} series={[{ name: 'Days planned', color: PLATEFUL, values: weeks.map((w) => w.filter((d) => meals.on(d).length).length) }]} />
           <LineChart title="Mood" subtitle="Average per week, from -3 to +3" labels={labels} format={(v) => `${moodOf(v).label} (${signed(v)})`} formatTick={signed} connect
             series={[{ name: 'Mood', color: 'var(--app-mood)', gradient: MOOD_GRADIENT, pointColor: (v) => moodOf(v).color, values: weeks.map((w) => meanScore(w.flatMap(mood.on))) }]} />

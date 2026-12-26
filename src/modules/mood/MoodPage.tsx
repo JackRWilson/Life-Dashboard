@@ -101,6 +101,7 @@ export default function MoodPage() {
       <MoodHero day={day} today={today} name={name} list={list} entries={entries} on={on} quick={quick} onQuick={logNow} />
 
       <div className="stack">
+        <h2 className="section-title">Your day</h2>
         <div className="chart-grid">
           <LineChart title={name} subtitle={average === null ? 'Nothing logged' : `Average: ${describe(average).toLowerCase()}`} {...axis}
             labels={dayHours.map(hourLabel)} format={describe} series={[{ name: 'Mood', color: COLOR, pointColor: tint, gradient: GRADIENT, values: byHour(list, dayHours) }]} />
@@ -122,6 +123,7 @@ export default function MoodPage() {
           </Card>
         </div>
 
+        <h2 className="section-title">Your moods</h2>
         <div className="chart-grid">
           <MoodMonth day={day} today={today} on={on} onPick={(d) => setPicked(d === today ? null : d)} />
           <GoodDays entries={entries} />
