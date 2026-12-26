@@ -195,3 +195,5 @@
 .coach-inline[data-orbit] :is(h1, h2, h3, p, ul) { margin: 0; padding: 0; }
 .coach-inline[data-orbit] ul { list-style: none; }
 [data-hosted='tempo'] #host-progress:has(.coach-row) { margin: 12px 0; }
+/* Progress's group headings as Orbit's own (base.css .section-title) */
+[data-hosted='tempo'] .pg-h { margin-top: 22px; font: 700 1.23rem/1.3 var(--font); text-transform: none; letter-spacing: 0; color: var(--ink); }
