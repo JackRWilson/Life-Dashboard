@@ -154,7 +154,8 @@ export function TempoSection() {
       <Card title="Plan">
         <p className="muted">Changes rebuild planned sessions from this week on. Completed sessions never change.</p>
         <ul className="rows settings-rows">
-          <Row title="Start week"><Field label="Start week" type="date" value={s.start} onSave={set('start')} /></Row>
+          <Row title="Start day" detail="The plan starts on this day; nothing is planned before it."><Field label="Start day" type="date" value={s.start} onSave={set('start')} /></Row>
+          <Row title="Week starts on" detail="Follows the choice under General."><Link className="btn" to="/settings#general">General</Link></Row>
           <Row title="Easier week every"><Segmented label="Easier week every" value={String(s.deloadEvery) as '3' | '4' | '5'} onChange={set('deloadEvery')} options={[{ value: '3', label: '3 weeks' }, { value: '4', label: '4 weeks' }, { value: '5', label: '5 weeks' }]} /></Row>
           <Row title="Runs per week"><Segmented label="Runs per week" value={String(s.runsPerWeek) as '2' | '3'} onChange={set('runsPerWeek')} options={[{ value: '2', label: '2' }, { value: '3', label: '3' }]} /></Row>
           <Row title="Backup and reset" detail="Copy or restore a backup, or start over."><Link className="btn" to="/tempo#prefs" viewTransition>Open in Tempo</Link></Row>

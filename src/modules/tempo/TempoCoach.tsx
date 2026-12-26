@@ -8,8 +8,12 @@ import { useWorkouts } from './WorkoutsProvider'
 
 const KIND: Record<string, string> = { run: 'Run', bike: 'Ride', swim: 'Swim', strength: 'Strength', mobility: 'Mobility' }
 
-/** Beside Tempo on wide screens: what Garmin says about today, and what to change in the plan because of it. */
-export function TempoCoach({ progress = false }: { progress?: boolean }) {
+/**
+ * What Garmin says about today, and what to change in the plan because of it: beside Tempo's Today on wide screens,
+ * and a row of cards on its Progress page (inline), with what Garmin recorded this past week.
+ */
+export function TempoCoach({ inline = false }: { inline?: boolean }) {
+  const progress = inline
   const today = useToday()
   const health = useHealth()
   const workouts = useWorkouts()
@@ -27,7 +31,7 @@ export function TempoCoach({ progress = false }: { progress?: boolean }) {
   const tempoRest = Number(workouts.app?.settings().restHR) || null
 
   return (
-    <aside className="coach" aria-label="Training readiness">
+    <aside className={inline ? 'coach-row' : 'coach'} aria-label="Training readiness">
       <Card title="Training readiness" sample={health.sample && !health.loading}>
         {health.sync === 'setup' && <p className="muted">Garmin still has to be switched on. <Link to="/settings#account" viewTransition>Finish in Settings</Link></p>}
         {!ready ? <p className="muted">{health.loading ? 'Loading Garmin data…' : 'Garmin has nothing for today yet. Sync your watch, then check back.'}</p> : <>

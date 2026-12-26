@@ -189,3 +189,9 @@
 /* Today's block, week and time as pills (Tempo's .tpills), in glass like Orbit's. */
 [data-hosted='tempo'] .tpills { margin-bottom: 10px; }
 [data-hosted='tempo'] .tpills span { background: var(--glass-strong); border-color: var(--glass-line); color: var(--muted); }
+
+/* Garmin's cards on Progress: an island of Orbit's own inside Tempo's page (TempoPage.tsx), in Orbit's type */
+.coach-inline[data-orbit] { color: var(--ink); font: 1rem/1.4 var(--font); }
+.coach-inline[data-orbit] :is(h1, h2, h3, p, ul) { margin: 0; padding: 0; }
+.coach-inline[data-orbit] ul { list-style: none; }
+[data-hosted='tempo'] #host-progress:has(.coach-row) { margin: 12px 0; }
