@@ -240,6 +240,14 @@ i[data-level], .contrib-day[data-level] { background: color-mix(in oklab, var(--
 @container (min-width: 700px) { .coach-row { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } }
 .coach-row > .card { margin: 0; }
 .coach-ease { display: grid; gap: 6px; margin-top: 12px; }
+/* Recorded today: each workout with everything Garmin reported about it */
+.coach-recorded { display: grid; gap: 14px; }
+.coach-activity + .coach-activity { padding-top: 12px; border-top: 1px solid var(--grid); }
+.coach-activity-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.coach-activity-head .grow { display: grid; min-width: 0; }
+.coach-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px 12px; margin: 0; }
+.coach-facts dt { font-size: 0.78rem; color: var(--muted); }
+.coach-facts dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 .coach-ease .btn { justify-self: start; }
 .coach-score { display: flex; align-items: center; gap: 14px; }
 .coach-score > b { display: grid; place-items: center; flex: none; width: 64px; height: 64px; border-radius: 50%; font-size: 1.6rem; border: 5px solid var(--good); }

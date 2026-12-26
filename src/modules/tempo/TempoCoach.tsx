@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { addDays, formatDate, formatMinutes, range, useToday } from '@/core/dates'
 import { useHealth } from '@/modules/health'
+import type { Activity } from '@/modules/health/health'
 import { Sparkline } from '@/ui/charts'
 import { Card } from '@/ui/ui'
 import { LEVEL_TEXT, matchRecorded, readiness, restingFromGarmin, toEase } from './coach'
@@ -61,22 +62,24 @@ export function TempoCoach({ inline = false }: { inline?: boolean }) {
       {/* Orbit ticks these off in Tempo by itself (AutoLog.tsx); the button is for one it couldn't match. */}
       {doneToday.length > 0 && (
         <Card title="Recorded today">
-          <ul className="coach-list">
-            {doneToday.map(({ activity: a, session: s }) => {
-              const speed = a.miles ? pace(a.sport, a.minutes, a.miles) : null
-              const facts = [formatMinutes(a.minutes), a.miles ? `${a.miles.toFixed(2)} mi` : null, speed, a.avgHr ? `${a.avgHr} bpm` : null]
-              return (
-                <li key={a.id}>
+          <div className="coach-recorded">
+            {doneToday.map(({ activity: a, session: s }) => (
+              <div key={a.id} className="coach-activity">
+                <div className="coach-activity-head">
                   <span className="grow">
-                    <b>{a.name || KIND[a.sport] || a.sport}</b>{s && <span className="muted"> · {s.title}</span>}
-                    <span className="coach-vs">{facts.filter(Boolean).join(' · ')}{s && <> · <Diff planned={s.minutes} actual={a.minutes} /></>}</span>
+                    <b>{a.name || KIND[a.sport] || a.sport}</b>
+                    <span className="muted">{[a.startedAt ? new Date(a.startedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : null, s?.title].filter(Boolean).join(' · ')}</span>
                   </span>
                   {s && (s.done ? <span className="tag">Logged</span>
                     : <button className="btn" disabled={!live} onClick={() => workouts.setDone(s.id, true)}>Mark done</button>)}
-                </li>
-              )
-            })}
-          </ul>
+                </div>
+                <dl className="coach-facts">
+                  {facts(a).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+                  {s && <div><dt>Planned</dt><dd>{formatMinutes(s.minutes)} <Diff planned={s.minutes} actual={a.minutes} /></dd></div>}
+                </dl>
+              </div>
+            ))}
+          </div>
         </Card>
       )}
 
@@ -117,6 +120,25 @@ function Metric({ label, unit, values, format = (v) => v.toLocaleString() }: { l
       {known.length > 1 && <Sparkline values={known} />}
     </div>
   )
+}
+
+/** Everything Garmin reported about a workout, as label and value, leaving out what it didn't. */
+function facts(a: Activity): [string, string][] {
+  const out: [string, string | null][] = [
+    ['Time', formatMinutes(a.minutes)],
+    ['Moving', a.movingMinutes && a.movingMinutes < a.minutes - 1 ? formatMinutes(a.movingMinutes) : null],
+    ['Distance', a.miles ? (a.sport === 'swim' ? `${Math.round(a.miles * 1609.344).toLocaleString()} m` : `${a.miles.toFixed(2)} mi`) : null],
+    [a.sport === 'bike' ? 'Speed' : 'Pace', a.miles ? pace(a.sport, a.movingMinutes ?? a.minutes, a.miles) : null],
+    ['Avg heart rate', a.avgHr ? `${a.avgHr} bpm` : null],
+    ['Max heart rate', a.maxHr ? `${a.maxHr} bpm` : null],
+    ['Climb', a.elevationM ? `${Math.round(a.elevationM * 3.28084).toLocaleString()} ft` : null],
+    ['Power', a.avgPower ? `${Math.round(a.avgPower)} W` : null],
+    ['SWOLF', a.swolf ? String(Math.round(a.swolf)) : null],
+    ['Calories', a.calories ? a.calories.toLocaleString() : null],
+    ['Training load', a.trainingLoad ? String(a.trainingLoad) : null],
+    ['Aerobic effect', a.aerobicEffect ? a.aerobicEffect.toFixed(1) : null],
+  ]
+  return out.filter((f): f is [string, string] => f[1] !== null)
 }
 
 /** Minutes per mile for runs and walks, miles per hour for rides; nothing for the rest. */
