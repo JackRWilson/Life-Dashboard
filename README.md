@@ -6,6 +6,26 @@ on your phone as an app, and works with no account at all.
 
 Fork it to build your own: every part is optional, and each app is a module you can keep, change or drop.
 
+## Screenshots
+
+Everything below is Orbit's built-in sample data, which it shows until you sign in or add your own.
+
+![Home: today's tasks, habits, workout, mood, sleep and weather, and the week at a glance](docs/screenshots/home.png)
+
+| Tempo | Habits |
+| --- | --- |
+| ![Tempo: today's workouts and the week's plan](docs/screenshots/tempo.png) | ![Habits: the last seven days and the past year](docs/screenshots/habits.png) |
+| **Insights** | **Mood** |
+| ![Insights: twelve weeks at a glance and how sleep and mood line up](docs/screenshots/insights.png) | ![Mood: today's check-ins and the month](docs/screenshots/mood.png) |
+
+On a phone, Orbit installs as an app with its tabs along the bottom:
+
+<p>
+  <img src="docs/screenshots/phone-home.png" alt="Home on a phone, in the dark theme" width="260">
+  &nbsp;
+  <img src="docs/screenshots/phone-tally.png" alt="Tally on a phone: today's tasks" width="260">
+</p>
+
 ## What's in it
 
 | Tab | What it does |
