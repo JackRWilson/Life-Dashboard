@@ -121,8 +121,8 @@ export function WeatherFx() {
   }, [show])
   const moon = moonPhase(now)
   useEffect(() => {
-    scene.current?.set({ sky, phase, heavy, arc, moon, wind, ground: snowy, holiday, dark, still })
-  }, [show, sky, phase, heavy, arc, moon, wind, snowy, holiday, dark, still])
+    scene.current?.set({ sky, phase, heavy, arc, moon, wind, holiday, dark, still })
+  }, [show, sky, phase, heavy, arc, moon, wind, holiday, dark, still])
 
   if (!show) return null
   return createPortal(<canvas ref={canvas} className="weather-fx" aria-hidden />, document.body)

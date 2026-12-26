@@ -300,7 +300,15 @@
   const isNight = () => { const h = hour(); return h >= 21 || h < 5; };
   const isMorning = () => { const h = hour(); return h >= 5 && h < 10; };
   const idleSecs = () => (performance.now() - lastActive) / 1000;
-  const base = () => floor;   // what it's standing on: the bar
+  // What it's standing on: the bar. When the bar moves (a phone's keyboard opening or closing under it), it
+  // follows the bar there over a moment instead of jumping in one frame.
+  let shownFloor = null;
+  const base = () => shownFloor ?? floor;
+  function followFloor(dt) {
+    if (shownFloor === null || Math.abs(floor - shownFloor) > 2000) { shownFloor = floor; return; }
+    shownFloor += (floor - shownFloor) * (1 - Math.exp(-dt * 12));
+    if (Math.abs(floor - shownFloor) < 0.5) shownFloor = floor;
+  }
 
   // A page can give it somewhere else to stand (the phone page does):
   // window.TallyBuddyHost = { floor() -> y, home() -> x, page() -> 'notes' | 'calendar' }.
@@ -2060,6 +2068,7 @@
     const dt = Math.min(0.05, (now - (last || now)) / 1000);
     last = now;
     accT += dt;
+    followFloor(dt);
     while (accT >= STEP) { step(STEP); accT -= STEP; }
     if (lost()) { grab = null; document.documentElement.classList.remove('buddy-held'); vx = vy = w = a = 0; goHome(); }
     draw();
@@ -2150,6 +2159,7 @@
     advance();
     leanGoal = lean = -0.22;
     y = floor - 13;
+    shownFloor = floor;
   }
   // Scrolling, or a phone pulling past the end of a page, can carry the bar along for a moment. Reading it
   // then made the buddy jump: it only looks again once things are still, so it stays on the bar.
@@ -2162,6 +2172,13 @@
     if (mode === 'calm' && act === 'sit' && Math.abs(x - homeX) < 200) { x = homeX; y = floor - 20 + 7 * sit; }
     x = Math.min(Math.max(x, wall + 16), window.innerWidth - 16);
     // The bar moved up (a phone's toolbar, the screen turned): don't leave it underneath.
+    if (mode === 'air' || mode === 'ground') y = Math.min(y, floor - extents().maxY);
+  });
+  // A phone's keyboard moves the bar without scrolling anything: it looks again right away (and glides there),
+  // instead of waiting for the next once-a-second look and then jumping.
+  window.visualViewport?.addEventListener('resize', () => {
+    if (!ready || mode === 'held') return;
+    measure();
     if (mode === 'air' || mode === 'ground') y = Math.min(y, floor - extents().maxY);
   });
 
