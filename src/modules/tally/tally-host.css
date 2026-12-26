@@ -18,7 +18,7 @@
 /* Orbit shows the seasonal particles on every page, so Tally's own stay off. */
 [data-hosted] .season-fx { display: none; }
 /* Tally's bottom bar, lent to Orbit's (TallyPage.tsx): it fills Orbit's bar instead of the window. */
-.orbit-bar [data-hosted='tally'] .statusbar { position: static; flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; }
+.orbit-bar [data-hosted='tally'] .statusbar { position: static; flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 /* Versions are under Settings, About. */
 .orbit-bar [data-hosted='tally'] .sb-version { display: none; }
 /* Orbit's Settings and sidebar cover the theme, so the bar leaves it out. */
