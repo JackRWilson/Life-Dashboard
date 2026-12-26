@@ -1,7 +1,7 @@
 /**
  * The live sky behind Orbit's pages, drawn on one canvas: a sun that crosses the sky from sunrise to sunset, a
  * moon in its real phase, stars (and now and then a shooting one), clouds that drift with the wind, rain with
- * splashes, snow with depth, fog banks, lightning, birds on fine days, a snowy ground in the cold, and each
+ * splashes, snow with depth, fog banks, lightning, birds on fine days, and each
  * holiday's own scene (fireworks, falling leaves, petals, hearts, bats, balloons, confetti).
  */
 import type { HolidayId } from '@/core/holidays'
@@ -19,7 +19,6 @@ export interface SceneState {
   moon: number
   /** Wind, roughly 0 (still) to 1 (a gale), signed so it can blow either way. */
   wind: number
-  ground: boolean
   holiday: HolidayId | null
   dark: boolean
   still: boolean
@@ -114,7 +113,7 @@ const BOKEH = ['255 196 92', '255 120 100', '140 220 150', '255 230 170']
 
 export function createScene(canvas: HTMLCanvasElement) {
   const g = canvas.getContext('2d')!
-  let w = 0, h = 0, dpr = 1, groundH = 0
+  let w = 0, h = 0, dpr = 1
   let state: SceneState | null = null
   let clouds: Cloud[] = [], drops: Drop[] = [], flakes: Flake[] = [], splashes: Splash[] = []
   let stars: { x: number; y: number; r: number; tw: number; ph: number; c: string }[] = []
@@ -123,7 +122,6 @@ export function createScene(canvas: HTMLCanvasElement) {
   let shooting: { x: number; y: number; vx: number; vy: number; t: number } | null = null, nextShoot = 6
   let sparks: Spark[] = [], rockets: Rocket[] = [], nextRocket = 0.5
   let bits: Bit[] = [], bokeh: { x: number; y: number; r: number; c: string; ph: number }[] = []
-  let groundPts: number[] = [], glints: { x: number; y: number; ph: number }[] = []
   let raf = 0, last = 0, time = 0
   let deck: CloudImg | null = null
   /** The sky as it was before the weather changed, fading out over the new one. */
@@ -135,9 +133,6 @@ export function createScene(canvas: HTMLCanvasElement) {
     dpr = Math.min(window.devicePixelRatio || 1, 1.5)
     w = window.innerWidth; h = window.innerHeight
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr)
-    const css = getComputedStyle(document.documentElement)
-    const px = (k: string) => parseFloat(css.getPropertyValue(k)) || 0
-    groundH = Math.max(px('--bar-h'), px('--nav-h')) + 22
     build()
     if (state?.still) frame(0)
   }
@@ -182,9 +177,6 @@ export function createScene(canvas: HTMLCanvasElement) {
       const m = rnd() ** 3
       return { x: rnd() * w, y: rnd() ** 1.3 * h * 0.8, r: 0.4 + m * 1.6, tw: 0.6 + rnd() * 2.2, ph: rnd() * TAU, c: starTints[Math.floor(rnd() * 3)]! }
     }) : []
-    // The snowy ground: a few soft drifts.
-    groundPts = Array.from({ length: 4 }, () => rnd() * TAU)
-    glints = Array.from({ length: Math.round(40 * (w / 1400)) }, () => ({ x: rnd() * w, y: rnd(), ph: rnd() * TAU }))
     // Holidays.
     bits = []; bokeh = []; sparks = []; rockets = []
     const hol = s.holiday
@@ -232,7 +224,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       const cw = c.img.w
       if (c.x > w + 20) c.x = -cw - 20; else if (c.x < -cw - 20) c.x = w + 20
     }
-    const floor = h - (s.ground ? groundH - 6 : 0)
+    const floor = h
     for (let i = 0; i < drops.length; i++) {
       const d = drops[i]!
       d.y += d.v * dt; d.x += gust * 260 * d.z * dt
@@ -459,25 +451,6 @@ export function createScene(canvas: HTMLCanvasElement) {
     g.globalAlpha = 1
   }
 
-  function drawGround(s: SceneState) {
-    const top = h - groundH, night = s.dark || s.phase === 'night'
-    const wave = (x: number, k: number) => Math.sin(x / w * 5 + groundPts[0]! + k) * 5 + Math.sin(x / w * 11 + groundPts[1]!) * 3 + Math.sin(x / w * 23 + groundPts[2]! + k) * 1.5
-    for (const [k, off, lit, shade] of [[1.3, -6, night ? '#7b88a6' : '#dfe8f4', night ? '#4b5672' : '#b8c7dc'], [0, 0, night ? '#aeb9d0' : '#ffffff', night ? '#6e7b98' : '#d6e2f0']] as const) {
-      g.beginPath(); g.moveTo(0, h)
-      for (let x = 0; x <= w; x += 12) g.lineTo(x, top + off + wave(x, k))
-      g.lineTo(w, h); g.closePath()
-      const gr = g.createLinearGradient(0, top - 8, 0, h)
-      gr.addColorStop(0, lit); gr.addColorStop(0.35, shade); gr.addColorStop(1, lit)
-      g.fillStyle = gr; g.globalAlpha = night ? 0.75 : 0.92; g.fill(); g.globalAlpha = 1
-    }
-    for (const gl of glints) {
-      const a = Math.max(0, Math.sin(time * 1.3 + gl.ph)) ** 8
-      if (a < 0.05) continue
-      const y = top + wave(gl.x, 0) + 3 + gl.y * (groundH - 6)
-      g.globalAlpha = a * 0.9; g.drawImage(snowDot, gl.x - 3, y - 3, 6, 6); g.globalAlpha = 1
-    }
-  }
-
   function drawBolt() {
     if (!bolt) return
     const on = bolt.t < 0.08 || (bolt.t > 0.16 && bolt.t < 0.24) || (bolt.t > 0.32 && bolt.t < 0.4)
@@ -630,7 +603,6 @@ export function createScene(canvas: HTMLCanvasElement) {
     if (bits.length) drawBits(s)
     if (drops.length) drawRain(s)
     if (flakes.length) drawFlakes(s)
-    if (s.ground) drawGround(s)
     if (fading && prev) {
       prevT += dt
       if (prevT >= CROSSFADE) fading = false

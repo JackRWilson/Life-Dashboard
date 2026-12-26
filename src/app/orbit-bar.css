@@ -5,7 +5,7 @@
 .orbit-bar .statusbar {
   position: fixed; z-index: 9; left: var(--nav-w); right: 0; bottom: 0; height: var(--bar-h);
   display: flex; align-items: center; gap: 12px; padding: 0 calc(12px + env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) 12px;
-  border-top: 1px solid var(--glass-line, var(--line)); background: color-mix(in srgb, var(--bg) 45%, transparent); backdrop-filter: blur(18px) saturate(1.5); color: var(--muted); font-size: 0.92rem; white-space: nowrap;
+  border-top: 1px solid var(--glass-line, var(--line)); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(18px) saturate(1.5); color: var(--muted); font-size: 0.92rem; white-space: nowrap;
 }
 .orbit-bar .sb-app { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; height: 100%; overflow-x: clip; overflow-y: visible; } /* menus (Tally's theme menu) open upward */
 /* An app's own bar, lent to this one: none of the app's page-wide styles, just its bar. */
@@ -58,10 +58,12 @@
   /* A page's own tab bar over Orbit's (Tempo, Plateful, Insights, Tally's Calendar and Notes): its tabs leave
      the buddy's corner free, so it sits beside the last label instead of over it. */
   :is(.page .bottom-tabs, [data-hosted='tempo'] nav.nav, [data-hosted='plateful'] nav.tabs, [data-hosted='mobile'] footer.bottom nav.tabs) { padding-right: 58px !important; box-sizing: border-box; }
+  /* Tally's two tabs are few enough to give up the same room on the left too, so they sit in the middle. */
+  [data-hosted='mobile'] footer.bottom nav.tabs { padding-left: 58px !important; }
 }
 /* A phone on its side: a slim bar along the bottom, beside the tabs, for the buddy to stand on. */
 @media (pointer: coarse) and (max-height: 500px) {
-  .orbit-bar .statusbar { bottom: 0; height: var(--nav-h); border-top: 1px solid var(--glass-line, var(--line)); background: color-mix(in srgb, var(--bg) 45%, transparent); }
+  .orbit-bar .statusbar { bottom: 0; height: var(--nav-h); border-top: 1px solid var(--glass-line, var(--line)); background: color-mix(in srgb, var(--bg) 88%, transparent); }
   /* Kept above the page while it slides to the next tab, like the tabs, so the buddy never loses its footing. */
   :root:not([data-vt]) .orbit-bar .statusbar { view-transition-name: statusbar; }
   ::view-transition-group(statusbar) { z-index: 1; animation: none; }

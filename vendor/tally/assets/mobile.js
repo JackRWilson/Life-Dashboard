@@ -575,16 +575,34 @@
   // Keep the add bar above the on-screen keyboard (iOS doesn't resize the page for it).
   if (window.visualViewport) {
     const vv = window.visualViewport;
+    let seen = '', watching = 0;
     const fit = () => {
       const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      const now = `${kb} ${Math.round(vv.height)} ${Math.round(vv.offsetTop)}`;
+      if (now === seen) return;
+      seen = now;
       document.documentElement.style.setProperty('--kb', `${kb}px`);
       document.documentElement.style.setProperty('--vv-h', `${Math.round(vv.height)}px`);
       document.documentElement.style.setProperty('--vv-top', `${Math.round(vv.offsetTop)}px`);
       document.documentElement.classList.toggle('kb-up', kb > 80);
       updateBuddy();
     };
-    vv.addEventListener('resize', fit);
-    vv.addEventListener('scroll', fit);
+    // While the keyboard is up, iOS keeps sliding the visible part of the page to follow the caret, and doesn't
+    // always say so: the note sheet (and its tags) was then left above the screen until typing stopped. So it
+    // looks every frame then, and for a moment after each change.
+    const watch = () => {
+      fit();
+      if (document.documentElement.classList.contains('kb-up') || performance.now() < watching) requestAnimationFrame(watch);
+      else watching = 0;
+    };
+    const changed = () => {
+      const idle = !watching;
+      watching = performance.now() + 1000;
+      if (idle) watch(); else fit();
+    };
+    vv.addEventListener('resize', changed);
+    vv.addEventListener('scroll', changed);
+    document.addEventListener('focusin', changed);
     queueMicrotask(fit); // once the rest of the page is set up
   }
 
