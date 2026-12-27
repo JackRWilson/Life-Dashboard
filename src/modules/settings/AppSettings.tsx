@@ -7,6 +7,7 @@ import { changeSettings, removeTag, saveTag } from '@/modules/tally/ops'
 import { exportTallyNotes, wantTallyTools } from '@/modules/tally/TallyPage'
 import { useTasks } from '@/modules/tally'
 import { useWorkouts } from '@/modules/tempo'
+import type { PlatefulApi } from '@/modules/plateful/app'
 import type { TempoSettings } from '@/modules/tempo/app'
 import { Card, Check, Segmented } from '@/ui/ui'
 import { Row } from './Row'
@@ -165,11 +166,34 @@ export function TempoSection() {
   )
 }
 
+/** Plateful's own settings, from the app itself. Undefined until it has loaded. */
+function useMealSlots() {
+  const [api, setApi] = useState<PlatefulApi>()
+  const [on, setOn] = useState<boolean>()
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let left = false
+    import('@/modules/plateful/app').then(({ startPlateful }) => startPlateful()).then(({ api }) => {
+      if (left) return
+      const read = () => { if (!left) setOn(api.mealSlots()) }
+      setApi(api)
+      read()
+      api.onChange(read)
+    }).catch(() => { if (!left) setFailed(true) })
+    return () => { left = true }
+  }, [])
+  return { on, set: (next: boolean) => api?.setMealSlots(next), failed }
+}
+
 export function PlatefulSection() {
+  const slots = useMealSlots()
   return (
     <Card title="Plateful">
       <ul className="rows settings-rows">
         <Row title="Week starts on" detail="Follows the choice under General."><Link className="btn" to="/settings#general">General</Link></Row>
+        {slots.on === undefined
+          ? <Row title="Breakfast, lunch, dinner and snack" detail={<>{slots.failed ? 'Plateful could not be loaded. Reload to try again.' : 'Loading…'}</>} />
+          : <Toggle name="Breakfast, lunch, dinner and snack" detail="Splits each day of the plan, on all your devices. Turned off, meals go back to one list, and their places are remembered." on={slots.on} set={slots.set} />}
         <Row title="Backup and restore" detail="Automatic backup folder, backup files and earlier versions."><Link className="btn" to="/plateful#/settings" viewTransition>Open in Plateful</Link></Row>
       </ul>
     </Card>

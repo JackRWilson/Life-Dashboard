@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { addDays, range } from '@/core/dates'
-import { ofTheDay } from './daily'
+import { ofTheDay, someOfTheDay } from './daily'
 import { FACTS } from './facts'
 import { WORDS } from './words'
 
@@ -15,4 +15,9 @@ it('gives a new one each day, over new year and clock changes, until all have be
   const start = '2026-12-26'
   expect(new Set(range(start, WORDS.length).map((d) => ofTheDay(WORDS, d))).size).toBe(WORDS.length)
   expect(ofTheDay(WORDS, addDays(start, WORDS.length))).toBe(ofTheDay(WORDS, start))
+})
+
+it('gives three different facts a day, none again until all have been shown', () => {
+  const days = range('2026-12-26', Math.floor(FACTS.length / 3)).map((d) => someOfTheDay(FACTS, d, 3))
+  expect(new Set(days.flat()).size).toBe(days.length * 3)
 })

@@ -15,14 +15,19 @@ export interface PlatefulApi {
   on(date: DateKey): PlannedMeal[]
   weekStart(): 0 | 1
   setWeekStart(day: 0 | 1): Promise<void>
+  /** Whether days are split into breakfast, lunch, dinner and snack. Saved in the account. */
+  mealSlots(): boolean
+  setMealSlots(on: boolean): void
 }
 
-/** A meal belongs to a day but has no time or slot. */
+/** A meal belongs to a day but has no time. */
 export interface PlannedMeal {
   id: string
   name: string
   minutes: number | null
   servings: number | null
+  /** Null while days aren't split, or when the meal isn't sorted yet. */
+  slot?: 'breakfast' | 'lunch' | 'dinner' | 'snack' | null
 }
 
 export interface Plateful { app: HostedApp; api: PlatefulApi }
