@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { addDays, formatDate, formatMinutes, range, useToday } from '@/core/dates'
 import { useHealth } from '@/modules/health'
@@ -29,10 +30,13 @@ export function TempoCoach({ inline = false }: { inline?: boolean }) {
   const recorded = week.flatMap((d) => matchRecorded(workouts.on(d), health.activitiesOn(d)).map((m) => ({ ...m, date: d })))
     .filter((m) => m.activity.sport in KIND).reverse()
   const garminRest = restingFromGarmin(days.slice(0, -1))
+  const yards = workouts.app?.settings().punit !== 'm'
+  const column = useRef<HTMLElement>(null)
+  useFit(column, !inline)
   const tempoRest = Number(workouts.app?.settings().restHR) || null
 
   return (
-    <aside className={inline ? 'coach-row' : 'coach'} aria-label="Training readiness">
+    <aside ref={column} className={inline ? 'coach-row' : 'coach'} aria-label="Training readiness">
       <Card title="Training readiness" sample={health.sample && !health.loading}>
         {health.sync === 'setup' && <p className="muted">Garmin still has to be switched on. <Link to="/settings#account" viewTransition>Finish in Settings</Link></p>}
         {!ready ? <p className="muted">{health.loading ? 'Loading Garmin data…' : 'Garmin has nothing for today yet. Sync your watch, then check back.'}</p> : <>
@@ -74,11 +78,14 @@ export function TempoCoach({ inline = false }: { inline?: boolean }) {
                     : <button className="btn" disabled={!live} onClick={() => workouts.setDone(s.id, true)}>Mark done</button>)}
                 </div>
                 <dl className="coach-facts">
-                  {facts(a).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-                  {s && <div><dt>Planned</dt><dd>{formatMinutes(s.minutes)} <Diff planned={s.minutes} actual={a.minutes} /></dd></div>}
+                  <div><dt>Time</dt><dd>{formatMinutes(a.minutes)}</dd></div>
+                  {s && <div className="coach-planned"><dt>Planned</dt><dd>{formatMinutes(s.minutes)} <Diff planned={s.minutes} actual={a.minutes} /></dd></div>}
+                  {facts(a, yards).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+                  <div className="coach-more" hidden><dt>More</dt><dd /></div>
                 </dl>
               </div>
             ))}
+            <p className="coach-rest muted" hidden />
           </div>
         </Card>
       )}
@@ -110,6 +117,64 @@ export function TempoCoach({ inline = false }: { inline?: boolean }) {
   )
 }
 
+/**
+ * Keeps the column beside Today inside the window, which it never scrolls past. When it's too tall, the workouts'
+ * figures close up; then the longest lists give up their last ones for "+3" (hover for what they are), evenly, and at
+ * the very end whole workouts do. Only whole lines go, so nothing is cut through.
+ */
+function useFit(ref: { current: HTMLElement | null }, on: boolean) {
+  const fit = useRef(() => {})
+  fit.current = () => {
+    const column = ref.current
+    if (!on || !column) return
+    const all = [...column.querySelectorAll<HTMLElement>('.coach-activity')].map((el) => {
+      const cells = [...el.querySelectorAll<HTMLElement>('.coach-facts > div:not(.coach-more)')]
+      const more = el.querySelector<HTMLElement>('.coach-more')!
+      const item = {
+        el, n: cells.length,
+        show(n: number) {
+          item.n = n
+          cells.forEach((c, i) => { c.hidden = i >= n })
+          const left = cells.slice(n)
+          more.hidden = !left.length || n === 0
+          more.lastElementChild!.textContent = `+${left.length}`
+          el.title = left.map((c) => `${c.firstElementChild!.textContent}: ${c.lastElementChild!.textContent}`).join('\n')
+        },
+      }
+      el.hidden = false
+      item.show(cells.length)
+      return item
+    })
+    const rest = column.querySelector<HTMLElement>('.coach-rest')
+    if (rest) rest.hidden = true
+    delete column.dataset.tight
+    // By layout, so cards still moving in don't count as too tall.
+    const over = () => {
+      const last = column.lastElementChild as HTMLElement | null
+      return !!last && last.offsetTop + last.offsetHeight > column.clientHeight - parseFloat(getComputedStyle(column).paddingBottom) + 1
+    }
+    if (!all.length || !over()) return
+    column.dataset.tight = ''
+    while (over()) {
+      const long = all.reduce((a, b) => (b.n >= a.n ? b : a))
+      if (!long.n) break
+      long.show(long.n - 1)
+    }
+    for (let i = all.length - 1; i > 0 && rest && over(); i--) {
+      all[i]!.el.hidden = true
+      rest.hidden = false
+      rest.textContent = `and ${all.length - i} more`
+    }
+  }
+  useLayoutEffect(() => fit.current())
+  useLayoutEffect(() => {
+    if (!on || !ref.current) return
+    const watch = new ResizeObserver(() => fit.current())
+    watch.observe(ref.current)
+    return () => watch.disconnect()
+  }, [on, ref])
+}
+
 function Metric({ label, unit, values, format = (v) => v.toLocaleString() }: { label: string; unit?: string; values: (number | null)[]; format?(v: number): string }) {
   const value = values.at(-1) ?? null
   const known = values.filter((v) => v !== null)
@@ -122,12 +187,11 @@ function Metric({ label, unit, values, format = (v) => v.toLocaleString() }: { l
   )
 }
 
-/** Everything Garmin reported about a workout, as label and value, leaving out what it didn't. */
-function facts(a: Activity): [string, string][] {
+/** Everything else Garmin reported about a workout, as label and value, the most telling first, leaving out what it didn't. */
+function facts(a: Activity, yards: boolean): [string, string][] {
   const out: [string, string | null][] = [
-    ['Time', formatMinutes(a.minutes)],
     ['Moving', a.movingMinutes && a.movingMinutes < a.minutes - 1 ? formatMinutes(a.movingMinutes) : null],
-    ['Distance', a.miles ? (a.sport === 'swim' ? `${Math.round(a.miles * 1609.344).toLocaleString()} m` : `${a.miles.toFixed(2)} mi`) : null],
+    ['Distance', a.miles ? (a.sport === 'swim' ? `${Math.round(a.miles * (yards ? 1760 : 1609.344)).toLocaleString()} ${yards ? 'yd' : 'm'}` : `${a.miles.toFixed(2)} mi`) : null],
     [a.sport === 'bike' ? 'Speed' : 'Pace', a.miles ? pace(a.sport, a.movingMinutes ?? a.minutes, a.miles) : null],
     ['Avg heart rate', a.avgHr ? `${a.avgHr} bpm` : null],
     ['Max heart rate', a.maxHr ? `${a.maxHr} bpm` : null],

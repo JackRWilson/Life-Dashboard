@@ -358,8 +358,14 @@ i[data-level], .contrib-day[data-level] { background: color-mix(in oklab, var(--
 /* Home uses big screens: four columns once there's room */
 @media (min-width: 1760px) { .page[data-module='home'] .dashboard { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 /* The column never scrolls: it fits the window, giving up details as the window gets shorter. */
-.coach > .card { flex: 0 1 auto; min-height: 0; overflow: hidden; }
-.coach > .card:first-child { flex-shrink: 0; }
+.coach > .card { flex: none; }
+/* Too tall even so: the recorded workouts close up, then list fewer figures (useFit in TempoCoach.tsx). */
+.coach-facts > [hidden], .coach-activity[hidden] { display: none; }
+.coach[data-tight] .coach-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 10px; }
+.coach[data-tight] .coach-planned { grid-column: span 2; }
+.coach[data-tight] .coach-recorded { gap: 8px; }
+.coach[data-tight] .coach-activity + .coach-activity { padding-top: 8px; }
+.coach[data-tight] .coach-activity-head { margin-bottom: 4px; }
 @container coach (max-height: 820px) { .coach .sparkline { display: none; } .coach-metrics { gap: 6px 18px; } }
 @container coach (max-height: 700px) { .coach-score .muted, .coach-reasons { display: none; } .coach-score > b { width: 52px; height: 52px; font-size: 1.35rem; } }
 @container coach (max-height: 560px) { .coach-metrics { display: none; } }
