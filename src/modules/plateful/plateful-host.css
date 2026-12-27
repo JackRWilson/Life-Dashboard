@@ -182,11 +182,13 @@
   @media (min-width: 1100px) {
     [data-hosted='plateful'] .plan-week .plan-body > .slide { flex: 0 1 max(220px, calc(100dvh - 430px)); }
     [data-hosted='plateful'] .plan-week .week-summary {
-      flex: 1 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: stretch;
+      flex: 1 0 auto; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: stretch;
       gap: 16px; margin: 0; position: static;
     }
     [data-hosted='plateful'] .plan-week .week-summary > * { margin: 0; display: flex; flex-direction: column; }
-    [data-hosted='plateful'] .plan-week .summary-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    [data-hosted='plateful'] .plan-week .summary-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; }
+    /* The lists fill their cards and scroll, without making the row taller. */
+    [data-hosted='plateful'] .plan-week .ideas { height: 0; flex: 1 0 auto; max-height: none; }
     [data-hosted='plateful'] .plan-week .summary .btn { margin-top: auto; }
   }
   /* Today is in the bar now. */
