@@ -359,6 +359,9 @@ i[data-level], .contrib-day[data-level] { background: color-mix(in oklab, var(--
 @media (min-width: 1760px) { .page[data-module='home'] .dashboard { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 /* The column never scrolls: it fits the window, giving up details as the window gets shorter. */
 .coach > .card { flex: none; }
+/* Garmin's recording under its workout, on a day opened from Tempo's Plan (DayRecordings.tsx) */
+.day-recording { margin: 10px 0 12px; padding: 10px 12px; border: 1px solid var(--glass-line); border-radius: var(--radius-s); background: color-mix(in srgb, var(--good) 7%, transparent); }
+.day-extra { margin-top: 12px; }
 /* Too tall even so: the recorded workouts close up, then list fewer figures (useFit in TempoCoach.tsx). */
 .coach-facts > [hidden], .coach-activity[hidden] { display: none; }
 .coach[data-tight] .coach-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 10px; }

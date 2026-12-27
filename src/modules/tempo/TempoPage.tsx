@@ -7,6 +7,7 @@ import type { HostedApp } from '@/core/hosted'
 import { useMedia, useWide } from '@/core/useWide'
 import { HostedView } from '@/ui/HostedView'
 import { startTempo, tempoRendered } from './app'
+import { DayRecordings } from './DayRecordings'
 import { TempoCoach } from './TempoCoach'
 
 const start = () => startTempo().then((t) => t.app)
@@ -50,6 +51,7 @@ export default function TempoPage() {
         <HostedView name="Tempo" start={start} onShow={() => void startTempo().then((t) => t.api.redraw())} />
         {coach && <TempoCoach />}
       </div>
+      {/^#day-\d{4}-\d\d-\d\d$/.test(hash) && <DayRecordings day={hash.slice(5)} />}
       {progress && createPortal(<TempoCoach inline />, row)}
     </>
   )

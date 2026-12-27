@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { addDays, formatDate, formatMinutes, range, useToday } from '@/core/dates'
 import { useHealth } from '@/modules/health'
@@ -6,7 +6,7 @@ import type { Activity } from '@/modules/health/health'
 import { Sparkline } from '@/ui/charts'
 import { Card } from '@/ui/ui'
 import { LEVEL_TEXT, matchRecorded, readiness, restingFromGarmin, toEase } from './coach'
-import { useWorkouts } from './WorkoutsProvider'
+import { useWorkouts, type Workout } from './WorkoutsProvider'
 
 const KIND: Record<string, string> = { run: 'Run', bike: 'Ride', swim: 'Swim', strength: 'Strength', mobility: 'Mobility' }
 
@@ -68,22 +68,9 @@ export function TempoCoach({ inline = false }: { inline?: boolean }) {
         <Card title="Recorded today">
           <div className="coach-recorded">
             {doneToday.map(({ activity: a, session: s }) => (
-              <div key={a.id} className="coach-activity">
-                <div className="coach-activity-head">
-                  <span className="grow">
-                    <b>{a.name || KIND[a.sport] || a.sport}</b>
-                    <span className="muted">{[a.startedAt ? new Date(a.startedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : null, s?.title].filter(Boolean).join(' · ')}</span>
-                  </span>
-                  {s && (s.done ? <span className="tag tag-good">Logged</span>
-                    : <button className="btn" disabled={!live} onClick={() => workouts.setDone(s.id, true)}>Mark done</button>)}
-                </div>
-                <dl className="coach-facts">
-                  <div><dt>Time</dt><dd>{formatMinutes(a.minutes)}</dd></div>
-                  {s && <div className="coach-planned"><dt>Planned</dt><dd>{formatMinutes(s.planned)} <Diff planned={s.planned} actual={a.minutes} /></dd></div>}
-                  {facts(a, yards).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-                  <div className="coach-more" hidden><dt>More</dt><dd /></div>
-                </dl>
-              </div>
+              <Recording key={a.id} activity={a} session={s} yards={yards}
+                aside={s && (s.done ? <span className="tag tag-good">Logged</span>
+                  : <button className="btn" disabled={!live} onClick={() => workouts.setDone(s.id, true)}>Mark done</button>)} />
             ))}
             <p className="coach-rest muted" hidden />
           </div>
@@ -183,6 +170,27 @@ function Metric({ label, unit, values, format = (v) => v.toLocaleString() }: { l
       <h3>{label}</h3>
       <p className="coach-value">{value === null ? '–' : format(value)}{value !== null && unit && <small> {unit}</small>}</p>
       {known.length > 1 && <Sparkline values={known} />}
+    </div>
+  )
+}
+
+/** One recorded workout: its name, when, and everything Garmin reported, against the planned time. */
+export function Recording({ activity: a, session: s, yards, aside }: { activity: Activity; session: Workout | null; yards: boolean; aside?: ReactNode }) {
+  return (
+    <div className="coach-activity">
+      <div className="coach-activity-head">
+        <span className="grow">
+          <b>{a.name || KIND[a.sport] || a.sport}</b>
+          <span className="muted">{[a.startedAt ? new Date(a.startedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : null, s?.title].filter(Boolean).join(' · ')}</span>
+        </span>
+        {aside}
+      </div>
+      <dl className="coach-facts">
+        <div><dt>Time</dt><dd>{formatMinutes(a.minutes)}</dd></div>
+        {s && <div className="coach-planned"><dt>Planned</dt><dd>{formatMinutes(s.planned)} <Diff planned={s.planned} actual={a.minutes} /></dd></div>}
+        {facts(a, yards).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+        <div className="coach-more" hidden><dt>More</dt><dd /></div>
+      </dl>
     </div>
   )
 }
