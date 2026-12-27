@@ -154,18 +154,17 @@ function WeatherRows() {
 }
 
 function DashboardSettings() {
-  const { all, visible, isVisible, setVisible, step, reset } = useLayout()
+  const { all, isVisible, setVisible, canStep, step, reset } = useLayout()
   return (
     <Card title="Dashboard widgets" className="settings-tall" aside={<button className="btn quiet" onClick={reset}>Reset layout</button>}>
       <ul className="rows">
         {all.map((w) => {
-          const at = visible.indexOf(w)
           return (
             <li key={w.id}>
               <Check checked={isVisible(w.id)} label={`Show ${w.name}`} onChange={() => setVisible(w.id, !isVisible(w.id))} />
               <span className="grow">{w.name}</span>
-              <button className="icon-btn" aria-label={`Move ${w.name} up`} disabled={at < 1} onClick={() => step(w.id, -1)}><ArrowUp size={16} /></button>
-              <button className="icon-btn" aria-label={`Move ${w.name} down`} disabled={at < 0 || at === visible.length - 1} onClick={() => step(w.id, 1)}><ArrowDown size={16} /></button>
+              <button className="icon-btn" aria-label={`Move ${w.name} up`} disabled={!isVisible(w.id) || !canStep(w.id, -1)} onClick={() => step(w.id, -1)}><ArrowUp size={16} /></button>
+              <button className="icon-btn" aria-label={`Move ${w.name} down`} disabled={!isVisible(w.id) || !canStep(w.id, 1)} onClick={() => step(w.id, 1)}><ArrowDown size={16} /></button>
             </li>
           )
         })}

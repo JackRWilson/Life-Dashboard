@@ -8,9 +8,15 @@
 [data-editing] .widget { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .dashboard[data-settled] .widget { animation: none; }
 [data-editing] .card { border-style: dashed; border-color: var(--line-strong); }
-/* Picked up: it follows the pointer over the rest, and a dashed place shows where it will land. */
-[data-editing] .widget[data-dragging] { z-index: 7; cursor: grabbing; opacity: 0.92; filter: drop-shadow(0 14px 28px rgb(0 0 0 / 0.4)); }
-.widget-slot { border: 2px dashed var(--accent); border-radius: var(--radius); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+/* Arranging: every widget is a short preview, so the whole layout is in view at once. */
+.dashboard[data-editing] { flex: none; }
+[data-editing] .widget-body { flex: none; height: 96px; grid-template-rows: minmax(0, 1fr); }
+[data-editing] .widget-body :is(.card, .scroll-x) { overflow: hidden; }
+/* Picked up: it follows the pointer, a little smaller, and a bright mark shows where it will land. */
+[data-editing] .widget { transition: scale 0.15s; }
+[data-editing] .widget[data-dragging] { scale: 0.7; z-index: 7; cursor: grabbing; opacity: 0.88; filter: drop-shadow(0 14px 28px rgb(0 0 0 / 0.4)); }
+.widget-slot { border: 2px dashed var(--line-strong); border-radius: var(--radius); opacity: 0.6; }
+.drop-mark { position: absolute; z-index: 6; border-radius: 2px; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent); pointer-events: none; }
 .card > h3 { margin: 10px 0 2px; }
 
 /* Tasks */
@@ -356,11 +362,16 @@ i[data-level], .contrib-day[data-level] { background: color-mix(in oklab, var(--
 .forecast .range { position: relative; height: 6px; border-radius: 3px; background: var(--hover); }
 .forecast .range i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, #5aa6e0, #e8a33c); }
 
-/* Word of the day and Fun fact: the text sits in the middle when a taller neighbor stretches the card. */
-.daily { display: grid; gap: 6px; margin-block: auto; padding: 4px 0; }
+/* Word of the day and Fun fact: the text sits in the middle, and grows into the room there is (FitText.tsx).
+   Sizes are in em, so all of it grows together. */
+.fit { position: relative; flex: 1; }
+.fit-base { visibility: hidden; }
+.fit-shown { position: absolute; inset: 0; display: grid; align-content: center; }
+.daily { display: grid; gap: 0.4em; padding: 4px 0; }
+.daily .muted { font-size: 1em; }
 .daily-word { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
-.daily-word b { font-size: 1.7rem; line-height: 1.25; overflow-wrap: anywhere; }
-.daily-text { font-size: 1.1rem; line-height: 1.45; }
+.daily-word b { font-size: 1.7em; line-height: 1.25; overflow-wrap: anywhere; }
+.daily-text { font-size: 1.1em; line-height: 1.45; }
 .daily q { font-style: italic; }
 /* The column never scrolls: it fits the window, giving up details as the window gets shorter. */
 .coach > .card { flex: none; }

@@ -12,6 +12,7 @@ import { TasksWidget } from '@/modules/tally'
 import { WorkoutWidget } from '@/modules/tempo'
 import { WeatherWidget } from '@/modules/weather/WeatherWidget'
 import { arrange } from './arrange'
+import { dropInLines, hasRoom, placeLines, shownLines, stepInLines, withHidden, type Lines, type Side } from './lines'
 import { WeekWidget } from './WeekWidget'
 
 export interface Widget {
@@ -24,7 +25,7 @@ export interface Widget {
   component: ComponentType
 }
 
-/** To add a widget, add it here. The order is the default layout. */
+/** To add a widget, add it here, and to DEFAULT_ROWS where it should start out. */
 export const WIDGETS: Widget[] = [
   { id: 'tasks', name: 'Tasks', span: 1, component: TasksWidget },
   { id: 'habits', name: 'Habits', span: 1, component: HabitsWidget },
@@ -39,10 +40,14 @@ export const WIDGETS: Widget[] = [
   { id: 'fact', name: 'Fun fact', span: 1, short: true, component: FactWidget },
 ]
 
-interface Layout { order: string[]; hidden: string[] }
-const DEFAULT: Layout = { order: WIDGETS.map((w) => w.id), hidden: [] }
+/** Home on a computer until you change it: the day's widgets, the week, then the rest. */
+export const DEFAULT_ROWS: Lines = [['tasks', 'habits', 'workout'], ['week'], ['weather', 'meals', 'mood'], ['news', 'health'], ['word', 'fact']]
+
+/** `rows` are the lines on a computer; `order` is for phones and narrow windows, which have their own. */
+interface Layout { order: string[]; hidden: string[]; rows?: Lines }
+const DEFAULT: Layout = { order: DEFAULT_ROWS.flat(), hidden: [], rows: DEFAULT_ROWS }
 const store = syncSetting('dashboard', createStore<Layout>('dashboard', () => DEFAULT,
-  (v) => isRecord(v) && arrayOf(isString)(v.order) && arrayOf(isString)(v.hidden)))
+  (v) => isRecord(v) && arrayOf(isString)(v.order) && arrayOf(isString)(v.hidden) && (v.rows === undefined || arrayOf(arrayOf(isString))(v.rows))))
 
 /** Moves an item to the position of another one. */
 export function reorder(order: string[], id: string, target: string): string[] {
@@ -58,58 +63,69 @@ function useColumns() {
   return !wide ? 1 : four ? 4 : three ? 3 : 2
 }
 
-export function useLayout() {
-  const { order, hidden } = useStore(store)
-  // Widgets added in later versions go last; removed ones are dropped.
-  const all = [
-    ...order.flatMap((id) => WIDGETS.find((w) => w.id === id) ?? []),
-    ...WIDGETS.filter((w) => !order.includes(w.id)),
-  ]
-  const ids = all.map((w) => w.id)
-  const visible = all.filter((w) => !hidden.includes(w.id))
-  return {
-    all,
-    visible,
-    ids,
-    hidden: all.filter((w) => hidden.includes(w.id)),
-    isVisible: (id: string) => !hidden.includes(id),
-    setVisible: (id: string, show: boolean) =>
-      store.set({ order: ids, hidden: show ? hidden.filter((x) => x !== id) : [...new Set([...hidden, id])] }),
-    /** Swaps places with the visible neighbor. */
-    step: (id: string, by: -1 | 1) => {
-      const target = visible[visible.findIndex((w) => w.id === id) + by]
-      if (target) store.set({ order: reorder(ids, id, target.id), hidden })
-    },
-    reset: () => store.set(DEFAULT),
-  }
+const widget = (id: string) => WIDGETS.find((w) => w.id === id)
+const isWide = (id: string) => widget(id)?.span === 3
+
+/** Known ids once each, and the ones a saved layout doesn't have (added in later versions) at the end. */
+function complete(rows: Lines): Lines {
+  const left = new Set(WIDGETS.map((w) => w.id))
+  const out = rows.map((row) => row.filter((id) => left.delete(id))).filter((row) => row.length)
+  return left.size ? [...out, [...left]] : out
 }
 
-/** The visible widgets placed on Home's grid, and moving them there. `draft` is an order to show without saving it. */
-export function useArranged(draft: string[] | null) {
-  const layout = useLayout()
+/** Home's widgets as placed on this screen, and changing that. Each kind of screen keeps its own arrangement. */
+export function useLayout() {
+  const layout = useStore(store)
   const columns = useColumns()
-  const { ids } = layout
-  const saved = layout.visible
-  const visible = draft ? draft.flatMap((id) => saved.find((w) => w.id === id) ?? []) : saved
-  const key = visible.map((w) => w.id).join()
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `visible` is a new list each render; `key` is what's in it
-  const placed = useMemo(() => arrange(visible, columns), [key, columns])
-  const save = (next: string[]) => {
+  const { hidden } = layout
+  const lined = columns > 2
+  const { placed, lines, order, rows } = useMemo(() => {
+    const show = (id: string) => !layout.hidden.includes(id)
+    const order = complete([layout.order]).flat()
+    const rows = complete(layout.rows ?? DEFAULT_ROWS)
+    const lines = shownLines(rows, order.filter(show), isWide)
+    return {
+      order, rows, lines,
+      placed: lined ? placeLines(lines.map((l) => l.map((id) => widget(id)!))) : arrange(order.filter(show).map((id) => widget(id)!), columns),
+    }
+  }, [layout, columns, lined])
+  const visible = placed.map((p) => p.item)
+  const gone = WIDGETS.filter((w) => hidden.includes(w.id))
+
+  const saveLines = (next: Lines) => store.set({ order, hidden, rows: withHidden(next, rows) })
+  const saveOrder = (next: string[]) => {
     // Hidden widgets keep their places among the others.
-    const queue = [...next]
-    const shown = new Set(next)
-    store.set({ order: ids.map((x) => (shown.has(x) ? queue.shift()! : x)), hidden: layout.hidden.map((w) => w.id) })
+    const queue = [...next], shown = new Set(next)
+    store.set({ ...layout, order: order.map((x) => (shown.has(x) ? queue.shift()! : x)) })
   }
+  const stepped = (id: string, by: -1 | 1) => (lined ? stepInLines(lines, id, by, isWide) : stepShown(visible, columns, id, by))
   return {
-    ...layout,
+    /** Every widget, the hidden ones last. */
+    all: [...visible, ...gone],
+    visible,
+    hidden: gone,
     placed,
-    save,
-    /** The order, from the saved one, that puts a widget where another is shown now. */
-    dropOn: (id: string, target: string) => dropAt(saved, columns, id, placed.findIndex((p) => p.item.id === target)),
-    /** Moves a widget one place earlier or later as shown, which can differ a little from the saved order. */
+    columns,
+    isVisible: (id: string) => !hidden.includes(id),
+    setVisible: (id: string, show: boolean) =>
+      store.set({ ...layout, hidden: show ? hidden.filter((x) => x !== id) : [...new Set([...hidden, id])] }),
+    reset: () => store.set(DEFAULT),
+    canStep: (id: string, by: -1 | 1) => stepped(id, by) !== null,
     step: (id: string, by: -1 | 1) => {
-      const next = stepShown(visible, columns, id, by)
-      if (next) save(next)
+      const next = stepped(id, by)
+      if (!next) return
+      if (lined) saveLines(next as Lines)
+      else saveOrder(next as string[])
+    },
+    /** What a widget dragged over another needs to know (sideAt). */
+    lineOf: (id: string, target: string) => {
+      const line = lined ? lines.find((l) => l.includes(target)) ?? [] : visible.map((w) => w.id)
+      return { alone: line.length === 1, room: !lined || hasRoom(line, id) }
+    },
+    drop: (id: string, target: string, side: Side) => {
+      if (lined) return saveLines(dropInLines(lines, id, target, side))
+      const rest = visible.map((w) => w.id).filter((x) => x !== id)
+      saveOrder(dropAt(visible, columns, id, rest.indexOf(target) + (side === 'right' || side === 'below' ? 1 : 0)))
     },
   }
 }

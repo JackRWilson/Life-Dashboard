@@ -46,8 +46,9 @@ Tally page gets it as its `TallyBuddy`, so Tally never runs a second one. Pages 
 bar with `<BarContent>`. Tally and Tempo lend their own status bars to it (`HostedApp.lend`), so their
 buttons keep working. Seasonal particles (`app/SeasonFx.tsx`) cover every page; hosted apps' own stay off.
 
-**Home fills itself.** `dashboard/arrange.ts` places the visible widgets in full lines: it stretches, shrinks
-or stacks them, and moves a wide one up or down if needed, so that hiding any of them leaves no gaps.
+**Home fills itself.** On a computer the layout is a list of lines you make by dropping widgets beside or between
+each other (`dashboard/lines.ts`); each line always fills the width. Phones and narrow windows keep an order of
+their own, which `dashboard/arrange.ts` turns into full lines.
 
 **Settings follow the account.** Theme, week start, Home's layout, the news topic and the weather city are kept
 in this browser and in `app_data`'s "orbit" row (`core/settingsSync.ts`); for each, the copy changed last wins.
