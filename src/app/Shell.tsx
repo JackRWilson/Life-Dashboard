@@ -4,6 +4,7 @@ import { MODULES, moduleByPath, type ModuleInfo } from '@/core/modules'
 import { settingsLink } from '@/core/settingsLink'
 import { useSettingsSync } from '@/core/settingsSync'
 // Their settings follow the account (useSettingsSync), so they register before it starts.
+import '@/modules/dashboard/seen'
 import '@/modules/dashboard/widgets'
 import '@/modules/news/news'
 import '@/modules/weather/weather'

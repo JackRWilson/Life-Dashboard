@@ -8,28 +8,23 @@ import { WidgetBoundary } from '@/ui/WidgetBoundary'
 import { HomeKpis } from './HomeKpis'
 import { Notifications } from './Notifications'
 import { useWidgetDrag } from './useWidgetDrag'
-import { useArranged } from './widgets'
+import { useLayout } from './widgets'
 
 const areaOf = ({ row, rows, col, cols }: { row: number; rows: number; col: number; cols: number }) => `${row} / ${col} / span ${rows} / span ${cols}`
 
 export function DashboardPage() {
   const today = useToday()
-  /** The order while a widget is being dragged, saved when it is dropped. */
-  const [draft, setDraft] = useState<string[] | null>(null)
-  const layout = useArranged(draft)
+  const layout = useLayout()
   const [editing, setEditing] = useState(false)
   /** Once arranging has begun, widgets no longer rise in as on arrival. */
   const [settled, setSettled] = useState(false)
-  const { grid, dragging, onPointerDown } = useWidgetDrag({
+  const { grid, dragging, drop, onPointerDown } = useWidgetDrag({
     layoutKey: layout.placed.map((p) => [p.item.id, p.row, p.rows, p.col, p.cols].join()).join(';'),
-    onOver: (id, target) => setDraft(layout.dropOn(id, target)),
-    onDrop: () => { if (draft) layout.save(draft); setDraft(null) },
-    onCancel: () => setDraft(null),
+    columns: layout.columns,
+    lineOf: layout.lineOf,
+    onDrop: layout.drop,
   })
   const slot = layout.placed.find((p) => p.item.id === dragging)
-  // During a drag only the places on the grid change, not the elements' order in the page.
-  const shown = layout.placed.map((p, i) => ({ ...p, i }))
-  if (dragging) shown.sort((a, b) => layout.ids.indexOf(a.item.id) - layout.ids.indexOf(b.item.id))
 
   useEffect(() => ensureSampleWeek(weekStart(today)), [today])
 
@@ -50,7 +45,9 @@ export function DashboardPage() {
           </>
         }
       >
-        {editing && 'Drag a widget to where you want it, or use its arrows. The others make room.'}
+        {editing && (layout.columns > 2
+          ? 'Drop a widget beside another to share its line, or between two lines to give it its own. Each line always fills the width, with up to four widgets.'
+          : 'Drag a widget by its title to where you want it, or use its arrows. This order is for small screens; a computer keeps its own layout.')}
       </PageHeader>
 
       {!editing && <HomeKpis />}
@@ -72,7 +69,8 @@ export function DashboardPage() {
 
       <div ref={grid} className="dashboard" data-editing={editing || undefined} data-settled={settled || undefined}>
         {slot && <div className="widget-slot" style={{ gridArea: areaOf(slot) }} aria-hidden />}
-        {shown.map(({ item: { id, name, component: Component }, i, ...place }) => (
+        {drop && <div className="drop-mark" style={drop.mark} aria-hidden />}
+        {layout.placed.map(({ item: { id, name, component: Component }, ...place }, i) => (
           <div
             key={id}
             className="widget"
@@ -84,8 +82,8 @@ export function DashboardPage() {
             {editing && (
               <div className="widget-tools">
                 <GripVertical className="muted-icon" size={18} aria-hidden /><b>{name}</b>
-                <button className="icon-btn" aria-label={`Move ${name} earlier`} disabled={i === 0} onClick={() => layout.step(id, -1)}><ArrowLeft size={18} /></button>
-                <button className="icon-btn" aria-label={`Move ${name} later`} disabled={i === layout.placed.length - 1} onClick={() => layout.step(id, 1)}><ArrowRight size={18} /></button>
+                <button className="icon-btn" aria-label={`Move ${name} earlier`} disabled={!layout.canStep(id, -1)} onClick={() => layout.step(id, -1)}><ArrowLeft size={18} /></button>
+                <button className="icon-btn" aria-label={`Move ${name} later`} disabled={!layout.canStep(id, 1)} onClick={() => layout.step(id, 1)}><ArrowRight size={18} /></button>
                 <button className="icon-btn" aria-label={`Hide ${name}`} onClick={() => layout.setVisible(id, false)}><EyeOff size={18} /></button>
               </div>
             )}

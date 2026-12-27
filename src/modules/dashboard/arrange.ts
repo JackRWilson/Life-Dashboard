@@ -87,7 +87,7 @@ function lineCost(line: Cell<Sized>[], columns: number) {
 }
 
 /** Divides the twelve columns by span, with a usable width for each. */
-function share(spans: number[], columns: number): number[] {
+export function share(spans: number[], columns: number): number[] {
   const widths = spans.map(() => GRID / columns)
   for (let left = GRID - widths.length * (GRID / columns); left > 0; left--) {
     let to = 0

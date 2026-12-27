@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { sideAt, type Side } from './lines'
 
 /** How far the pointer moves before a press becomes a drag. */
 const START = 4
@@ -9,46 +10,47 @@ interface Point { x: number; y: number }
 interface Drag {
   id: string
   pointer: Point
-  /** Where on the widget it was picked up, as a share of its size: the size changes with its place. */
+  /** Where on the widget it was picked up, as a share of its size. */
   grab: Point
-  /** The widget under the pointer that has already been acted on. */
-  over: string | null
-  /** The others have just moved: whatever is under the pointer now got there by itself. */
-  settling: boolean
 }
+/** Where it would land: at a side of another widget, and the mark that shows it. */
+export interface Drop { target: string; side: Side; mark: { left: number; top: number; width: number; height: number } }
 
 /**
- * Dragging Home's widgets, with a mouse from anywhere on them or by touch from their title strip. The picked-up
- * widget follows the pointer while the others make room; Escape puts everything back.
+ * Dragging Home's widgets, with a mouse from anywhere on them or by touch from their title strip. The others stay
+ * where they are, with a mark where the widget will land, and move over once it is dropped. Escape calls it off.
  */
-export function useWidgetDrag({ layoutKey, onOver, onDrop, onCancel }: {
+export function useWidgetDrag({ layoutKey, columns, lineOf, onDrop }: {
   /** Changes whenever widgets move. */
   layoutKey: string
-  /** The dragged widget is over another one. */
-  onOver(id: string, target: string): void
-  onDrop(): void
-  onCancel(): void
+  columns: number
+  lineOf(id: string, target: string): { alone: boolean; room: boolean }
+  onDrop(id: string, target: string, side: Side): void
 }) {
   const grid = useRef<HTMLDivElement>(null)
   const drag = useRef<Drag | null>(null)
+  const landing = useRef<Drop | null>(null)
   const stop = useRef<(() => void) | null>(null)
   const places = useRef(new Map<string, Point>())
+  const shownKey = useRef('')
   const [dragging, setDragging] = useState<string | null>(null)
-  const calls = useRef({ onOver, onDrop, onCancel })
-  useEffect(() => { calls.current = { onOver, onDrop, onCancel } })
+  const [drop, setDrop] = useState<Drop | null>(null)
+  const calls = useRef({ columns, lineOf, onDrop })
+  useEffect(() => { calls.current = { columns, lineOf, onDrop } })
   useEffect(() => () => stop.current?.(), [])
 
-  // Widgets that changed place glide there from where they were on screen.
+  // Widgets that changed place glide there from where they were on screen. Every render notes where they are.
+  const key = `${layoutKey} ${dragging ?? ''}`
   useLayoutEffect(() => {
-    const before = places.current, now = new Map<string, Point>()
+    const before = places.current, now = new Map<string, Point>(), moved = shownKey.current !== key
     for (const el of widgetsIn(grid.current)) {
       const id = el.dataset.id!, to = { x: el.offsetLeft, y: el.offsetTop }, from = before.get(id)
       now.set(id, to)
-      if (from && id !== drag.current?.id) glide(el, from.x - to.x, from.y - to.y)
+      if (moved && from && id !== drag.current?.id) glide(el, from.x - to.x, from.y - to.y)
     }
     places.current = now
-    if (drag.current) drag.current.settling = true
-  }, [layoutKey])
+    shownKey.current = key
+  })
 
   const onPointerDown = useCallback((e: React.PointerEvent<HTMLElement>, id: string) => {
     const from = e.target as Element
@@ -69,12 +71,9 @@ export function useWidgetDrag({ layoutKey, onOver, onDrop, onCancel }: {
       // Places in the grid, which leave out anything still gliding.
       const origin = root.getBoundingClientRect(), at = { x: d.pointer.x - origin.left, y: d.pointer.y - origin.top }
       el.style.translate = `${at.x - d.grab.x * el.offsetWidth - el.offsetLeft}px ${at.y - d.grab.y * el.offsetHeight - el.offsetTop}px`
-      const over = widgetsIn(root).find((w) => at.x >= w.offsetLeft && at.x <= w.offsetLeft + w.offsetWidth && at.y >= w.offsetTop && at.y <= w.offsetTop + w.offsetHeight)?.dataset.id ?? null
-      if (over !== d.over) {
-        d.over = over
-        if (over && over !== id && !d.settling) calls.current.onOver(id, over)
-      }
-      d.settling = false
+      const next = landingAt(root, id, at, calls.current)
+      const last = landing.current
+      if (next?.target !== last?.target || next?.side !== last?.side) { landing.current = next; setDrop(next) }
       frame = requestAnimationFrame(tick)
     }
     const move = (ev: PointerEvent) => {
@@ -82,22 +81,23 @@ export function useWidgetDrag({ layoutKey, onOver, onDrop, onCancel }: {
       const pointer = { x: ev.clientX, y: ev.clientY }
       if (drag.current) { drag.current.pointer = pointer; return }
       if (Math.hypot(pointer.x - start.x, pointer.y - start.y) < START) return
-      drag.current = { id, pointer, grab, over: id, settling: false }
+      drag.current = { id, pointer, grab }
+      el.style.transformOrigin = `${grab.x * 100}% ${grab.y * 100}%`
       setDragging(id)
       frame = requestAnimationFrame(tick)
     }
     const end = (dropped: boolean) => {
       stop.current?.()
       if (!drag.current) return
-      drag.current = null
+      const to = landing.current
+      drag.current = landing.current = null
       setDragging(null)
+      setDrop(null)
       // Where it is let go counts as its place, so it glides from there.
       const [x = 0, y = 0] = el.style.translate.split(' ').map(parseFloat)
       el.style.translate = ''
       places.current.set(id, { x: el.offsetLeft + x, y: el.offsetTop + y })
-      glide(el, x, y)
-      if (dropped) calls.current.onDrop()
-      else calls.current.onCancel()
+      if (dropped && to) calls.current.onDrop(id, to.target, to.side)
     }
     const up = (ev: PointerEvent) => { if (ev.pointerId === pointerId) end(true) }
     const cancel = (ev: PointerEvent) => { if (ev.pointerId === pointerId) end(false) }
@@ -116,10 +116,29 @@ export function useWidgetDrag({ layoutKey, onOver, onDrop, onCancel }: {
     }
   }, [])
 
-  return { grid, dragging, onPointerDown }
+  return { grid, dragging, drop, onPointerDown }
 }
 
 const widgetsIn = (root: HTMLElement | null) => [...(root?.querySelectorAll<HTMLElement>(':scope > [data-id]') ?? [])]
+
+/** Where a widget would land from a point on the grid: by the nearest widget, and the side of it the point is on. */
+function landingAt(root: HTMLElement, id: string, at: Point, { columns, lineOf }: { columns: number; lineOf(id: string, target: string): { alone: boolean; room: boolean } }): Drop | null {
+  let near: HTMLElement | null = null, least = Infinity
+  for (const w of widgetsIn(root)) {
+    const dx = Math.max(w.offsetLeft - at.x, 0, at.x - w.offsetLeft - w.offsetWidth)
+    const dy = Math.max(w.offsetTop - at.y, 0, at.y - w.offsetTop - w.offsetHeight)
+    if (Math.hypot(dx, dy) < least) { least = Math.hypot(dx, dy); near = w }
+  }
+  const target = near?.dataset.id
+  if (!near || !target || target === id) return null
+  const { offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: h } = near
+  const side = sideAt((at.x - x) / w, (at.y - y) / h, columns, lineOf(id, target))
+  const gap = parseFloat(getComputedStyle(root).rowGap) || 0, thick = 4, off = (gap + thick) / 2
+  const mark = side === 'left' || side === 'right'
+    ? { left: side === 'left' ? x - off : x + w + off - thick, top: y, width: thick, height: h }
+    : { left: 0, top: side === 'above' ? y - off : y + h + off - thick, width: root.clientWidth, height: thick }
+  return { target, side, mark }
+}
 
 const running = new WeakMap<HTMLElement, Animation>()
 
