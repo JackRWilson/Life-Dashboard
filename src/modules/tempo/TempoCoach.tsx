@@ -74,12 +74,12 @@ export function TempoCoach({ inline = false }: { inline?: boolean }) {
                     <b>{a.name || KIND[a.sport] || a.sport}</b>
                     <span className="muted">{[a.startedAt ? new Date(a.startedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : null, s?.title].filter(Boolean).join(' · ')}</span>
                   </span>
-                  {s && (s.done ? <span className="tag">Logged</span>
+                  {s && (s.done ? <span className="tag tag-good">Logged</span>
                     : <button className="btn" disabled={!live} onClick={() => workouts.setDone(s.id, true)}>Mark done</button>)}
                 </div>
                 <dl className="coach-facts">
                   <div><dt>Time</dt><dd>{formatMinutes(a.minutes)}</dd></div>
-                  {s && <div className="coach-planned"><dt>Planned</dt><dd>{formatMinutes(s.minutes)} <Diff planned={s.minutes} actual={a.minutes} /></dd></div>}
+                  {s && <div className="coach-planned"><dt>Planned</dt><dd>{formatMinutes(s.planned)} <Diff planned={s.planned} actual={a.minutes} /></dd></div>}
                   {facts(a, yards).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
                   <div className="coach-more" hidden><dt>More</dt><dd /></div>
                 </dl>
@@ -97,9 +97,9 @@ export function TempoCoach({ inline = false }: { inline?: boolean }) {
               <li key={a.id}>
                 <span className="grow">
                   <b>{KIND[a.sport]}</b> <span className="muted">{formatDate(date, { weekday: 'short' })}</span>
-                  <span className="coach-vs">{formatMinutes(a.minutes)}{a.avgHr ? ` · ${a.avgHr} bpm` : ''}{s ? <> · planned {formatMinutes(s.minutes)} <Diff planned={s.minutes} actual={a.minutes} /></> : ' · not in the plan'}</span>
+                  <span className="coach-vs">{formatMinutes(a.minutes)}{a.avgHr ? ` · ${a.avgHr} bpm` : ''}{s ? <> · planned {formatMinutes(s.planned)} <Diff planned={s.planned} actual={a.minutes} /></> : ' · not in the plan'}</span>
                 </span>
-                {s && (s.done ? <span className="tag">Logged</span>
+                {s && (s.done ? <span className="tag tag-good">Logged</span>
                   : <button className="btn" disabled={!live} onClick={() => workouts.setDone(s.id, true)}>Mark done</button>)}
               </li>
             ))}
@@ -215,6 +215,6 @@ function pace(sport: string, minutes: number, miles: number): string | null {
 
 function Diff({ planned, actual }: { planned: number; actual: number }) {
   const d = actual - planned
-  if (Math.abs(d) < 3) return <span className="coach-diff">on target</span>
-  return <span className="coach-diff" data-good={d > 0}>{d > 0 ? '+' : '−'}{formatMinutes(Math.abs(d))}</span>
+  if (Math.abs(d) < 3) return <span className="coach-diff" data-good="true">on target</span>
+  return <span className="coach-diff">{d > 0 ? '+' : '−'}{formatMinutes(Math.abs(d))}</span>
 }

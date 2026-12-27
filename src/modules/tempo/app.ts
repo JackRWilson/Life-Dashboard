@@ -47,7 +47,10 @@ export interface TempoSession {
   title: string
   done: boolean
   optional: boolean
+  /** How long it took once it's done and logged; until then, what's planned. */
   minutes: number
+  /** How long the plan gives it, done or not. */
+  planned: number
   /** Distance and time as Tempo shows them. */
   amount: string
   steps: { name: string; detail: string }[]

@@ -271,8 +271,8 @@ i[data-level], .contrib-day[data-level] { background: color-mix(in oklab, var(--
 .coach-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .coach-list li { display: flex; align-items: center; gap: 10px; }
 .coach-vs { display: block; font-size: 0.9rem; color: var(--muted); }
-.coach-diff { margin-left: 4px; font-weight: 600; }
-.coach-diff[data-good='true'] { color: var(--good); }
+.coach-diff { display: inline-block; margin-left: 2px; padding: 0 6px; border-radius: 5px; background: var(--hover); color: var(--muted); font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
+.coach-diff[data-good='true'], .tag-good { color: var(--good); background: color-mix(in srgb, var(--good) 15%, transparent); }
 
 /* Home's glanceable widgets (src/ui/mini.tsx) */
 .kpis { display: flex; align-items: center; gap: 18px; margin: 2px 0 10px; }
