@@ -116,11 +116,50 @@ function useStreakCheers() {
   return message
 }
 
+const TYPED = 'textarea, [contenteditable=""], [contenteditable="true"], input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="file"])'
+
+/**
+ * Whether a touch screen's keyboard is up. iPhones slide the page and its fixed bars about while it is, so the
+ * buddy can't tell where its bar is: it steps out until the keyboard is gone and everything is back in place.
+ */
+function useKeyboardUp() {
+  const [up, setUp] = useState(false)
+  useEffect(() => {
+    let timer = 0
+    let shrunk = false
+    const later = () => { clearTimeout(timer); timer = window.setTimeout(() => setUp(false), 400) }
+    const into = (e: FocusEvent) => {
+      if (!matchMedia('(pointer: coarse)').matches || !(e.target instanceof Element) || !e.target.matches(TYPED)) return
+      clearTimeout(timer)
+      setUp(true)
+    }
+    // Android can put the keyboard away and leave the field focused.
+    const view = window.visualViewport
+    const resized = () => {
+      if (!view) return
+      const small = view.height * view.scale < window.innerHeight * 0.8
+      if (shrunk && !small) later()
+      shrunk = small
+    }
+    document.addEventListener('focusin', into)
+    document.addEventListener('focusout', later)
+    view?.addEventListener('resize', resized)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('focusin', into)
+      document.removeEventListener('focusout', later)
+      view?.removeEventListener('resize', resized)
+    }
+  }, [])
+  return up
+}
+
 /** Tally's buddy setting counts everywhere; it's this month's character; it cheers when today's tasks are done. */
 function useBuddy() {
   const { pathname } = useLocation()
   const tasks = useTasks()
-  const on = tasks.settings?.buddy !== false
+  const typing = useKeyboardUp()
+  const on = tasks.settings?.buddy !== false && !typing
   const inTally = pathname.startsWith('/tally')
   useEffect(() => {
     let tries = 0
