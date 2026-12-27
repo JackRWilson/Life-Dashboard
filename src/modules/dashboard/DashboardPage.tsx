@@ -7,11 +7,11 @@ import { PageHeader } from '@/ui/ui'
 import { WidgetBoundary } from '@/ui/WidgetBoundary'
 import { HomeKpis } from './HomeKpis'
 import { Notifications } from './Notifications'
-import { useLayout } from './widgets'
+import { useArranged } from './widgets'
 
 export function DashboardPage() {
   const today = useToday()
-  const layout = useLayout()
+  const layout = useArranged()
   const [editing, setEditing] = useState(false)
   const [dragging, setDragging] = useState<string | null>(null)
 
@@ -55,12 +55,11 @@ export function DashboardPage() {
       )}
 
       <div className="dashboard" data-editing={editing || undefined}>
-        {layout.visible.map(({ id, name, span, component: Component }, i) => (
+        {layout.placed.map(({ item: { id, name, component: Component }, row, rows, col, cols }, i) => (
           <div
             key={id}
             className="widget"
-            style={{ '--i': i } as React.CSSProperties}
-            data-span={span}
+            style={{ '--i': i, ...(layout.columns > 1 && { gridArea: `${row} / ${col} / span ${rows} / span ${cols}` }) } as React.CSSProperties}
             data-dragging={dragging === id || undefined}
             draggable={editing}
             onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; setDragging(id) }}
@@ -76,7 +75,7 @@ export function DashboardPage() {
               <div className="widget-tools">
                 <b>{name}</b>
                 <button className="icon-btn" aria-label={`Move ${name} earlier`} disabled={i === 0} onClick={() => layout.step(id, -1)}><ArrowLeft size={18} /></button>
-                <button className="icon-btn" aria-label={`Move ${name} later`} disabled={i === layout.visible.length - 1} onClick={() => layout.step(id, 1)}><ArrowRight size={18} /></button>
+                <button className="icon-btn" aria-label={`Move ${name} later`} disabled={i === layout.placed.length - 1} onClick={() => layout.step(id, 1)}><ArrowRight size={18} /></button>
                 <button className="icon-btn" aria-label={`Hide ${name}`} onClick={() => layout.setVisible(id, false)}><EyeOff size={18} /></button>
               </div>
             )}
