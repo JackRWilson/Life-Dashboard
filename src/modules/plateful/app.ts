@@ -18,7 +18,13 @@ export interface PlatefulApi {
   /** Whether days are split into breakfast, lunch, dinner and snack. Saved in the account. */
   mealSlots(): boolean
   setMealSlots(on: boolean): void
+  /** A photo's address, or null while it hasn't reached this device. */
+  photo(id: string): Promise<string | null>
+  /** How many things are left on the shopping list of the week starting on this day. */
+  toBuy(weekStart: DateKey): number
 }
+
+export type MealSlot = 'breakfast' | 'lunch' | 'dinner' | 'snack'
 
 /** A meal belongs to a day but has no time. */
 export interface PlannedMeal {
@@ -27,7 +33,8 @@ export interface PlannedMeal {
   minutes: number | null
   servings: number | null
   /** Null while days aren't split, or when the meal isn't sorted yet. */
-  slot?: 'breakfast' | 'lunch' | 'dinner' | 'snack' | null
+  slot?: MealSlot | null
+  photoId?: string | null
 }
 
 export interface Plateful { app: HostedApp; api: PlatefulApi }

@@ -14,7 +14,13 @@ export interface MealsApi {
   /** Why the plan may be out of date. */
   error: string | null
   on(date: DateKey): PlannedMeal[]
+  /** Whether days are split into breakfast, lunch, dinner and snack. */
+  split: boolean
+  photo: PlatefulApi['photo']
+  toBuy: PlatefulApi['toBuy']
 }
+
+const noPhoto = () => Promise.resolve(null)
 
 const MealsContext = createContext<MealsApi | null>(null)
 
@@ -60,13 +66,14 @@ export function MealsProvider({ children }: { children: ReactNode }) {
   }, [api])
 
   const value = useMemo<MealsApi>(() => {
-    const none = { sample: false, error: null, on: () => [] }
+    const none = { sample: false, error: null, on: () => [], split: false, photo: noPhoto, toBuy: () => 0 }
     if (failed) return { ...none, status: 'failed' }
     if (auth === 'loading' || here === null || (wanted && !api?.isLoaded())) return { ...none, status: 'loading' }
     const sync = api?.sync()
     const error = sync?.status === 'error' ? `Plateful could not sync. Changes are safe in this browser. ${sync.error}` : null
-    if (api?.hasMeals()) return { sample: false, status: 'ready', error, on: api.on }
-    if (auth !== 'signed-in') return { sample: true, status: 'ready', error: null, on: sampleOn }
+    // A new function each time something changes, so photos that arrive after their meals are looked for again.
+    if (api?.hasMeals()) return { sample: false, status: 'ready', error, on: api.on, split: api.mealSlots(), photo: (id) => api.photo(id), toBuy: api.toBuy }
+    if (auth !== 'signed-in') return { ...none, sample: true, status: 'ready', error: null, on: sampleOn }
     if (error) return { ...none, status: 'failed', error: sync!.error }
     if (sync?.status === 'offline') return { ...none, status: 'failed', error: 'You are offline.' }
     return { ...none, status: sync?.status === 'ok' ? 'empty' : 'loading' }
