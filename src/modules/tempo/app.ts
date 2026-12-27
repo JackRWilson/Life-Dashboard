@@ -13,8 +13,8 @@ export interface TempoApi {
   onChange(fn: () => void): void
   on(date: DateKey): TempoSession[]
   setDone(id: string, done: boolean): void
-  /** Ticks off a workout a watch recorded and fills in what its log is missing. False if it was already done. */
-  logDone(id: string, record: { min?: number | null; hr?: number | null; meters?: number | null }): boolean
+  /** Ticks off a workout a watch recorded and fills in what its log is missing, or corrects it (replace). The recording's id is kept with it. */
+  logDone(id: string, record: { id?: string; min?: number | null; hr?: number | null; meters?: number | null }, replace?: boolean): boolean
   /** Swaps a session for Tempo's easier version, as its "Make easier" button does. */
   ease(id: string): void
   settings(): TempoSettings
@@ -51,6 +51,10 @@ export interface TempoSession {
   minutes: number
   /** How long the plan gives it, done or not. */
   planned: number
+  /** The watch's recording this was logged from, and the time and heart rate in its log. */
+  recorded?: string | null
+  loggedMin?: number | null
+  loggedHr?: number | null
   /** Distance and time as Tempo shows them. */
   amount: string
   steps: { name: string; detail: string }[]

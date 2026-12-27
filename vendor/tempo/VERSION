@@ -1,1 +1,1 @@
-c99364d v1.20: This week can turn to next week; each day says how long its workouts take, there and on Plan; Plan and Progress use the whole width, and Plan's month the whole height; a host gets a workout's planned time apart from the time it took
+18535ce v1.20.1: a host's recording is remembered with the workout it was logged to, can complete one ticked by hand, and can replace numbers that belong to another recording
