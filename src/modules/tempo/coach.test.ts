@@ -27,7 +27,7 @@ describe('readiness', () => {
 })
 
 const session = (s: Partial<TempoSession>): TempoSession =>
-  ({ id: 'x', kind: 'run', title: 'Run', done: false, optional: false, minutes: 30, amount: '30 min', steps: [], intensity: 'easy', eased: false, ...s })
+  ({ id: 'x', kind: 'run', title: 'Run', done: false, optional: false, minutes: 30, planned: 30, amount: '30 min', steps: [], intensity: 'easy', eased: false, ...s })
 
 it('eases only the harder sessions still to do', () => {
   const list = [session({ id: 'a', intensity: 'hard' }), session({ id: 'b', intensity: 'easy' }), session({ id: 'c', intensity: 'hard', done: true }), session({ id: 'd', intensity: 'moderate', eased: true }), session({ id: 'e', kind: 'mobility', intensity: 'moderate' })]

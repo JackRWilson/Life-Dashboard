@@ -63,7 +63,7 @@ export function WorkoutWidget() {
                         <span className="pill">{formatMinutes(a.minutes)}</span>
                         {a.avgHr ? <span className="pill">{a.avgHr} bpm</span> : null}
                         {a.miles ? <span className="pill">{a.miles.toFixed(1)} mi</span> : null}
-                        <span className="pill vs-plan" data-good={a.minutes >= w.minutes - 2}>{Math.abs(a.minutes - w.minutes) < 3 ? 'On plan' : `${a.minutes > w.minutes ? '+' : '−'}${formatMinutes(Math.abs(a.minutes - w.minutes))} vs plan`}</span>
+                        <span className="pill vs-plan" data-good={a.minutes >= w.planned - 2}>{Math.abs(a.minutes - w.planned) < 3 ? 'On plan' : `${a.minutes > w.planned ? '+' : '−'}${formatMinutes(Math.abs(a.minutes - w.planned))} vs plan`}</span>
                       </p>
                     )}
                   </div>
