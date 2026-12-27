@@ -53,6 +53,8 @@
 .week thead th { padding: 4px 8px; text-align: left; font-weight: 700; color: var(--muted); }
 .week thead b { color: var(--ink); }
 .week tbody :is(th, td) { padding: 6px 8px; border-top: 1px solid var(--grid); vertical-align: top; text-align: left; line-height: 1.35; }
+.meal-slot { display: block; color: var(--muted); font-size: .8125rem; font-weight: 400; }
+.meal-slot::first-letter { text-transform: uppercase; }
 .week tbody th { padding-left: 0; font-weight: 700; }
 .week tbody th a { display: flex; align-items: center; gap: 8px; text-decoration: none; }
 .week tbody th a:hover span { text-decoration: underline; text-underline-offset: 3px; }
@@ -362,16 +364,18 @@ i[data-level], .contrib-day[data-level] { background: color-mix(in oklab, var(--
 .forecast .range { position: relative; height: 6px; border-radius: 3px; background: var(--hover); }
 .forecast .range i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, #5aa6e0, #e8a33c); }
 
-/* Word of the day and Fun fact: the text sits in the middle, and grows into the room there is (FitText.tsx).
-   Sizes are in em, so all of it grows together. */
-.fit { position: relative; flex: 1; }
-.fit-base { visibility: hidden; }
-.fit-shown { position: absolute; inset: 0; display: grid; align-content: center; }
-.daily { display: grid; gap: 0.4em; padding: 4px 0; }
-.daily .muted { font-size: 1em; }
+/* Word of the day and Fun facts: in the middle of the room there is */
+.daily { display: grid; gap: 6px; margin-block: auto; padding: 4px 0; line-height: 1.45; }
 .daily-word { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
 .daily-word b { font-size: 1.7em; line-height: 1.25; overflow-wrap: anywhere; }
-.daily-text { font-size: 1.1em; line-height: 1.45; }
+.fun-facts { position: relative; flex: 1; }
+.fun-facts > ul { visibility: hidden; }
+.fun-facts-shown { position: absolute; inset: 0; display: grid; align-content: center; }
+.fun-facts li[hidden] { display: none; }
+.fun-facts li:not([hidden]) { align-items: flex-start; gap: 12px; padding-block: 10px; }
+.fun-facts p { margin: 2px 0 0; line-height: 1.45; }
+.fun-facts b { color: color-mix(in oklab, var(--accent) 70%, var(--ink)); font-size: 0.85rem; }
+.fact-icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .daily q { font-style: italic; }
 /* The column never scrolls: it fits the window, giving up details as the window gets shorter. */
 .coach > .card { flex: none; }

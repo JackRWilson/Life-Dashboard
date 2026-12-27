@@ -40,13 +40,15 @@
 [data-hosted='plateful'] .days .day-head { background: color-mix(in srgb, var(--bar) 62%, transparent); border-radius: 9px 9px 0 0; }
 [data-hosted='plateful'] .days > .card { overflow: hidden; }
 [data-hosted='plateful'] .days .pills { padding-top: 10px; }
+[data-hosted='plateful'] .days .slots { padding-top: 8px; }
+[data-hosted='plateful'] .days .slot .pills { padding-top: 0; }
 [data-hosted='plateful'] .day-today .day-head { background: var(--month); color: #202124; }
 [data-hosted='plateful'] .day-number { background: none; color: inherit; font-weight: 700; }
 [data-hosted='plateful'] .day-today { border-color: var(--line); box-shadow: none; }
 [data-hosted='plateful'] .day-today .day-number { background: none; color: inherit; }
 [data-hosted='plateful'] .day-today .chevron { color: inherit; }
 [data-hosted='plateful'] .pill { border-radius: 6px; background: var(--row); }
-[data-hosted='plateful'] .sheet { border-radius: 16px; }
+[data-hosted='plateful'] .sheet { border-radius: 16px; --bottom: env(safe-area-inset-bottom, 0px); /* it covers the bottom bars */ }
 
 @media (min-width: 821px) and (pointer: fine), (min-width: 821px) and (min-height: 501px) {
   [data-hosted='plateful'] .top-bar-inner { height: 48px; max-width: none; padding: 0 16px; }

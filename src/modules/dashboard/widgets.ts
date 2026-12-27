@@ -37,7 +37,7 @@ export const WIDGETS: Widget[] = [
   { id: 'weather', name: 'Weather', span: 1, component: WeatherWidget },
   { id: 'news', name: 'News', span: 1, component: NewsWidget },
   { id: 'word', name: 'Word of the day', span: 1, short: true, component: WordWidget },
-  { id: 'fact', name: 'Fun fact', span: 1, short: true, component: FactWidget },
+  { id: 'fact', name: 'Fun facts', span: 1, short: true, component: FactWidget },
 ]
 
 /** Home on a computer until you change it: the day's widgets, the week, then the rest. */

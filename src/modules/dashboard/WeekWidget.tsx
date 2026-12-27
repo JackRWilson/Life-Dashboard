@@ -4,7 +4,7 @@ import { formatDate, range, useToday, weekStart, type DateKey } from '@/core/dat
 import { moduleById, type ModuleId } from '@/core/modules'
 import { keptRate, statusOn, useHabits } from '@/modules/habits'
 import { meanScore, MoodDot, moodOf, useMood } from '@/modules/mood'
-import { useMeals } from '@/modules/plateful'
+import { SlotHeading, useMeals } from '@/modules/plateful'
 import { useTasks } from '@/modules/tally'
 import { useWorkouts } from '@/modules/tempo'
 import { Card } from '@/ui/ui'
@@ -35,7 +35,7 @@ export function WeekWidget() {
     { id: 'plateful', cell: (d) => {
       if (meals.status === 'loading' || meals.status === 'failed') return <span className="muted">–</span>
       const list = meals.on(d)
-      return list.length ? list.map((m) => <div key={m.id}>{m.name}</div>) : <span className="muted">Not planned</span>
+      return list.length ? list.map((m, i) => <div key={m.id}><SlotHeading meals={list} i={i} />{m.name}</div>) : <span className="muted">Not planned</span>
     } },
     { id: 'habits', cell: (d) => {
       if (d === today) {

@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { addDays, formatMinutes, useToday } from '@/core/dates'
 import { Card } from '@/ui/ui'
 import { useMeals } from './MealsProvider'
+import { SlotHeading } from './slots'
 
 export function MealsWidget() {
   const today = useToday()
@@ -16,9 +17,12 @@ export function MealsWidget() {
         : <>
           {meals.length ? (
             <ul className="rows">
-              {meals.map((m) => (
+              {meals.map((m, i) => (
                 <li key={m.id}>
-                  <Link className="grow row-link" to={sample ? '/plateful' : `/plateful#/meals/${m.id}`} viewTransition>{m.name}</Link>
+                  <Link className="grow row-link" to={sample ? '/plateful' : `/plateful#/meals/${m.id}`} viewTransition>
+                    <SlotHeading meals={meals} i={i} />
+                    {m.name}
+                  </Link>
                   {m.minutes && <span className="muted">{formatMinutes(m.minutes)}</span>}
                 </li>
               ))}
