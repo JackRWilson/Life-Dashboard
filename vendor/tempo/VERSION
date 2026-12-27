@@ -1,1 +1,1 @@
-fc09779 v1.18: charts fit narrow boxes
+7a4902e v1.19: each setting is saved with its own time, so a device that hasn't caught up can't undo the others; pools are in yards unless metres is chosen; Today shows whole steps only, ending a list with "and 3 more" when several workouts share the column
