@@ -118,37 +118,55 @@ function useStreakCheers() {
 
 const TYPED = 'textarea, [contenteditable=""], [contenteditable="true"], input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="file"])'
 
+const SETTLED = 500
+
 /**
- * Whether a touch screen's keyboard is up. iPhones slide the page and its fixed bars about while it is, so the
- * buddy can't tell where its bar is: it steps out until the keyboard is gone and everything is back in place.
+ * Whether a touch screen's keyboard is up, or about to be. iPhones slide the page and its fixed bars about while it
+ * is, above all when scrolling, so the buddy steps out, and the bars at the bottom hide (data-keyboard on <html>,
+ * orbit-bar.css), until the keyboard is gone and everything is back in place.
  */
 function useKeyboardUp() {
   const [up, setUp] = useState(false)
   useEffect(() => {
-    let timer = 0
-    let shrunk = false
-    const later = () => { clearTimeout(timer); timer = window.setTimeout(() => setUp(false), 400) }
-    const into = (e: FocusEvent) => {
-      if (!matchMedia('(pointer: coarse)').matches || !(e.target instanceof Element) || !e.target.matches(TYPED)) return
-      clearTimeout(timer)
-      setUp(true)
-    }
-    // Android can put the keyboard away and leave the field focused.
     const view = window.visualViewport
-    const resized = () => {
-      if (!view) return
-      const small = view.height * view.scale < window.innerHeight * 0.8
-      if (shrunk && !small) later()
-      shrunk = small
+    const root = document.documentElement
+    const touch = matchMedia('(pointer: coarse)')
+    let timer = 0
+    let typing = false // in a field that brings up the keyboard
+    let shrunk = false // the keyboard is really there: a field can have the focus without it
+    // Against the tallest it has been at this width: innerHeight shrinks along with the keyboard on some iPhones.
+    let width = 0, tallest = 0
+    const update = () => {
+      if (view) {
+        const w = Math.round(view.width * view.scale), h = view.height * view.scale
+        if (Math.abs(w - width) > 1) { width = w; tallest = 0 }
+        tallest = Math.max(tallest, h, window.innerHeight)
+        const small = touch.matches && h < tallest * 0.8
+        if (shrunk && !small) typing = false // Android can put the keyboard away and leave the field focused
+        shrunk = small
+      }
+      clearTimeout(timer)
+      if (shrunk) root.dataset.keyboard = ''
+      if (typing || shrunk) setUp(true)
+      else timer = window.setTimeout(() => { delete root.dataset.keyboard; setUp(false) }, SETTLED)
     }
+    const into = (e: FocusEvent) => {
+      typing = touch.matches && e.target instanceof Element && e.target.matches(TYPED)
+      update()
+    }
+    const out = () => { typing = false; update() }
     document.addEventListener('focusin', into)
-    document.addEventListener('focusout', later)
-    view?.addEventListener('resize', resized)
+    document.addEventListener('focusout', out)
+    view?.addEventListener('resize', update)
+    view?.addEventListener('scroll', update)
+    update()
     return () => {
       clearTimeout(timer)
+      delete root.dataset.keyboard
       document.removeEventListener('focusin', into)
-      document.removeEventListener('focusout', later)
-      view?.removeEventListener('resize', resized)
+      document.removeEventListener('focusout', out)
+      view?.removeEventListener('resize', update)
+      view?.removeEventListener('scroll', update)
     }
   }, [])
   return up
