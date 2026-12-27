@@ -123,6 +123,8 @@
   [data-hosted='tempo'] main > .wrap { padding-top: 0; }
   /* A workout or a day opens with its way back ("‹ Today"), below the phone's status bar where it can be tapped. */
   [data-hosted='tempo'] main > .wrap:has(> .back) { padding-top: var(--phone-top); }
+  [data-hosted='tempo'] .daynav { margin: -2px 46px 0 0; } /* beside the gear in the corner, and clear of the headline below */
+  [data-hosted='tempo'] .daynav > * { min-height: 32px; height: 32px; padding-block: 0; }
   /* Over the cards' weather and holiday art (z-index 2 and 3, sky/cards.ts), which scrolls under it. */
   [data-hosted='tempo'] main > .wrap > h1:first-of-type, [data-hosted='tempo'] main > .plan > .wkbar:first-of-type {
     position: sticky; top: 0; z-index: 4; margin: 0 -16px 8px; padding: var(--phone-top) 60px 10px 16px; background: var(--bg);
