@@ -1,1 +1,1 @@
-cb807e2 1.11.0: meals can be dragged between days, and onto a day from the lists beside the week, which now include favorites; with breakfast, lunch, dinner and snack on, each day splits into the four while dragging
+16e39f4 1.11.1: while a meal is dragged, days keep their look, and only the empty parts of a split day appear, as dotted boxes to drop it in
