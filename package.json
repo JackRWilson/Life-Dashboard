@@ -2,7 +2,7 @@
   "name": "orbit",
   "private": true,
   "license": "MIT",
-  "version": "1.14.2",
+  "version": "1.16.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

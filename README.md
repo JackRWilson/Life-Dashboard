@@ -30,7 +30,7 @@ On a phone, Orbit installs as an app with its tabs along the bottom:
 
 | Tab | What it does |
 | --- | --- |
-| **Home** | Today at a glance: tasks, workout, meals, habits, mood, health, weather and headlines |
+| **Home** | Today at a glance: tasks, workout, meals, habits, mood, health, weather, headlines, and a word and a fun fact each day |
 | **Tally** | Tasks by day, notes and lists ([its own app](https://github.com/JackRWilson/Tally)) |
 | **Tempo** | Training plan, workouts and a guide to each stretch ([its own app](https://github.com/JackRWilson/Tempo)) |
 | **Plateful** | Meal plan, recipes and the shopping list ([its own app](https://github.com/JackRWilson/Plateful)) |

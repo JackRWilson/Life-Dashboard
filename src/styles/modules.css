@@ -1,14 +1,16 @@
 /* Dashboard */
-.dashboard { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); grid-auto-flow: dense; }
+/* One column on phones. Wider, twelve narrow ones: arrange.ts gives each widget its place, so that every line is full. */
+.dashboard { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
 .widget { display: flex; flex-direction: column; min-width: 0; }
-.widget[data-span='2'] { grid-column: span 2; }
-.widget[data-span='3'] { grid-column: 1 / -1; }
 .widget-body { flex: 1; display: grid; min-width: 0; }
-.widget-tools { display: flex; align-items: center; padding: 0 4px 4px 8px; }
+.widget-tools { display: flex; align-items: center; gap: 2px; padding: 0 4px 4px 2px; touch-action: none; }
 .widget-tools b { margin-right: auto; }
-[data-editing] .widget { cursor: grab; }
+[data-editing] .widget { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.dashboard[data-settled] .widget { animation: none; }
 [data-editing] .card { border-style: dashed; border-color: var(--line-strong); }
-.widget[data-dragging] { opacity: 0.4; }
+/* Picked up: it follows the pointer over the rest, and a dashed place shows where it will land. */
+[data-editing] .widget[data-dragging] { z-index: 7; cursor: grabbing; opacity: 0.92; filter: drop-shadow(0 14px 28px rgb(0 0 0 / 0.4)); }
+.widget-slot { border: 2px dashed var(--accent); border-radius: var(--radius); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .card > h3 { margin: 10px 0 2px; }
 
 /* Tasks */
@@ -151,12 +153,11 @@ i[data-level], .contrib-day[data-level] { background: color-mix(in oklab, var(--
 .info-tip:focus { outline: none; }
 
 @media (max-width: 1100px) {
-  .dashboard, .chart-grid.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chart-grid.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 820px), (pointer: coarse) and (max-height: 500px) {
-  .dashboard, .chart-grid, .chart-grid.three { grid-template-columns: minmax(0, 1fr); }
+  .chart-grid, .chart-grid.three { grid-template-columns: minmax(0, 1fr); }
   .chart-grid > *, .chart-grid.three > * { grid-column: auto !important; }
-  .widget[data-span] { grid-column: auto; }
   .stats, section.stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .inline-edit, .add-row input, .filters select { font-size: 1.1rem; } /* stops iOS zooming in */
 }
@@ -355,8 +356,12 @@ i[data-level], .contrib-day[data-level] { background: color-mix(in oklab, var(--
 .forecast .range { position: relative; height: 6px; border-radius: 3px; background: var(--hover); }
 .forecast .range i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, #5aa6e0, #e8a33c); }
 
-/* Home uses big screens: four columns once there's room */
-@media (min-width: 1760px) { .page[data-module='home'] .dashboard { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Word of the day and Fun fact: the text sits in the middle when a taller neighbor stretches the card. */
+.daily { display: grid; gap: 6px; margin-block: auto; padding: 4px 0; }
+.daily-word { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.daily-word b { font-size: 1.7rem; line-height: 1.25; overflow-wrap: anywhere; }
+.daily-text { font-size: 1.1rem; line-height: 1.45; }
+.daily q { font-style: italic; }
 /* The column never scrolls: it fits the window, giving up details as the window gets shorter. */
 .coach > .card { flex: none; }
 /* Garmin's recording under its workout, on a day opened from Tempo's Plan (DayRecordings.tsx) */
@@ -530,6 +535,9 @@ i[data-level], .contrib-day[data-level] { background: color-mix(in oklab, var(--
 /* Desktop: the page reaches the bottom of the screen, its last card taking what's left. */
 @media (min-width: 821px) and (pointer: fine), (min-width: 821px) and (min-height: 501px) {
   .page[data-module='habits'] { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: calc(16px + var(--bar-h)); }
+  /* Home too: its lines of widgets share the height that's left. */
+  .page[data-module='home'] { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: calc(16px + var(--bar-h)); }
+  .dashboard { flex: 1 0 auto; grid-template-columns: repeat(12, minmax(0, 1fr)); }
   .habits-stack { flex: 1; display: flex; flex-direction: column; }
   .habits-stack > :last-child { flex: 1; }
 }
