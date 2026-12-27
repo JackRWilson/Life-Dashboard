@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { arrange, type Sized } from './arrange'
-import { stepShown, WIDGETS } from './widgets'
+import { dropAt, stepShown, WIDGETS } from './widgets'
 
 const COLUMNS = [2, 3, 4]
 /** Every choice of visible widgets. */
@@ -37,4 +37,17 @@ it('an arrow moves a widget as shown, or does nothing at the ends', () => {
   // Between a and b the week would only be moved back, so it's shown, and saved, above both.
   expect(stepShown([one('a'), one('b'), week], 3, 'week', -1)).toEqual(['week', 'a', 'b'])
   expect(stepShown([one('a'), one('b')], 3, 'a', -1)).toBeNull()
+})
+
+it('a dropped widget lands where it was put, whichever it is and wherever that is', () => {
+  const all = WIDGETS.map((w) => w.id)
+  for (const columns of [1, ...COLUMNS]) for (const id of all) for (let index = 0; index < all.length; index++) {
+    const order = dropAt(WIDGETS, columns, id, index)
+    expect([...order].sort()).toEqual([...all].sort())
+    // Saving it shows the very same thing again.
+    expect(arrange(order.map((x) => WIDGETS.find((w) => w.id === x)!), columns).map((p) => p.item.id)).toEqual(order)
+    const wide = WIDGETS.find((w) => w.id === id)!.span >= columns
+    const off = Math.abs(order.indexOf(id) - index)
+    if (off > (wide || columns === 2 ? 2 : 1)) throw new Error(`${columns} columns: ${id} to ${index} landed at ${order.indexOf(id)}`)
+  }
 })

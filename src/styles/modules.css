@@ -1,13 +1,16 @@
 /* Dashboard */
 /* One column on phones. Wider, twelve narrow ones: arrange.ts gives each widget its place, so that every line is full. */
-.dashboard { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
+.dashboard { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
 .widget { display: flex; flex-direction: column; min-width: 0; }
 .widget-body { flex: 1; display: grid; min-width: 0; }
-.widget-tools { display: flex; align-items: center; padding: 0 4px 4px 8px; }
+.widget-tools { display: flex; align-items: center; gap: 2px; padding: 0 4px 4px 2px; touch-action: none; }
 .widget-tools b { margin-right: auto; }
-[data-editing] .widget { cursor: grab; }
+[data-editing] .widget { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.dashboard[data-settled] .widget { animation: none; }
 [data-editing] .card { border-style: dashed; border-color: var(--line-strong); }
-.widget[data-dragging] { opacity: 0.4; }
+/* Picked up: it follows the pointer over the rest, and a dashed place shows where it will land. */
+[data-editing] .widget[data-dragging] { z-index: 7; cursor: grabbing; opacity: 0.92; filter: drop-shadow(0 14px 28px rgb(0 0 0 / 0.4)); }
+.widget-slot { border: 2px dashed var(--accent); border-radius: var(--radius); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .card > h3 { margin: 10px 0 2px; }
 
 /* Tasks */

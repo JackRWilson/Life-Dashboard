@@ -1,5 +1,5 @@
 export interface Sized { id: string; span: number; short?: boolean }
-/** An item's place on a grid of twelve columns; `row` and `col` count from 1. */
+/** An item's place on a grid of twelve columns (or the only one, on phones); `row` and `col` count from 1. */
 export interface Placed<T> { item: T; row: number; rows: number; col: number; cols: number }
 
 const GRID = 12
@@ -13,9 +13,11 @@ interface Plan<T> { cost: number; lines: Cell<T>[][] }
  * is wide enough to want one. Keeps the given order, except that a full-width item may move past a few others.
  */
 export function arrange<T extends Sized>(items: T[], columns: number): Placed<T>[] {
-  if (columns <= 1) return items.map((item, i) => ({ item, row: i + 1, rows: 1, col: 1, cols: GRID }))
+  if (columns <= 1) return items.map((item, i) => ({ item, row: i + 1, rows: 1, col: 1, cols: 1 }))
   let best: Plan<T> | null = null
   for (const { order, moved } of orders(items, columns)) {
+    // The orders come least moved first, so from here on moving alone costs more than the best.
+    if (best && moved * 1.5 >= best.cost) break
     const plan = split(order, columns)
     const cost = plan.cost + moved * 1.5
     if (!best || cost < best.cost) best = { cost, lines: plan.lines }
