@@ -74,14 +74,46 @@ export function readiness(days: HealthDay[]): Readiness | null {
 export const toEase = (sessions: TempoSession[]) =>
   sessions.filter((s) => !s.done && !s.eased && s.kind !== 'mobility' && (s.intensity === 'hard' || s.intensity === 'moderate'))
 
-/** Pairs each Garmin activity with the planned session of the same sport that day, if there is one. */
+/**
+ * Pairs each Garmin activity with a session of the same sport that day, if there is one. The one it was logged to comes
+ * first; then, with two runs in a day, each goes to the session closest in time, whichever was recorded or listed first.
+ */
 export function matchRecorded(sessions: TempoSession[], activities: Activity[]) {
-  const free = [...sessions]
-  return activities.map((activity) => {
-    const i = free.findIndex((s) => s.kind === activity.sport)
-    const session = i < 0 ? null : free.splice(i, 1)[0]
-    return { activity, session }
-  })
+  const options = activities.flatMap((activity) => sessions.filter((s) => s.kind === activity.sport).map((session) => {
+    const plan = Math.abs(session.planned - activity.minutes)
+    const cost = session.recorded === activity.id ? -1
+      : session.recorded ? 10_000 + plan
+      : session.done && session.loggedMin ? Math.abs(session.loggedMin - activity.minutes) : plan
+    return { activity, session, cost, plan }
+  })).sort((a, b) => a.cost - b.cost || a.plan - b.plan)
+  const pairs = new Map<Activity, TempoSession>()
+  const taken = new Set<TempoSession>()
+  for (const { activity, session } of options) {
+    if (pairs.has(activity) || taken.has(session)) continue
+    pairs.set(activity, session)
+    taken.add(session)
+  }
+  return activities.map((activity) => ({ activity, session: pairs.get(activity) ?? null }))
+}
+
+/**
+ * What to log in Tempo from the past days' recordings: workouts to tick off, ones ticked by hand whose log is missing
+ * what Garmin knows, and ones holding another recording's numbers (replace), so that workout counted twice and this one
+ * not at all.
+ */
+export function toLog(days: { sessions: TempoSession[]; activities: Activity[] }[]) {
+  const recorded = new Set(days.flatMap((d) => d.sessions.map((s) => s.recorded)))
+  const all = days.flatMap((d) => d.activities)
+  const out: { activity: Activity; session: TempoSession; replace: boolean }[] = []
+  for (const { sessions, activities } of days) {
+    for (const { activity: a, session: s } of matchRecorded(sessions, activities)) {
+      if (!s || s.recorded || recorded.has(a.id)) continue
+      const replace = s.done && !!s.loggedMin && s.loggedMin !== a.minutes
+        && all.some((b) => b.id !== a.id && b.sport === a.sport && b.minutes === s.loggedMin && !!b.avgHr && Math.round(b.avgHr) === s.loggedHr)
+      out.push({ activity: a, session: s, replace })
+    }
+  }
+  return out
 }
 
 /** What Tempo's heart-rate zones should use as resting heart rate: Garmin's two-week average. */
