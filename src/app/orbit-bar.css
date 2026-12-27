@@ -86,3 +86,12 @@
 }
 @keyframes toast-in { from { opacity: 0; translate: -50% 12px; } }
 @media (min-width: 821px) and (pointer: fine), (min-width: 821px) and (min-height: 501px) { .milestone-toast { left: calc(50% + var(--nav-w, 0px) / 2); } }
+
+/* Phones: with the keyboard up, iPhones let fixed bars drift over the page as it scrolls, so they wait until it's gone
+   (OrbitBar.tsx). And the buddy stays out of the recipe editor, where the keyboard comes and goes with every field. */
+@media (max-width: 820px) {
+  :root[data-keyboard] :is(.nav, .page .bottom-tabs, [data-hosted='tempo'] nav.nav, [data-hosted='plateful'] nav.tabs, .orbit-bar .statusbar) { visibility: hidden; }
+}
+@media (max-width: 820px), (pointer: coarse) and (max-height: 500px) {
+  :root:has([data-hosted='plateful'] .page.editor) .orbit-bar :is(.buddy, .buddy-fx) { display: none; }
+}
