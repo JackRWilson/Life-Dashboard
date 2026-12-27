@@ -21,6 +21,8 @@ export function AutoLog() {
 
   useEffect(() => {
     if (!app || health.sample || workouts.sample || health.loading) return
+    // First what other devices logged, so nothing is filled in on a plan that is out of date.
+    if (app.sync.status !== 'ok') return
     const done = new Set(loggedStore.get())
     const added: string[] = []
     const days = range(addDays(today, 1 - DAYS_BACK), DAYS_BACK).map((d) => ({ sessions: workouts.on(d), activities: health.activitiesOn(d) }))

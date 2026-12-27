@@ -25,7 +25,9 @@
   position: fixed; left: 0; top: 0; width: 80px; height: 80px; z-index: 20;
   overflow: visible; pointer-events: none; will-change: transform; view-transition-name: buddy;
   --buddy-limb: light-dark(#5a4a3c, #cdbfb0);
+  animation: buddy-in 0.3s ease-out; /* each time it comes back, as after a phone's keyboard closes */
 }
+@keyframes buddy-in { from { opacity: 0; } }
 .orbit-bar .buddy .bd-hit { fill: transparent; pointer-events: all; cursor: grab; touch-action: none; }
 .orbit-bar .buddy .bd-limb { stroke: var(--bd-limb, var(--buddy-limb)); stroke-width: 2; stroke-linecap: round; fill: none; }
 .orbit-bar .buddy .bd-hand { fill: var(--bd-limb, var(--buddy-limb)); }
