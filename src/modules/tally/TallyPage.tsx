@@ -52,6 +52,8 @@ const startTally = () => (app ??= load().catch((e: unknown) => { app = undefined
 /** What Tally offers the dashboard: `window.TallyApp` in its app.js and mobile.js. */
 interface TallyApp {
   openTools(): void
+  /** Scrolls the calendar to today, back from another month. False on its notes page. */
+  showToday?(): boolean
   exportNotes?(): void
   /** Its task editor (a <dialog>), and opening it on one task. */
   taskEditor?: string
@@ -105,10 +107,10 @@ export async function exportTallyNotes() {
   await app.start()
   ;(app.exports.TallyApp as TallyApp).exportNotes?.()
 }
-const onShow = () => {
-  if (!toolsWanted) return
-  toolsWanted = false
-  void startTally().then((app) => (app.exports.TallyApp as TallyApp).openTools())
+const onShow = (app: HostedApp) => {
+  const tally = app.exports.TallyApp as TallyApp | undefined
+  if (toolsWanted) { toolsWanted = false; tally?.openTools() }
+  return tally?.showToday?.() ?? false
 }
 
 /** The real Tally app, running inside the dashboard. Its source is in vendor/tally. */
