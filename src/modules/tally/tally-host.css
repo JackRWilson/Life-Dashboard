@@ -54,7 +54,7 @@
 .hosted > [data-hosted='tally'] { background: transparent; }
 /* Its top bar, the day names and the notes' heading paint Orbit's sky (styles/glass.css), so they hide what scrolls
    under them without showing as a band, like Tempo's. */
-[data-hosted='tally'] :is(.topbar, .notes-head) { background-color: var(--bg); background-image: var(--sky); background-size: var(--sky-size); background-position: 0 0; background-attachment: fixed; backdrop-filter: none; }
+[data-hosted='tally'] .topbar, [data-hosted='tally'] .notes-head::before { background-color: var(--bg); background-image: var(--sky); background-size: var(--sky-size); background-position: 0 0; background-attachment: fixed; backdrop-filter: none; }
 /* The day names: frosted a little past each side, so the gaps between columns are covered too. */
 [data-hosted='tally'] .dow { background: none; box-shadow: none; }
 [data-hosted='tally'] .dow::before { content: ''; position: absolute; z-index: -1; inset: 0 -3px; background-color: var(--bg); background-image: var(--sky); background-size: var(--sky-size); background-position: 0 0; background-attachment: fixed; backdrop-filter: none; }
@@ -75,7 +75,7 @@
   --accent-soft: var(--pressed); --ok: var(--good);
 }
 /* Phones don't pin a background to the window: there the bars are the plain night color. */
-@media (hover: none) { [data-hosted='tally'] :is(.topbar, .notes-head), [data-hosted='tally'] .dow::before { background: var(--bg); } }
+@media (hover: none) { [data-hosted='tally'] .topbar, [data-hosted='tally'] .notes-head::before, [data-hosted='tally'] .dow::before { background: var(--bg); } }
 /* Tally on the phone: its header the same way. */
 [data-hosted='mobile'] .top { background: var(--bg); backdrop-filter: none; border-bottom: 0; }
 /* With the weather or a holiday on its list (sky/cards.ts), the art rests on the list's top and runs down its sides,

@@ -1,1 +1,1 @@
-0b1cd86 1.45.2: a note's top bar stays on screen while typing on phones; the buddy glides back onto its bar when the keyboard closes
+14022f0 1.45.3: the bar above the notes is a rounded bar with room around its text, and its search box shrinks in narrow windows
