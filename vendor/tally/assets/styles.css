@@ -881,7 +881,7 @@ body[data-page="notes"] .title-wrap, body[data-page="notes"] .sb-progress { visi
 .notes-page[hidden], .layout[hidden] { display: none; }
 /* Runs down to just above the bottom bar; the folder list scrolls when it's long. */
 .notes-side {
-  position: sticky; top: calc(var(--topbar-h, 52px) + 4px);
+  position: sticky; top: var(--topbar-h, 52px);
   height: calc(100vh - var(--topbar-h, 52px) - 30px - 20px);
   display: flex; flex-direction: column; gap: 10px;
 }
@@ -954,15 +954,11 @@ body[data-page="notes"] .title-wrap, body[data-page="notes"] .sb-progress { visi
 .swatch-custom input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; border: 0; padding: 0; }
 
 .notes-main { min-width: 0; }
-/* A rounded bar (::after). ::before hides the notes that scroll past above it and behind its top corners. */
+/* A rounded bar with nothing behind it. It sticks right against the top bar, so notes don't show in a gap above it. */
 .notes-head {
-  position: sticky; top: calc(var(--topbar-h, 52px) + 4px); z-index: 5;
-  display: flex; align-items: center; gap: 12px; padding: 7px 8px 7px 16px; margin-bottom: 12px;
-}
-.notes-head::before { content: ""; position: absolute; z-index: -2; inset: -4px 0 50%; background: var(--page); }
-.notes-head::after {
-  content: ""; position: absolute; z-index: -1; inset: 0; border-radius: 14px;
-  background: var(--surface); border: 1px solid var(--day-border);
+  position: sticky; top: var(--topbar-h, 52px); z-index: 5;
+  display: flex; align-items: center; gap: 12px; padding: 6px 7px 6px 15px; margin-bottom: 12px;
+  background: var(--surface); border: 1px solid var(--day-border); border-radius: 14px;
 }
 /* In a narrow window the search box gives way, not the title. */
 .notes-head .notes-search { min-width: 0; }

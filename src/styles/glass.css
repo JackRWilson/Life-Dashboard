@@ -24,8 +24,8 @@
   --star: light-dark(transparent, rgb(255 255 255 / 0.33));
 }
 
-/* The sky: the nebula and a few fixed specks of stars, over the page color. The bars over it are
-   see-through and soft (src/app/soft-bars.css). */
+/* The sky: the nebula and a few fixed specks of stars, over the page color. One list, so the top bars can paint
+   exactly the same pixels as the page behind them (.sky below): they hide what scrolls under them, yet show no band. */
 :root {
   --sky:
     radial-gradient(1px 1px at 12% 22%, var(--star), transparent 60%),
@@ -40,7 +40,9 @@
     radial-gradient(70% 55% at 55% 105%, var(--cloud-3), transparent 70%);
   --sky-size: 420px 420px, 380px 380px, 520px 520px, 460px 460px, 610px 610px, 340px 340px, 560px 560px, 100% 100%, 100% 100%, 100% 100%;
 }
-body { background-color: var(--bg); background-image: var(--sky); background-size: var(--sky-size); background-position: 0 0; background-attachment: fixed; }
+body, .topbar { background-color: var(--bg); background-image: var(--sky); background-size: var(--sky-size); background-position: 0 0; background-attachment: fixed; }
+/* Phones don't pin a background to the window, so there the bars are the plain night color. */
+@media (hover: none) { .topbar { background: var(--bg); } }
 
 /* The frame: the sidebar and (orbit-bar.css) the bottom bar are frosted, so pages scroll softly under them. */
 .nav { background: color-mix(in srgb, var(--bg) 45%, transparent); border-right-color: var(--glass-line); backdrop-filter: var(--glass-blur); }
