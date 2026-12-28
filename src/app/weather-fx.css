@@ -38,7 +38,7 @@
 /* The sky stays behind every card: the hosted apps' cards are frosted as Orbit's are (styles/glass.css), so clouds
    blur through them instead of showing sharp, as if in front. */
 :root[data-sky] :is([data-hosted='tally'] section.day, [data-hosted='mobile'] ul.list, [data-hosted='tempo'] .panel, [data-hosted='plateful'] .card) {
-  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 
 /* Room under the snow and the string, so neither sits on a card's title. */
