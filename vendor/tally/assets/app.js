@@ -4,7 +4,7 @@
   'use strict';
 
   // ---------- Constants ----------
-  const APP_VERSION = '1.45.4'; // shown in the bottom bar; see CHANGELOG.md
+  const APP_VERSION = '1.46.0'; // shown in the bottom bar; see CHANGELOG.md
   const STORAGE_KEY = 'todoCalendar.v1';
   const VIEW_KEY = 'todoCalendar.view';
   const BACKUPS_TO_KEEP = 30;
@@ -574,6 +574,36 @@
     if (!first) return;
     const top = window.scrollY + first.getBoundingClientRect().top - headerBottom() - 6;
     window.scrollTo({ top, behavior: instant || reduceMotion.matches ? 'auto' : 'smooth' });
+  }
+
+  /** Today's box as near the middle of the window (between the headers and the bottom bar) as the page can scroll.
+      A box taller than that shows from its top. */
+  function centerToday() {
+    const box = page !== 'notes' && calendarEl.querySelector('.day.today');
+    if (!box || !box.offsetHeight) return;
+    const r = box.getBoundingClientRect(), top = headerBottom(), room = window.innerHeight - 30 - top;
+    window.scrollTo(0, window.scrollY + r.top - top - Math.max(6, (room - r.height) / 2));
+  }
+  /** Opening the calendar: today is in view, and stays put while tasks from the account still come in and change
+      the rows' heights, until you scroll, click or type. */
+  let stopSettling = () => {};
+  function openAtToday() {
+    stopSettling();
+    centerToday();
+    const grows = new ResizeObserver(centerToday);
+    grows.observe(calendarEl);
+    // The dashboard also scrolls its pages to the top as they open, once or twice: back to today.
+    const opened = performance.now(), frame = requestAnimationFrame(centerToday);
+    const toTop = () => { if (!window.scrollY && performance.now() - opened < 1500) centerToday(); };
+    window.addEventListener('scroll', toTop, { passive: true });
+    const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    const timer = setTimeout(() => stopSettling(), 4000);
+    stopSettling = () => {
+      grows.disconnect(); cancelAnimationFrame(frame); clearTimeout(timer); window.removeEventListener('scroll', toTop);
+      for (const e of events) window.removeEventListener(e, stopSettling, true);
+      stopSettling = () => {};
+    };
+    for (const e of events) window.addEventListener(e, stopSettling, { capture: true, passive: true });
   }
 
   /** Redraw with a different span while keeping what's on screen where it is. */
@@ -1894,6 +1924,19 @@
   /** For the dashboard's settings: what only Tally itself can do. */
   window.TallyApp = {
     openTools() { settingsDialog.classList.add('tools'); openSettings(); },
+    /** Opened again in the dashboard: the calendar comes back on today. False on the notes, which stay where they were. */
+    showToday() {
+      if (page === 'notes') return false;
+      const now = new Date();
+      if (view.y !== now.getFullYear() || view.m !== now.getMonth() || view.d !== now.getDate() || !calendarEl.querySelector('.day.today')) {
+        view = { ...view, ...dateView(now) };
+        sessionStorage.setItem(VIEW_KEY, JSON.stringify(view));
+        cont = null;
+        render();
+      }
+      openAtToday();
+      return true;
+    },
     /** Weeks start on Sunday (0) or Monday (1). */
     setWeekStart(n) {
       n = n === 1 ? 1 : 0;
@@ -2935,6 +2978,7 @@
       window.scrollTo(0, 0);
       render();
       if (back) window.scrollTo(0, back);
+      else if (p === 'calendar') centerToday(); // the first look at it since Tally opened on the notes
     };
     if (!document.startViewTransition || reduceMotion.matches) return draw();
     document.documentElement.dataset.vt = p === 'notes' ? 'next' : 'prev';
@@ -4539,6 +4583,7 @@
     }
     applyTheme();
     render();
+    if (calendarEl.isConnected) openAtToday();
     writeBackup();
     if (cloud) await cloud.init();
     renderAccount();
