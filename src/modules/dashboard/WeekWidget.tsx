@@ -1,5 +1,6 @@
 import { Check } from 'lucide-react'
 import { Link } from 'react-router'
+import { useApps } from '@/core/apps'
 import { formatDate, range, useToday, weekStart, type DateKey } from '@/core/dates'
 import { moduleById, type ModuleId } from '@/core/modules'
 import { keptRate, statusOn, useHabits } from '@/modules/habits'
@@ -19,6 +20,7 @@ export function WeekWidget() {
   const tasks = useTasks()
   const mood = useMood()
 
+  const isOn = useApps()
   const rows: { id: ModuleId; cell(d: DateKey): React.ReactNode }[] = [
     { id: 'tally', cell: (d) => {
       if (tasks.status !== 'ready') return <span className="muted">–</span>
@@ -54,7 +56,7 @@ export function WeekWidget() {
   ]
 
   return (
-    <Card title="This week" sample={tasks.sample || workouts.sample || meals.sample || mood.sample}>
+    <Card title="This week" sample={(tasks.sample && isOn('tally')) || (workouts.sample && isOn('tempo')) || (meals.sample && isOn('plateful')) || (mood.sample && isOn('mood'))}>
       <div className="scroll-x" tabIndex={0} role="region" aria-label="This week by app">
         <table className="week">
           <thead>
@@ -68,7 +70,7 @@ export function WeekWidget() {
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ id, cell }) => {
+            {rows.filter((r) => isOn(r.id)).map(({ id, cell }) => {
               const m = moduleById(id)
               return (
                 <tr key={id} data-module={id}>

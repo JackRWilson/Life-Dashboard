@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router'
+import { useApps, type AppId } from '@/core/apps'
 import { addDays, formatMinutes, range, useToday } from '@/core/dates'
 import { outcome, statusOn, useHabits } from '@/modules/habits'
 import { useHealth } from '@/modules/health'
@@ -35,16 +36,18 @@ export function HomeKpis() {
     Mood: mood.loading, Sleep: health.loading, 'Body Battery': health.loading, Weather: !forecast && Boolean(place), Meals: mealsApi.status === 'loading',
   }
 
-  const tiles: { label: string; value: string; sub?: string; to: string }[] = [
-    { label: 'Tasks', value: `${tasks.done}/${tasks.total}`, sub: tasks.total ? `${tasks.total - tasks.done} left today` : 'Nothing due today', to: '/tally' },
-    { label: 'Habits', value: `${kept}/${due.length}`, sub: due.length ? (kept === due.length ? 'All kept' : `${due.length - kept} to go`) : 'None today', to: '/habits' },
-    { label: 'Training', value: workouts.length ? `${trained.length}/${workouts.length}` : 'Rest', sub: workouts.length ? workouts.map((w) => w.title).join(', ') : 'Rest day', to: '/tempo' },
-    { label: 'Mood', value: moodToday !== null ? moodOf(moodToday).label : '–', sub: moodWeek !== null ? `This week: ${moodOf(moodWeek).label.toLowerCase()}` : 'No check-ins yet', to: '/mood' },
-    { label: 'Sleep', value: body.sleepMinutes !== null ? formatMinutes(body.sleepMinutes) : '–', sub: body.sleepScore !== null ? `Score ${body.sleepScore}` : 'From Garmin', to: '/insights' },
-    { label: 'Body Battery', value: body.bodyBattery !== null ? String(body.bodyBattery) : '–', sub: body.steps !== null ? `${body.steps.toLocaleString()} steps` : 'From Garmin', to: '/insights' },
+  const isOn = useApps()
+  const all: { label: string; value: string; sub?: string; to: string; app?: AppId }[] = [
+    { label: 'Tasks', value: `${tasks.done}/${tasks.total}`, sub: tasks.total ? `${tasks.total - tasks.done} left today` : 'Nothing due today', to: '/tally', app: 'tally' },
+    { label: 'Habits', value: `${kept}/${due.length}`, sub: due.length ? (kept === due.length ? 'All kept' : `${due.length - kept} to go`) : 'None today', to: '/habits', app: 'habits' },
+    { label: 'Training', value: workouts.length ? `${trained.length}/${workouts.length}` : 'Rest', sub: workouts.length ? workouts.map((w) => w.title).join(', ') : 'Rest day', to: '/tempo', app: 'tempo' },
+    { label: 'Mood', value: moodToday !== null ? moodOf(moodToday).label : '–', sub: moodWeek !== null ? `Last 7 days: ${moodOf(moodWeek).label.toLowerCase()}` : 'No check-ins yet', to: '/mood', app: 'mood' },
+    { label: 'Sleep', value: body.sleepMinutes !== null ? formatMinutes(body.sleepMinutes) : '–', sub: body.sleepScore !== null ? `Score ${body.sleepScore}` : 'From Garmin', to: isOn('insights') ? '/insights' : '/' },
+    { label: 'Body Battery', value: body.bodyBattery !== null ? String(body.bodyBattery) : '–', sub: body.steps !== null ? `${body.steps.toLocaleString()} steps` : 'From Garmin', to: isOn('insights') ? '/insights' : '/' },
     { label: 'Weather', value: forecast ? `${Math.round(forecast.now.temp)}°` : '–', sub: forecast ? `${describe(forecast.now.code, forecast.now.day).label}${days ? ` · ${Math.round(days.high)}° / ${Math.round(days.low)}°` : ''}` : place ? 'Loading' : 'No city set', to: '/' },
-    { label: 'Meals', value: meals.length ? `${meals.length} planned` : 'None planned', sub: meals.length ? meals.map((m) => m.name).join(', ') : 'Plan some in Plateful', to: '/plateful' },
+    { label: 'Meals', value: meals.length ? `${meals.length} planned` : 'None planned', sub: meals.length ? meals.map((m) => m.name).join(', ') : 'Plan some in Plateful', to: '/plateful', app: 'plateful' },
   ]
+  const tiles = all.filter((t) => !t.app || isOn(t.app))
 
   return (
     <section className="home-kpis" aria-label="Today at a glance">

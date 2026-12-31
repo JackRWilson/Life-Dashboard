@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router'
 import { hostApp, type HostedApp } from '@/core/hosted'
+import { useApps } from '@/core/apps'
 import { toKey } from '@/core/dates'
 import { milestoneOf, streak, useHabits } from '@/modules/habits'
 import { useTasks } from '@/modules/tally'
@@ -91,6 +92,7 @@ export function OrbitBar({ onSlot }: { onSlot(slot: HTMLElement | null): void })
 /** A streak reaching 7, 14, 30… days gets a cheer from the buddy and a word on screen, once, as it happens. */
 function useStreakCheers() {
   const { habits, logs, loading, sample } = useHabits()
+  const on = useApps()('habits')
   const today = toKey(new Date())
   const [message, setMessage] = useState<string | null>(null)
   const was = useRef<Map<string, number> | null>(null)
@@ -100,14 +102,14 @@ function useStreakCheers() {
     if (!runs) return
     const before = was.current
     was.current = new Map(runs.map(([id, , n]) => [id, n]))
-    if (!before || sample) return
+    if (!before || sample || !on) return
     const hit = runs.find(([id, , n]) => { const m = milestoneOf(n); return m !== null && n === m && (before.get(id) ?? 0) < m })
     if (!hit) return
     buddy()?.play('cheer')
     setMessage(`${hit[2]}-day streak: ${hit[1]}!`)
     // runs is rebuilt each render; key holds what matters in it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, sample])
+  }, [key, sample, on])
   useEffect(() => {
     if (!message) return
     const timer = setTimeout(() => setMessage(null), 4000)
@@ -177,7 +179,8 @@ function useBuddy() {
   const { pathname } = useLocation()
   const tasks = useTasks()
   const typing = useKeyboardUp()
-  const on = tasks.settings?.buddy !== false && !typing
+  // Tally's, like its switch in Settings: with Tally turned off it leaves too.
+  const on = useApps()('tally') && tasks.settings?.buddy !== false && !typing
   const inTally = pathname.startsWith('/tally')
   useEffect(() => {
     let tries = 0

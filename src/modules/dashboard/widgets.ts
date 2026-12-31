@@ -1,5 +1,6 @@
 import { syncSetting } from '@/core/settingsSync'
 import { useMemo, type ComponentType } from 'react'
+import { useApps, type AppId } from '@/core/apps'
 import { arrayOf, createStore, isRecord, isString, useStore } from '@/core/store'
 import { useMedia, useWide } from '@/core/useWide'
 import { FactWidget, WordWidget } from '@/modules/daily/DailyWidgets'
@@ -22,18 +23,20 @@ export interface Widget {
   span: 1 | 2 | 3
   /** A few lines of text: two of these can share a column, one above the other. */
   short?: boolean
+  /** The app it shows: turned off in Settings, the widget goes too. */
+  app?: AppId
   component: ComponentType
 }
 
 /** To add a widget, add it here, and to DEFAULT_ROWS where it should start out. */
 export const WIDGETS: Widget[] = [
-  { id: 'tasks', name: 'Tasks', span: 1, component: TasksWidget },
-  { id: 'habits', name: 'Habits', span: 1, component: HabitsWidget },
-  { id: 'workout', name: 'Workout', span: 1, component: WorkoutWidget },
+  { id: 'tasks', name: 'Tasks', span: 1, app: 'tally', component: TasksWidget },
+  { id: 'habits', name: 'Habits', span: 1, app: 'habits', component: HabitsWidget },
+  { id: 'workout', name: 'Workout', span: 1, app: 'tempo', component: WorkoutWidget },
   { id: 'week', name: 'This week', span: 3, component: WeekWidget },
-  { id: 'meals', name: 'Meals', span: 1, component: MealsWidget },
+  { id: 'meals', name: 'Meals', span: 1, app: 'plateful', component: MealsWidget },
   { id: 'health', name: 'Health', span: 2, component: HealthWidget },
-  { id: 'mood', name: 'Mood', span: 1, component: MoodWidget },
+  { id: 'mood', name: 'Mood', span: 1, app: 'mood', component: MoodWidget },
   { id: 'weather', name: 'Weather', span: 1, component: WeatherWidget },
   { id: 'news', name: 'News', span: 1, component: NewsWidget },
   { id: 'word', name: 'Word of the day', span: 1, short: true, component: WordWidget },
@@ -73,14 +76,19 @@ function complete(rows: Lines): Lines {
   return left.size ? [...out, [...left]] : out
 }
 
+const WEEK_APPS: AppId[] = ['tally', 'tempo', 'plateful', 'habits', 'mood']
+
 /** Home's widgets as placed on this screen, and changing that. Each kind of screen keeps its own arrangement. */
 export function useLayout() {
   const layout = useStore(store)
   const columns = useColumns()
+  const appOn = useApps()
   const { hidden } = layout
+  // Widgets of apps that are off are left out altogether; the saved layout keeps their places for when they're back.
+  const off = WIDGETS.filter((w) => (w.app ? !appOn(w.app) : w.id === 'week' && !WEEK_APPS.some(appOn))).map((w) => w.id).join()
   const lined = columns > 2
   const { placed, lines, order, rows } = useMemo(() => {
-    const show = (id: string) => !layout.hidden.includes(id)
+    const show = (id: string) => !layout.hidden.includes(id) && !off.split(',').includes(id)
     const order = complete([layout.order]).flat()
     const rows = complete(layout.rows ?? DEFAULT_ROWS)
     const lines = shownLines(rows, order.filter(show), isWide)
@@ -88,9 +96,9 @@ export function useLayout() {
       order, rows, lines,
       placed: lined ? placeLines(lines.map((l) => l.map((id) => widget(id)!))) : arrange(order.filter(show).map((id) => widget(id)!), columns),
     }
-  }, [layout, columns, lined])
+  }, [layout, columns, lined, off])
   const visible = placed.map((p) => p.item)
-  const gone = WIDGETS.filter((w) => hidden.includes(w.id))
+  const gone = WIDGETS.filter((w) => hidden.includes(w.id) && !off.split(',').includes(w.id))
 
   const saveLines = (next: Lines) => store.set({ order, hidden, rows: withHidden(next, rows) })
   const saveOrder = (next: string[]) => {

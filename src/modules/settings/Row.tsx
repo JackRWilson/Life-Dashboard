@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
  * A setting. Its explanation (`info`, or a plain-text `detail`) sits in an ⓘ bubble by the title, shown on
  * hover or tap, as in Tally's settings. A `detail` that isn't plain text (a status, a search box) stays in view.
  */
-export function Row({ title, detail, info, children }: { title: string; detail?: ReactNode; info?: ReactNode; children?: ReactNode }) {
+export function Row({ title, detail, info, children }: { title: ReactNode; detail?: ReactNode; info?: ReactNode; children?: ReactNode }) {
   const tip = info ?? (typeof detail === 'string' ? detail : null)
   const shown = typeof detail === 'string' ? null : detail
   return (

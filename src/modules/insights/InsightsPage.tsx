@@ -1,6 +1,7 @@
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { InsightsStatus } from '@/app/PageStatus'
+import { useApps } from '@/core/apps'
 import { addDays, formatDate, formatMinutes, range, shortDate, useToday, weekStart, type DateKey } from '@/core/dates'
 import { keptRate, useHabits } from '@/modules/habits'
 import { average, useHealth, type HealthDay } from '@/modules/health'
@@ -13,7 +14,7 @@ import { useWide } from '@/core/useWide'
 import { Hero, type Fact } from '@/ui/Hero'
 import { Ring } from '@/ui/mini'
 import { BottomTabs, Card, PageHeader, SampleTag, Segmented } from '@/ui/ui'
-import { correlation, describeCorrelation } from './stats'
+import { bestAndToughest, correlation, describeCorrelation } from './stats'
 
 const SPORTS: { id: Workout['kind']; name: string; color: string }[] = [
   { id: 'run', name: 'Run', color: 'var(--series-1)' },
@@ -40,6 +41,7 @@ export default function InsightsPage() {
   const meals = useMeals()
   const health = useHealth()
   const mood = useMood()
+  const isOn = useApps()
   const trainedOn = (d: DateKey) => workouts.on(d).filter((w) => w.done)
   const [span, setSpan] = useState<Span>('12')
   const wide = useWide()
@@ -53,14 +55,12 @@ export default function InsightsPage() {
       return all
     }, [])
   }, [today, span])
-  const labels = weeks.map((w) => shortDate(w[0]!))
+  // The last one is still going, so its totals grow until it's over.
+  const labels = weeks.map((w, i) => (i === weeks.length - 1 ? 'This week' : shortDate(w[0]!)))
 
-  const tasks = weeks.map((w) => {
-    const counts = w.map(taskList.counts)
-    return { done: sum(counts.map((c) => c.done)), total: sum(counts.map((c) => c.total)) }
-  })
   const training = weeks.map((w) => w.flatMap(trainedOn))
-  const weekly = (pick: (h: HealthDay) => number | null) => weeks.map((w) => average(w.map((d) => pick(health.on(d)))))
+  // Steps and stress are only complete once a day is over; a night's figures are there in the morning.
+  const weekly = (pick: (h: HealthDay) => number | null, whole = false) => weeks.map((w) => average(w.filter((d) => !whole || d < today).map((d) => pick(health.on(d)))))
   // Tempo plans runs and rides by time, so real distances come from Garmin.
   const miles = (w: DateKey[], sport: string) => sum(health.sample
     ? w.flatMap(trainedOn).filter((t) => t.kind === sport).map((t) => t.miles ?? 0)
@@ -68,17 +68,27 @@ export default function InsightsPage() {
   // Today is left out of habit rates until it is over.
   const kept = weeks.map((w) => { const r = keptRate(habits, logs, w.filter((d) => d < today), today); return r === null ? null : r * 100 })
 
-  const own = [!taskList.sample && 'tasks', !workouts.sample && 'workouts', !meals.sample && 'meals', !sample && 'habits', !mood.sample && 'moods', !health.sample && 'Garmin data'].filter((x) => x !== false)
+  const sources = [
+    { name: 'tasks', on: isOn('tally'), sample: taskList.sample }, { name: 'workouts', on: isOn('tempo'), sample: workouts.sample },
+    { name: 'meals', on: isOn('plateful'), sample: meals.sample }, { name: 'habits', on: isOn('habits'), sample },
+    { name: 'moods', on: isOn('mood'), sample: mood.sample }, { name: 'Garmin data', on: true, sample: health.sample },
+  ].filter((s) => s.on)
+  const own = sources.filter((s) => !s.sample).map((s) => s.name), allOwn = own.length === sources.length
   const list = own.length > 1 ? `${own.slice(0, -1).join(', ')} and ${own.at(-1)}` : own[0] ?? ''
   const days = weeks.flat()
-  // The same number of days just before, for the trend arrows.
-  const before = range(addDays(days[0]!, -days.length), days.length)
+  // Rates and trends go by days that are over, against the same number of days just before them.
+  const finished = days.filter((d) => d < today)
+  const before = range(addDays(days[0]!, -finished.length), finished.length)
+  // A trend needs figures from the start of that earlier stretch: an app you only began using then isn't "up 300%".
+  const early = range(addDays(before[0]!, -21), 28)
+  const since = (has: (d: DateKey) => boolean) => early.some(has)
   const doneIn = (ds: DateKey[]) => sum(ds.map((d) => taskList.counts(d).done))
   const plannedIn = (ds: DateKey[]) => sum(ds.map((d) => taskList.counts(d).total))
   const keptIn = (ds: DateKey[]) => keptRate(habits, logs, ds.filter((d) => d < today), today)
   const sleptIn = (ds: DateKey[]) => average(ds.map((d) => health.on(d).sleepMinutes))
   const trainedIn = (ds: DateKey[]) => ds.flatMap(trainedOn)
-  const [done, planned, overall, slept, sessions] = [doneIn(days), plannedIn(days), keptIn(days), sleptIn(days), trainedIn(days)]
+  const [done, planned, overall, slept, sessions] = [doneIn(days), plannedIn(finished), keptIn(days), sleptIn(days), trainedIn(days)]
+  const share = planned ? doneIn(finished) / planned : null
   const [doneB, overallB, sleptB, sessionsB] = [doneIn(before), keptIn(before), sleptIn(before), trainedIn(before)]
   const pct = (now: number, was: number) => {
     if (!was) return null
@@ -86,19 +96,35 @@ export default function InsightsPage() {
     return { by: p, text: p ? `${p > 0 ? '+' : '−'}${Math.abs(p)}%` : 'same' }
   }
   const facts: Fact[] = [
-    { label: 'Tasks completed', value: done.toLocaleString(), note: `${percent((done / Math.max(1, planned)) * 100)} of planned`, trend: pct(done, doneB) },
-    { label: 'Habits kept', value: overall === null ? '–' : percent(overall * 100), note: `${current.length} tracked`,
-      trend: overall === null || overallB === null ? null : { by: overall - overallB, text: `${overall >= overallB ? '+' : '−'}${Math.abs(Math.round((overall - overallB) * 100))} pts` } },
-    { label: 'Workouts', value: String(sessions.length), note: formatMinutes(sum(sessions.map((t) => t.minutes))), trend: pct(sessions.length, sessionsB.length) },
+    isOn('tally') && { label: 'Tasks completed', value: done.toLocaleString(), note: share === null ? 'none planned' : `${percent(share * 100)} of planned`,
+      trend: since((d) => taskList.counts(d).total > 0) ? pct(doneIn(finished), doneB) : null },
+    isOn('habits') && { label: 'Habits kept', value: overall === null ? '–' : percent(overall * 100), note: `${current.length} tracked`,
+      trend: overall === null || overallB === null || !since((d) => keptIn([d]) !== null) ? null : { by: overall - overallB, text: `${overall >= overallB ? '+' : '−'}${Math.abs(Math.round((overall - overallB) * 100))} pts` } },
+    isOn('tempo') && { label: 'Workouts done', value: String(sessions.length), note: formatMinutes(sum(sessions.map((t) => t.minutes))),
+      trend: since((d) => workouts.on(d).length > 0) ? pct(trainedIn(finished).length, sessionsB.length) : null },
     { label: 'Average sleep', value: slept === null ? '–' : formatMinutes(slept), note: 'per night',
-      trend: slept === null || sleptB === null ? null : { by: slept - sleptB, text: `${slept >= sleptB ? '+' : '−'}${formatMinutes(Math.abs(Math.round(slept - sleptB)))}` } },
-  ]
+      trend: slept === null || sleptB === null || !since((d) => health.on(d).sleepMinutes !== null) ? null : { by: slept - sleptB, text: `${slept >= sleptB ? '+' : '−'}${formatMinutes(Math.abs(Math.round(slept - sleptB)))}` } },
+  ].filter((f) => f !== false)
+  const title = [isOn('tally') && `${done.toLocaleString()} tasks done`, isOn('tempo') && `${sessions.length} workout${sessions.length === 1 ? '' : 's'}`].filter(Boolean).join(', ')
+
+  // Each day's figures for the cards that look for links between them; null where there is nothing to go by.
+  // Days before the plan began, or without anything planned, say nothing about training or tasks.
+  const planFrom = days.find((d) => workouts.on(d).length > 0)
+  const daily = {
+    health: health.on,
+    mood: (d: DateKey) => (isOn('mood') ? meanScore(mood.on(d)) : null),
+    trainingMinutes: (d: DateKey) => (isOn('tempo') && planFrom && d >= planFrom ? sum(trainedOn(d).map((t) => t.minutes)) : null),
+    tasksDone: (d: DateKey) => (isOn('tally') && taskList.counts(d).total ? taskList.counts(d).done : null),
+    habitRate: (d: DateKey) => { const r = isOn('habits') ? keptIn([d]) : null; return r === null ? null : r * 100 },
+  }
+  const sports = SPORTS.filter((s) => training.some((w) => w.some((t) => t.kind === s.id)))
+  const distances = SPORTS.slice(0, 2).map((s) => ({ ...s, values: weeks.map((w) => miles(w, s.id)) })).filter((s) => sum(s.values) > 0)
 
   return (
     <>
       <InsightsStatus />
       <PageHeader title="Insights" headline={`Last ${span} weeks`} actions={wide && <Segmented label="Time range" value={span} onChange={setSpan} options={SPANS} />}>
-        {own.length === 6 ? 'How your weeks have been going, across every app.' : <><SampleTag /> {own.length ? `Your ${list} are real. The rest is sample data for now.` : 'All charts use sample data for now.'}</>}
+        {allOwn ? 'How your weeks have been going, across every app.' : <><SampleTag /> {own.length ? `Your ${list} are real. The rest is sample data for now.` : 'All charts use sample data for now.'}</>}
       </PageHeader>
 
       {!wide && <BottomTabs label="Time range" value={span} onChange={setSpan}
@@ -106,41 +132,43 @@ export default function InsightsPage() {
 
       <div className="stack">
         <Hero
-          visual={<Ring value={planned ? done / planned : null} color="var(--app)" label={`${percent((done / Math.max(1, planned)) * 100)} of planned tasks done`}>{percent((done / Math.max(1, planned)) * 100)}</Ring>}
-          eyebrow={`Last ${span} weeks, against the ${span} before`}
-          title={`${done.toLocaleString()} tasks done, ${sessions.length} workouts`}
-          sub={[overall !== null && `habits kept ${percent(overall * 100)} of the time`, slept !== null && `${formatMinutes(slept)} of sleep a night`].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase())}
+          visual={isOn('tally') && <Ring value={share} color="var(--app)" label={share === null ? 'No tasks planned' : `${percent(share * 100)} of planned tasks done`}>{share === null ? '–' : percent(share * 100)}</Ring>}
+          eyebrow={facts.some((f) => f.trend) ? `Last ${span} weeks, against the ${span} before` : `Last ${span} weeks`}
+          title={title || 'Your weeks'}
+          sub={[isOn('habits') && overall !== null && `habits kept ${percent(overall * 100)} of the time`, slept !== null && `${formatMinutes(slept)} of sleep a night`].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase())}
           facts={facts}
         />
 
         <h2 className="section-title">Highlights</h2>
         <div className="chart-grid">
-          <StandOut days={days} sample={own.length < 6} health={health.on} mood={(d) => meanScore(mood.on(d))} trainingMinutes={(d) => sum(trainedOn(d).map((t) => t.minutes))}
-            tasksDone={(d) => taskList.counts(d).done} habitRate={(d) => { const r = d < today ? keptRate(habits, logs, [d], today) : null; return r === null ? null : r * 100 }} />
-          <BestDays today={today} mood={(d) => meanScore(mood.on(d))} tasks={taskList.counts} habit={(d) => keptRate(habits, logs, [d], today)}
-            workouts={trainedOn} sleep={(d) => health.on(d).sleepMinutes} />
+          <StandOut days={finished} sample={!allOwn} {...daily} />
+          <BestDays today={today} mood={daily.mood} tasks={isOn('tally') ? taskList.counts : () => ({ done: 0, total: 0 })} habit={(d) => (isOn('habits') ? keptIn([d]) : null)}
+            workouts={isOn('tempo') ? trainedOn : () => []} sleep={(d) => health.on(d).sleepMinutes} />
         </div>
 
-        <Compare days={days} own={{ tasks: !taskList.sample, habits: !sample, training: !workouts.sample, mood: !mood.sample, garmin: !health.sample }}
-          health={health.on} mood={(d) => meanScore(mood.on(d))} trainingMinutes={(d) => sum(trainedOn(d).map((t) => t.minutes))} tasksDone={(d) => taskList.counts(d).done} habitRate={(d) => { const r = d < today ? keptRate(habits, logs, [d], today) : null; return r === null ? null : r * 100 }} />
+        <Compare days={finished} own={{ tasks: !taskList.sample, habits: !sample, training: !workouts.sample, mood: !mood.sample, garmin: !health.sample }}
+          off={[!isOn('tally') && 'tasks', !isOn('habits') && 'habits', !isOn('tempo') && 'training', !isOn('mood') && 'mood'].filter((x) => x !== false)} {...daily} />
 
         {/* Grouped by what they are, as Tempo's Progress is: training, then the rest of the day, then health */}
-        <h2 className="section-title">Training</h2>
-        <div className="chart-grid">
-          <ColumnChart title="Training time" subtitle="Minutes per week" labels={labels}
-            series={SPORTS.map((s) => ({ name: s.name, color: s.color, values: training.map((w) => sum(w.filter((t) => t.kind === s.id).map((t) => t.minutes))) }))} />
-          {(!health.sample || workouts.sample) && <ColumnChart title="Mileage" subtitle="Running and cycling, miles per week" labels={labels}
-            series={SPORTS.slice(0, 2).map((s) => ({ name: s.name, color: s.color, values: weeks.map((w) => miles(w, s.id)) }))} />}
-        </div>
+        {isOn('tempo') && (sports.length > 0 || distances.length > 0) && <>
+          <h2 className="section-title">Training</h2>
+          <div className="chart-grid">
+            {sports.length > 0 && <ColumnChart title="Training time" subtitle="Minutes per week of the workouts done in Tempo" labels={labels}
+              series={sports.map((s) => ({ name: s.name, color: s.color, values: training.map((w) => sum(w.filter((t) => t.kind === s.id).map((t) => t.minutes))) }))} />}
+            {(!health.sample || workouts.sample) && distances.length > 0 && <ColumnChart title="Mileage" subtitle={`${distances.map((s) => (s.id === 'run' ? 'Running' : 'Cycling')).join(' and ').replace('and C', 'and c')}, miles per week${health.sample ? '' : ' recorded by Garmin'}`} labels={labels} series={distances} />}
+          </div>
+        </>}
 
+        {(isOn('tally') || isOn('habits') || isOn('plateful') || isOn('mood')) && <>
         <h2 className="section-title">Day to day</h2>
         <div className="chart-grid">
-          <ColumnChart title="Tasks completed" subtitle="Per week" labels={labels} series={[{ name: 'Completed', color: TALLY, values: tasks.map((t) => t.done) }]} />
-          <LineChart title="Habits kept" subtitle="Share of scheduled habits, per week" labels={labels} format={percent} series={[{ name: 'Kept', color: HABITS, values: kept }]} />
-          <ColumnChart title="Meal planning" subtitle="Days with a planned meal, per week" labels={labels} series={[{ name: 'Days planned', color: PLATEFUL, values: weeks.map((w) => w.filter((d) => meals.on(d).length).length) }]} />
-          <LineChart title="Mood" subtitle="Average per week, from -3 to +3" labels={labels} format={(v) => `${moodOf(v).label} (${signed(v)})`} formatTick={signed} connect
-            series={[{ name: 'Mood', color: 'var(--app-mood)', gradient: MOOD_GRADIENT, pointColor: (v) => moodOf(v).color, values: weeks.map((w) => meanScore(w.flatMap(mood.on))) }]} />
+          {isOn('tally') && <ColumnChart title="Tasks completed" subtitle="Per week" labels={labels} series={[{ name: 'Completed', color: TALLY, values: weeks.map(doneIn) }]} />}
+          {isOn('habits') && <LineChart title="Habits kept" subtitle="Share of scheduled habits, per week" labels={labels} format={percent} series={[{ name: 'Kept', color: HABITS, values: kept }]} />}
+          {isOn('plateful') && <ColumnChart title="Meal planning" subtitle="Days with a planned meal, per week" labels={labels} series={[{ name: 'Days planned', color: PLATEFUL, values: weeks.map((w) => w.filter((d) => meals.on(d).length).length) }]} />}
+          {isOn('mood') && <LineChart title="Mood" subtitle="Average per week, from -3 to +3" labels={labels} format={(v) => `${moodOf(v).label} (${signed(v)})`} formatTick={signed} connect
+            series={[{ name: 'Mood', color: 'var(--app-mood)', gradient: MOOD_GRADIENT, pointColor: (v) => moodOf(v).color, values: weeks.map((w) => meanScore(w.flatMap(mood.on))) }]} />}
         </div>
+        </>}
 
         <h2 className="section-title">Health</h2>
         <div className="chart-grid three">
@@ -148,11 +176,11 @@ export default function InsightsPage() {
             ['Sleep', 'Average per night', (h) => h.sleepMinutes && h.sleepMinutes / 60, (v) => `${v.toFixed(1)} h`],
             ['HRV', 'Average, ms', (h) => h.hrv],
             ['Resting heart rate', 'Average, bpm', (h) => h.restingHr],
-            ['Steps', 'Average per day', (h) => h.steps, (v) => Math.round(v).toLocaleString()],
+            ['Steps', 'Average per day', (h) => h.steps, (v) => Math.round(v).toLocaleString(), true],
             ['Weight', 'Average, lb', (h) => h.weightLb],
-            ['Stress', 'Average level', (h) => h.stress],
-          ] as [string, string, (h: HealthDay) => number | null, ((v: number) => string)?][]).map(([title, subtitle, pick, format]) => (
-            <LineChart key={title} title={title} subtitle={subtitle} height={160} labels={labels} format={format} series={[{ name: title, color: HEALTH, values: weekly(pick) }]} />
+            ['Stress', 'Average level', (h) => h.stress, undefined, true],
+          ] as [string, string, (h: HealthDay) => number | null, ((v: number) => string)?, boolean?][]).map(([title, subtitle, pick, format, whole]) => (
+            <LineChart key={title} title={title} subtitle={subtitle} height={160} labels={labels} format={format} series={[{ name: title, color: HEALTH, values: weekly(pick, whole) }]} />
           ))}
         </div>
       </div>
@@ -163,17 +191,19 @@ export default function InsightsPage() {
 interface Metric { id: string; name: string; value(d: DateKey): number | null; format?(v: number): string }
 
 /** Any two daily numbers against each other, on the same day or the day after. */
-function Compare({ days, own: known, health, mood, tasksDone, habitRate, trainingMinutes }: {
+function Compare({ days, own: known, off, health, mood, tasksDone, habitRate, trainingMinutes }: {
   days: DateKey[]
   /** Which metrics are the user's real data, by id. */
   own: Record<string, boolean>
+  /** The ones of apps that are turned off. */
+  off: string[]
   health(d: DateKey): HealthDay
   mood(d: DateKey): number | null
-  tasksDone(d: DateKey): number
+  tasksDone(d: DateKey): number | null
   habitRate(d: DateKey): number | null
-  trainingMinutes(d: DateKey): number
+  trainingMinutes(d: DateKey): number | null
 }) {
-  const metrics: Metric[] = [
+  const all: Metric[] = [
     { id: 'sleep', name: 'Sleep', value: (d) => health(d).sleepMinutes, format: hours },
     { id: 'score', name: 'Sleep score', value: (d) => health(d).sleepScore },
     { id: 'hrv', name: 'HRV (ms)', value: (d) => health(d).hrv },
@@ -185,6 +215,7 @@ function Compare({ days, own: known, health, mood, tasksDone, habitRate, trainin
     { id: 'tasks', name: 'Tasks completed', value: tasksDone },
     { id: 'habits', name: 'Habits kept', value: habitRate, format: percent },
   ]
+  const metrics = all.filter((m) => !off.includes(m.id))
   // Everything that is not an app of its own comes from Garmin.
   const own = (id: string) => known[id in known ? id : 'garmin']
   const [xId, setX] = useState('score')
@@ -239,9 +270,9 @@ function StandOut({ days, sample, health, mood, tasksDone, habitRate, trainingMi
   sample: boolean
   health(d: DateKey): HealthDay
   mood(d: DateKey): number | null
-  tasksDone(d: DateKey): number
+  tasksDone(d: DateKey): number | null
   habitRate(d: DateKey): number | null
-  trainingMinutes(d: DateKey): number
+  trainingMinutes(d: DateKey): number | null
 }) {
   const causes: Signal[] = [
     { id: 'sleep', name: 'Sleep', value: (d) => health(d).sleepMinutes, format: (v) => formatMinutes(Math.round(v)), when: (m) => `you slept more than ${formatMinutes(Math.round(m))}` },
@@ -280,7 +311,7 @@ function StandOut({ days, sample, health, mood, tasksDone, habitRate, trainingMi
   )
 }
 
-/** This month's best and toughest days, by mood first, then habits and tasks. */
+/** The month's best and toughest days (bestAndToughest). Today isn't over, so it isn't judged yet. */
 function BestDays({ today, mood, tasks, habit, workouts, sleep }: {
   today: DateKey
   mood(d: DateKey): number | null
@@ -289,22 +320,22 @@ function BestDays({ today, mood, tasks, habit, workouts, sleep }: {
   workouts(d: DateKey): Workout[]
   sleep(d: DateKey): number | null
 }) {
-  const days = range(`${today.slice(0, 7)}-01`, Number(today.slice(8))).filter((d) => d < today || mood(d) !== null)
-  const score = (d: DateKey) => {
-    const t = tasks(d)
-    return (mood(d) ?? 0) + (habit(d) ?? 0.5) * 1.5 + (t.total ? t.done / t.total : 0.5)
-  }
-  const ranked = days.filter((d) => mood(d) !== null || habit(d) !== null).sort((a, b) => score(b) - score(a))
-  const pick = ranked.length >= 2 ? [{ title: 'Best day', d: ranked[0]! }, { title: 'Toughest day', d: ranked.at(-1)! }] : []
+  const find = (days: DateKey[]) => bestAndToughest(days, (d) => ({ mood: mood(d), habits: habit(d), tasks: tasks(d) }))
+  const first = `${today.slice(0, 7)}-01`, lastMonth = addDays(first, -1)
+  const now = find(range(first, Number(today.slice(8)) - 1))
+  // In a month's first days there is little to compare: last month's stay up until then.
+  const then = now ? null : find(range(`${lastMonth.slice(0, 7)}-01`, Number(lastMonth.slice(8))))
+  const found = now ?? then
+  const pick = found ? [{ title: 'Best day', d: found.best }, { title: 'Toughest day', d: found.toughest }] : []
   return (
-    <Card title={`${formatDate(today, { month: 'long' })} so far`}>
+    <Card title={then ? formatDate(lastMonth, { month: 'long' }) : `${formatDate(today, { month: 'long' })} so far`} aside={found && <span className="muted">{found.byMood ? 'By each day’s average mood' : 'By habits and tasks'}</span>}>
       {!pick.length ? <p className="muted">Check back in a few days.</p> : (
         <div className="best-days">
           {pick.map(({ title, d }) => {
             const m = mood(d), h = habit(d), t = tasks(d), w = workouts(d), s = sleep(d)
             return (
               <div key={title} className="best-day">
-                <MoodFace score={m} size={44} />
+                {m !== null && <MoodFace score={m} size={44} />}
                 <div>
                   <p className="best-title">{title}</p>
                   <p className="best-date">{formatDate(d, { weekday: 'long', month: 'short', day: 'numeric' })}</p>

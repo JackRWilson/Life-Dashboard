@@ -18,6 +18,9 @@ export interface TempoApi {
   /** Swaps a session for Tempo's easier version, as its "Make easier" button does. */
   ease(id: string): void
   settings(): TempoSettings
+  /** The training plans to choose from (setSetting 'plan'), and the one in use. */
+  plans(): { id: string; name: string }[]
+  plan(): string
   setSetting(name: keyof TempoSettings, value: string): void
   /** This week's "How recovered do you feel?" (1 Fresh to 5 Drained, null until answered); null before the plan starts. */
   recovery(): { week: DateKey; answer: number | null } | null
@@ -37,6 +40,9 @@ export interface TempoSettings {
   punit: 'm' | 'yd'
   maxHR: string
   restHR: string
+  /** What the plan trains for: one of plans(). */
+  plan?: string
+  /** Only the triathlon plan asks. */
   runsPerWeek: number
   deloadEvery: number
 }

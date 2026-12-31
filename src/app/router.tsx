@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import { createBrowserRouter, Link, useRouteError } from 'react-router'
 import { DashboardPage } from '@/modules/dashboard/DashboardPage'
+import { appsOffStore } from '@/core/apps'
 import { Shell } from './Shell'
 
 // Each app is its own chunk. All of them are fetched once the dashboard is idle,
@@ -16,7 +17,8 @@ const pages: Record<string, () => Promise<{ default: ComponentType }>> = {
 }
 
 export function prefetchPages() {
-  for (const load of Object.values(pages)) load().catch(() => {})
+  const off = appsOffStore.get()
+  for (const [id, load] of Object.entries(pages)) if (!off.includes(id)) load().catch(() => {})
 }
 
 function NotFound() {

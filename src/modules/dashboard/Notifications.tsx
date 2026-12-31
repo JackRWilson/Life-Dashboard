@@ -1,6 +1,7 @@
 import { Bell } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { useApps } from '@/core/apps'
 import { addDays, formatDate, formatTime, range, useToday, type DateKey } from '@/core/dates'
 import { useStore } from '@/core/store'
 import { useTasks } from '@/modules/tally'
@@ -32,10 +33,11 @@ export function Notifications() {
   }, [open])
 
   const now = nowHM()
-  const upcoming = range(today, 7).flatMap((date) => tasks.on(date)
+  const isOn = useApps(), tally = isOn('tally')
+  const upcoming = (tally ? range(today, 7) : []).flatMap((date) => tasks.on(date)
     .filter((t) => t.time && !t.done && !(date === today && t.time < now))
     .map((t) => ({ ...t, date })))
-  const recovery = workouts.app?.recovery() ?? null
+  const recovery = (isOn('tempo') && workouts.app?.recovery()) || null
   const due = recovery !== null && recovery.answer === null
   const seen = useStore(seenStore)
   // A meeting moved to another time counts as new.
@@ -65,7 +67,8 @@ export function Notifications() {
               </div>
             </section>
           )}
-          <section className="notif-sec">
+          {!tally && !due && <p className="muted">Nothing new.</p>}
+          {tally && <section className="notif-sec">
             <h2>Scheduled{tasks.sample && <span className="tag">Sample</span>}</h2>
             {!upcoming.length ? <p className="muted">Nothing scheduled this coming week. Give a task a time in Tally and it shows up here.</p> : (
               [...groups].map(([date, list]) => (
@@ -76,7 +79,7 @@ export function Notifications() {
               ))
             )}
             <Link className="notif-more" to="/tally" viewTransition onClick={() => setOpen(false)}>Open Tally</Link>
-          </section>
+          </section>}
         </div>
       )}
     </div>
