@@ -140,7 +140,7 @@ export function TempoSection() {
       </Card>
     )
   }
-  const s = app.settings()
+  const s = app.settings(), plan = app.plan()
   const set = (name: keyof TempoSettings) => (value: string) => app.setSetting(name, value)
   return (
     <>
@@ -155,10 +155,18 @@ export function TempoSection() {
       <Card title="Plan">
         <p className="muted">Changes rebuild planned sessions from this week on. Completed sessions never change.</p>
         <ul className="rows settings-rows">
+          <Row title="Training for" detail="Pick a ready-made plan or build your own week. A new plan starts today.">
+            <div className="actions">
+              <select aria-label="Training for" className="select" value={plan} onChange={(e) => set('plan')(e.target.value)}>
+                {app.plans().map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+              <Link className="btn" to={plan === 'own' ? '/tempo#build' : '/tempo#training'} viewTransition>{plan === 'own' ? 'Edit' : 'See plans'}</Link>
+            </div>
+          </Row>
           <Row title="Start day" detail="The plan starts on this day; nothing is planned before it."><Field label="Start day" type="date" value={s.start} onSave={set('start')} /></Row>
           <Row title="Week starts on" detail="Follows the choice under General."><Link className="btn" to="/settings#general">General</Link></Row>
           <Row title="Easier week every"><Segmented label="Easier week every" value={String(s.deloadEvery) as '3' | '4' | '5'} onChange={set('deloadEvery')} options={[{ value: '3', label: '3 weeks' }, { value: '4', label: '4 weeks' }, { value: '5', label: '5 weeks' }]} /></Row>
-          <Row title="Runs per week"><Segmented label="Runs per week" value={String(s.runsPerWeek) as '2' | '3'} onChange={set('runsPerWeek')} options={[{ value: '2', label: '2' }, { value: '3', label: '3' }]} /></Row>
+          {plan === 'tri' && <Row title="Runs per week"><Segmented label="Runs per week" value={String(s.runsPerWeek) as '2' | '3'} onChange={set('runsPerWeek')} options={[{ value: '2', label: '2' }, { value: '3', label: '3' }]} /></Row>}
           <Row title="Backup and reset" detail="Copy or restore a backup, or start over."><Link className="btn" to="/tempo#prefs" viewTransition>Open in Tempo</Link></Row>
         </ul>
       </Card>

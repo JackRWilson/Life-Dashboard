@@ -127,11 +127,12 @@ export function HealthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<HealthApi>(() => {
     const data = cloud && cloud.userId === userId ? cloud.data : null
     const signedIn = status === 'signed-in'
-    const sample = !data?.days.size && !data?.activities.size
+    // Signed in, made-up numbers only stand in once it's known there are none: not while loading or when that failed.
+    const sample = (status === 'signed-out' || data !== null) && !data?.days.size && !data?.activities.size
     return {
       sample,
       loading: status === 'loading' || (signedIn && !data && sync !== 'failed'),
-      on: sample ? sampleHealthOn : (d) => data!.days.get(d) ?? NO_HEALTH,
+      on: sample ? sampleHealthOn : (d) => data?.days.get(d) ?? NO_HEALTH,
       activitiesOn: (d) => data?.activities.get(d) ?? NO_ACTIVITIES,
       sync: signedIn ? sync : 'off',
       lastSync: data?.lastSync ?? null,

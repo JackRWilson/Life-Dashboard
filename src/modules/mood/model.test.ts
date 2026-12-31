@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { byHour, meanScore, moodOf, newEntry, sampleEntries, sorted } from './model'
+import { moodLinks } from './links'
+import { byHour, byWeekday, meanScore, mix, moodOf, newEntry, sampleEntries, sorted } from './model'
 
 const at = (hour: number, score: number) => newEntry(score, '', new Date(2026, 11, 20, hour, 30))
 
@@ -25,4 +26,23 @@ test('samples never lie in the future', () => {
   const list = sampleEntries(now)
   expect(list.length).toBeGreaterThan(500)
   expect(list.every((e) => new Date(e.at) <= now && e.score >= -3 && e.score <= 3)).toBe(true)
+})
+
+test('the weekday averages and the mix count every check-in once', () => {
+  const sunday = [at(9, 2), at(12, 1)], monday = newEntry(-1, '', new Date(2026, 11, 21, 9))
+  expect(byWeekday([...sunday, monday], ['2026-12-28', '2026-12-29', '2026-12-27'])).toEqual([-1, null, 1.5])
+  const shares = mix([...sunday, monday, at(15, 1)])
+  expect(shares.map((s) => s.count)).toEqual([0, 1, 2, 0, 1, 0, 0])
+  expect(shares.reduce((sum, s) => sum + s.share, 0)).toBeCloseTo(1)
+})
+
+test('mood links compare days a thing was so with days it was not, and need enough of both', () => {
+  const days = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
+  const mood = (d: string) => (d === '9' ? null : Number(d) <= 4 ? 2 : 0)
+  const links = moodLinks(days, mood, [
+    { id: 'half', label: '', on: (d) => Number(d) <= 4 },
+    { id: 'rare', label: '', on: (d) => d === '1' },
+    { id: 'unknown', label: '', on: (d) => (Number(d) <= 4 ? true : null) },
+  ])
+  expect(links).toEqual([{ id: 'half', label: '', days: 4, average: 2, delta: 2 }])
 })

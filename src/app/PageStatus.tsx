@@ -1,3 +1,4 @@
+import { useApps } from '@/core/apps'
 import { addDays, range, useToday, weekStart } from '@/core/dates'
 import { keptRate, outcome, statusOn, useHabits } from '@/modules/habits'
 import { useHealth } from '@/modules/health'
@@ -19,11 +20,12 @@ export function HomeStatus() {
   const { done, total } = useTasks().counts(today)
   const workouts = useWorkouts().on(today)
   const meals = useMeals().on(today)
+  const isOn = useApps()
   return (
     <BarContent>
-      <span className="sb-item">Tasks <b>{done}/{total}</b><Meter done={done} total={total} /></span>
-      <span className="sb-item">Workouts <b>{workouts.filter((w) => w.done).length}/{workouts.length}</b></span>
-      <span className="sb-item">{meals.length ? <>Cooking <b>{meals.map((m) => m.name).join(', ')}</b></> : 'No meals planned today'}</span>
+      {isOn('tally') && <span className="sb-item">Tasks <b>{done}/{total}</b><Meter done={done} total={total} /></span>}
+      {isOn('tempo') && <span className="sb-item">Workouts <b>{workouts.filter((w) => w.done).length}/{workouts.length}</b></span>}
+      {isOn('plateful') && <span className="sb-item">{meals.length ? <>Cooking <b>{meals.map((m) => m.name).join(', ')}</b></> : 'No meals planned today'}</span>}
     </BarContent>
   )
 }
@@ -53,7 +55,7 @@ export function MoodStatus() {
   return (
     <BarContent>
       <span className="sb-item">Today <b>{list.length} check-in{list.length === 1 ? '' : 's'}</b></span>
-      {mean !== null && <span className="sb-item">Mostly <b>{moodOf(mean).label.toLowerCase()}</b></span>}
+      {mean !== null && <span className="sb-item">Average <b>{moodOf(mean).label.toLowerCase()}</b></span>}
       {weekMean !== null && <span className="sb-item">This week <b>{moodOf(weekMean).label.toLowerCase()}</b></span>}
     </BarContent>
   )

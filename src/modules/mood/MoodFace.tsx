@@ -35,8 +35,3 @@ export function QuickFaces({ onPick, saved }: { onPick(score: number): void; sav
     </div>
   )
 }
-
-/** Words in a note that start with #: "#gym #tired". */
-export const tagsOf = (note: string) => [...new Set((note.match(/#[\p{L}\p{N}_-]+/gu) ?? []).map((t) => t.slice(1).toLowerCase()))]
-/** Tags offered when logging, besides any you've used. */
-export const SUGGESTED_TAGS = ['work', 'gym', 'outside', 'social', 'family', 'tired', 'rested', 'stressed', 'sick']

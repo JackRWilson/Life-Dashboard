@@ -2,9 +2,10 @@ import { ArrowDown, ArrowUp, Download, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { useLocation, useNavigate } from 'react-router'
+import { APPS, setApp, useApps, type AppId } from '@/core/apps'
 import { useAuth } from '@/core/auth'
 import { toKey, weekStartStore } from '@/core/dates'
-import { MODULES } from '@/core/modules'
+import { MODULES, moduleById } from '@/core/modules'
 import { localKeys, useStore } from '@/core/store'
 import { isSupabaseConfigured } from '@/core/supabase'
 import { BASES, baseOf, extrasStore, isSeasonal, themeFrom, themeStore } from '@/core/theme'
@@ -21,15 +22,18 @@ import { NotesSection, PlatefulSection, TallySection, TempoSection } from './App
 import { Row } from './Row'
 
 type Section = 'general' | 'tally' | 'notes' | 'tempo' | 'plateful' | 'account' | 'data'
-const SECTIONS: { value: Section; label: string }[] = [
-  { value: 'general', label: 'General' }, { value: 'tally', label: 'Tally' }, { value: 'notes', label: 'Notes' },
-  { value: 'tempo', label: 'Tempo' }, { value: 'plateful', label: 'Plateful' }, { value: 'account', label: 'Account' }, { value: 'data', label: 'Data' },
+/** `app`: whose settings they are; they go when it's turned off. */
+const ALL: { value: Section; label: string; app?: AppId }[] = [
+  { value: 'general', label: 'General' }, { value: 'tally', label: 'Tally', app: 'tally' }, { value: 'notes', label: 'Notes', app: 'tally' },
+  { value: 'tempo', label: 'Tempo', app: 'tempo' }, { value: 'plateful', label: 'Plateful', app: 'plateful' }, { value: 'account', label: 'Account' }, { value: 'data', label: 'Data' },
 ]
 
 /** One place for every app's settings. The apps' own gears lead here, to their section. */
 export default function SettingsPage() {
   const navigate = useNavigate()
   const { hash } = useLocation()
+  const isOn = useApps()
+  const SECTIONS = ALL.filter((s) => !s.app || isOn(s.app))
   const section = SECTIONS.find((s) => s.value === hash.slice(1))?.value ?? 'general'
   // Sections slide in from the side they sit on, like Orbit's tabs.
   const index = SECTIONS.findIndex((s) => s.value === section)
@@ -43,7 +47,7 @@ export default function SettingsPage() {
         <div className="scroll-tabs">
           <Segmented label="Section" value={section} options={SECTIONS} onChange={(s) => void navigate(`#${s}`, { replace: true })} />
         </div>
-        {section === 'general' && <><Appearance /><DashboardSettings /><About /></>}
+        {section === 'general' && <><Appearance /><Apps /><DashboardSettings /><About /></>}
         {section === 'tally' && <TallySection />}
         {section === 'notes' && <NotesSection />}
         {section === 'tempo' && <TempoSection />}
@@ -65,11 +69,31 @@ function Appearance() {
           <Segmented label="Theme" value={baseOf(theme)} onChange={(b) => themeStore.set(themeFrom(b, isSeasonal(theme)))} options={BASES} />
         </Row>
         <ThemeLayers />
-        <Row title="Week starts on" detail="For Home, Habits, Insights and Plateful. Tally’s calendar always starts on Sunday, and Tempo plans from Monday.">
+        <Row title="Week starts on" detail="For Home, Habits, Insights and Plateful. Tally’s calendar always starts on Sunday.">
           <Segmented label="Week starts on" value={String(weekStart) as '0' | '1'} onChange={(d) => weekStartStore.set(d === '0' ? 0 : 1)}
             options={[{ value: '1', label: 'Monday' }, { value: '0', label: 'Sunday' }]} />
         </Row>
         <WeatherRows />
+      </ul>
+    </Card>
+  )
+}
+
+/** Which apps Orbit has: one that's off has no tab, widget, figures or settings. */
+function Apps() {
+  const isOn = useApps()
+  return (
+    <Card title="Apps" className="settings-apps">
+      <p className="muted">Turn off what you don’t use: its tab, its widget on Home and its settings go away. Nothing in it is deleted.</p>
+      <ul className="rows settings-rows app-rows">
+        {APPS.map(({ id, about }) => {
+          const { name, icon: Icon } = moduleById(id)
+          return (
+            <Row key={id} title={<span className="app-name" data-module={id}><Icon size={17} className="card-icon" aria-hidden />{name}</span>} detail={about}>
+              <Switch label={name} on={isOn(id)} onChange={(on) => setApp(id, on)} />
+            </Row>
+          )
+        })}
       </ul>
     </Card>
   )
@@ -196,6 +220,7 @@ function Account() {
 }
 
 function Connections() {
+  const isOn = useApps()
   const tasks = useTasks()
   const workouts = useWorkouts()
   const meals = useMeals()
@@ -219,7 +244,7 @@ function Connections() {
   return (
     <Card title="Connected apps">
       <ul className="rows settings-rows">
-        {MODULES.filter((m) => m.standaloneUrl).map((m) => (
+        {MODULES.filter((m) => m.standaloneUrl && isOn(m.id)).map((m) => (
           <Row key={m.id} title={m.name} detail={<>{detail(m.id)}</>} />
         ))}
         <Garmin />

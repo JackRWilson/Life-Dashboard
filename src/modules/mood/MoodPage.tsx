@@ -5,8 +5,9 @@ import { addDays, formatDate, formatTime, range, shortDate, toKey, useToday, wee
 import { LineChart } from '@/ui/charts'
 import { Hero } from '@/ui/Hero'
 import { Card, Dialog, PageHeader, SampleTag, Segmented } from '@/ui/ui'
-import { byHour, hourOf, meanScore, moodOf, newEntry, SCALE, type MoodEntry } from './model'
-import { MoodFace, QuickFaces, SUGGESTED_TAGS, tagsOf } from './MoodFace'
+import { byHour, byWeekday, hourOf, meanScore, mix, moodOf, newEntry, SCALE, type MoodEntry } from './model'
+import { MoodFace, QuickFaces } from './MoodFace'
+import { MoodLinks } from './MoodLinks'
 import { MoodPicker } from './MoodPicker'
 import { useMood } from './MoodProvider'
 import { timeOf } from './MoodWidget'
@@ -14,7 +15,7 @@ import { timeOf } from './MoodWidget'
 const COLOR = 'var(--series-1)'
 const tint = (v: number) => moodOf(v).color
 const STEPS = SCALE.map((s) => s.score).toReversed()
-/** The hours the phone app asks about, 9 to 21. */
+/** The hours a day's chart always shows, 9 to 21: it stretches to earlier and later check-ins. */
 const ASKED = Array.from({ length: 13 }, (_, i) => i + 9)
 const hourLabel = (h: number) => formatTime(`${h}:00`).replace(':00', '')
 const signed = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1)}`
@@ -42,12 +43,15 @@ export default function MoodPage() {
   const day = picked ?? today
   const list = on(day)
   const average = meanScore(list)
-  const hours = [...new Set([...ASKED, ...list.map(hourOf)])].sort((a, b) => a - b)
-  const first = Math.min(...hours)
-  const dayHours = Array.from({ length: Math.max(...hours) - first + 1 }, (_, i) => first + i)
+  const hoursOf = (entries: MoodEntry[]) => {
+    const hours = [...ASKED, ...entries.map(hourOf)], first = Math.min(...hours)
+    return Array.from({ length: Math.max(...hours) - first + 1 }, (_, i) => first + i)
+  }
+  const dayHours = hoursOf(list)
 
   const days = range(addDays(today, 1 - Number(span)), Number(span))
   const recent = entries.filter((e) => e.date >= days[0]!)
+  const recentHours = hoursOf(recent), week = range(weekStart(today), 7)
   // Long spans are averaged per week, so the line stays readable.
   const size = span === '30' ? 1 : 7
   const groups = Array.from({ length: Math.ceil(days.length / size) }, (_, i) => days.slice(i * size, (i + 1) * size))
@@ -71,8 +75,6 @@ export default function MoodPage() {
     setLogging(false)
   }
   const logNow = (s: number) => { add(newEntry(s, '')); setQuick(s) }
-  const toggleTag = (t: string) => setNote((n) => (tagsOf(n).includes(t) ? n.replace(new RegExp(`\\s*#${t}\\b`, 'i'), '').trim() : `${n.trim()} #${t}`.trim()))
-  const usedTags = [...new Set([...SUGGESTED_TAGS, ...entries.flatMap((e) => tagsOf(e.note))])].slice(0, 14)
   const name = day === today ? 'Today' : day === addDays(today, -1) ? 'Yesterday' : formatDate(day, { weekday: 'long', month: 'short', day: 'numeric' })
 
   if (loading) return <><PageHeader title="Mood" /><p className="muted">Loading moods…</p></>
@@ -112,8 +114,7 @@ export default function MoodPage() {
                 <li key={e.id}>
                   <div className="grow">
                     <span className="mood-pill" style={{ '--c': moodOf(e.score).color } as React.CSSProperties}><MoodFace score={e.score} size={18} />{moodOf(e.score).label}</span>
-                    {e.note.replace(/#[\p{L}\p{N}_-]+/gu, '').trim() && <p className="muted mood-note">{e.note.replace(/#[\p{L}\p{N}_-]+/gu, '').trim()}</p>}
-                    {tagsOf(e.note).length > 0 && <span className="mood-tags">{tagsOf(e.note).map((t) => <span key={t} className="mood-tag">#{t}</span>)}</span>}
+                    {e.note && <p className="muted mood-note">{e.note}</p>}
                   </div>
                   <span className="muted">{timeOf(e)}</span>
                   {!sample && <button className="icon-btn" aria-label={`Delete the check-in at ${timeOf(e)}`} onClick={() => remove(e.id)}><Trash2 size={16} /></button>}
@@ -126,7 +127,7 @@ export default function MoodPage() {
         <h2 className="section-title">Your moods</h2>
         <div className="chart-grid">
           <MoodMonth day={day} today={today} on={on} onPick={(d) => setPicked(d === today ? null : d)} />
-          <GoodDays entries={entries} />
+          <MoodLinks />
         </div>
 
         <div className="filters">
@@ -136,8 +137,11 @@ export default function MoodPage() {
         <div className="chart-grid">
           <LineChart title="Over time" subtitle={size === 1 ? 'Average per day' : 'Average per week'} {...axis} labels={groups.map((g) => shortDate(g[0]!))} format={describe}
             series={[{ name: 'Mood', color: COLOR, pointColor: tint, gradient: GRADIENT, values: groups.map((g) => meanScore(g.flatMap(on))) }]} />
-          <LineChart title="By time of day" subtitle="Average per hour" {...axis} labels={ASKED.map(hourLabel)} format={describe}
-            series={[{ name: 'Mood', color: COLOR, pointColor: tint, gradient: GRADIENT, values: byHour(recent, ASKED) }]} />
+          <LineChart title="By time of day" subtitle="Average per hour" {...axis} labels={recentHours.map(hourLabel)} format={describe}
+            series={[{ name: 'Mood', color: COLOR, pointColor: tint, gradient: GRADIENT, values: byHour(recent, recentHours) }]} />
+          <LineChart title="By day of the week" subtitle="Average per weekday" {...axis} labels={week.map((d) => formatDate(d, { weekday: 'short' }))} format={describe}
+            series={[{ name: 'Mood', color: COLOR, pointColor: tint, gradient: GRADIENT, values: byWeekday(recent, week) }]} />
+          <MoodMix entries={recent} />
         </div>
       </div>
 
@@ -146,9 +150,6 @@ export default function MoodPage() {
           <form className="mood-form" onSubmit={(e) => { e.preventDefault(); save() }}>
             <MoodPicker value={score ?? NaN} onPick={pick} />
             <input aria-label="Note" placeholder="Note (optional)" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
-            <div className="mood-tags pick" role="group" aria-label="Tags">
-              {usedTags.map((t) => <button key={t} type="button" className="mood-tag" aria-pressed={tagsOf(note).includes(t)} onClick={() => toggleTag(t)}>#{t}</button>)}
-            </div>
             <label className="muted mood-time">{day === today ? 'Time, if not now' : 'Time'}
               <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
             </label>
@@ -182,7 +183,7 @@ function MoodHero({ day, today, name, list, entries, on, quick, onQuick }: {
       sub={versus && usual !== null && <>{versus} <span className="muted">(last 30 days: {moodOf(usual).label.toLowerCase()})</span></>}
       facts={[
         { label: 'Check-ins', value: String(list.length), note: day === today ? 'today' : 'that day' },
-        { label: 'This week', value: week === null ? '–' : moodOf(week).label, trend: week === null || weekBefore === null ? null : { by: week - weekBefore, text: signed(week - weekBefore) } },
+        { label: 'Last 7 days', value: week === null ? '–' : moodOf(week).label, trend: week === null || weekBefore === null ? null : { by: week - weekBefore, text: signed(week - weekBefore) } },
         { label: 'Last 30 days', value: month === null ? '–' : moodOf(month).label },
       ]}
     >
@@ -230,25 +231,18 @@ function MoodMonth({ day, today, on, onPick }: { day: DateKey; today: DateKey; o
   )
 }
 
-/** Tags (#gym, #tired) and how the check-ins that carry them compare with the rest. */
-function GoodDays({ entries }: { entries: MoodEntry[] }) {
-  const all = meanScore(entries)
-  const tags = [...new Set(entries.flatMap((e) => tagsOf(e.note)))]
-    .map((t) => { const with_ = entries.filter((e) => tagsOf(e.note).includes(t)); return { t, n: with_.length, avg: meanScore(with_)! } })
-    .filter((x) => x.n >= 3)
-    .sort((a, b) => b.avg - a.avg)
+/** How often each mood was logged. */
+function MoodMix({ entries }: { entries: MoodEntry[] }) {
   return (
-    <Card title="What goes with your moods" aside={<span className="muted">From the tags on your check-ins</span>}>
-      {!tags.length || all === null ? (
-        <p className="muted">Add tags like #gym or #tired when you log a mood. Once a tag has been used a few times, this shows how those moments compare with the rest.</p>
-      ) : (
-        <ul className="rows tag-moods">
-          {tags.slice(0, 8).map(({ t, n, avg }) => (
-            <li key={t}>
-              <span className="mood-tag">#{t}</span>
-              <span className="grow tag-bar"><i style={{ '--c': moodOf(avg).color, width: `${((avg + 3) / 6) * 100}%` } as React.CSSProperties} /></span>
-              <span className="tag-delta" data-good={avg - all > 0.15 || undefined} data-bad={avg - all < -0.15 || undefined}>{signed(avg - all)}</span>
-              <span className="muted tag-n">{n}×</span>
+    <Card title="Mood mix" aside={<span className="muted">{entries.length} check-in{entries.length === 1 ? '' : 's'}</span>}>
+      {!entries.length ? <p className="muted">Nothing logged in this time.</p> : (
+        <ul className="rows mood-bars">
+          {mix(entries).map(({ score, label, color, count, share }) => (
+            <li key={score} title={`${label}: ${count} check-in${count === 1 ? '' : 's'}`}>
+              <MoodFace score={score} size={20} />
+              <span className="mood-bar-name">{label}</span>
+              <span className="grow mood-bar"><i style={{ '--c': color, width: `${share * 100}%` } as React.CSSProperties} /></span>
+              <span className="mood-share">{count && share < 0.01 ? '<1' : Math.round(share * 100)}%</span>
             </li>
           ))}
         </ul>

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router'
+import { setApp, useApps, type AppId } from '@/core/apps'
 import { MODULES, moduleByPath, type ModuleInfo } from '@/core/modules'
 import { settingsLink } from '@/core/settingsLink'
 import { useSettingsSync } from '@/core/settingsSync'
@@ -35,6 +36,18 @@ function NavItem({ item }: { item: ModuleInfo }) {
   )
 }
 
+/** An address (a bookmark, a link) of an app that's turned off. */
+function AppOff({ app }: { app: ModuleInfo }) {
+  return (
+    <div className="empty">
+      <app.icon size={34} strokeWidth={1.6} aria-hidden />
+      <h1>{app.name} is turned off</h1>
+      <p>Everything in it is still saved. You can turn it off again in Settings.</p>
+      <button className="btn primary" onClick={() => setApp(app.id as AppId, true)}>Turn on {app.name}</button>
+    </div>
+  )
+}
+
 const pick = (...ids: string[]) => MODULES.filter((m) => ids.includes(m.id))
 
 export function Shell() {
@@ -42,6 +55,8 @@ export function Shell() {
   const navigate = useNavigate()
   useEffect(() => { settingsLink.open = (section) => void navigate(`/settings#${section}`, { viewTransition: true }) }, [navigate])
   const current = moduleByPath(pathname)
+  const isOn = useApps()
+  const apps = pick('tally', 'tempo', 'plateful', 'habits', 'mood').filter((m) => isOn(m.id))
   useSettingsSync()
   const index = current ? MODULES.indexOf(current) : 0
   const previous = useRef(index)
@@ -85,12 +100,14 @@ export function Shell() {
       <nav className="nav" aria-label="Main" ref={nav}>
         <div className="nav-brand"><OrbitLogo size={26} /><span>Orbit</span></div>
         <div className="nav-group">{pick('home').map((m) => <NavItem key={m.id} item={m} />)}</div>
-        <div className="nav-group nav-apps">
-          <h2>Apps</h2>
-          {pick('tally', 'tempo', 'plateful', 'habits', 'mood').map((m) => <NavItem key={m.id} item={m} />)}
-        </div>
+        {apps.length > 0 && (
+          <div className="nav-group nav-apps">
+            <h2>Apps</h2>
+            {apps.map((m) => <NavItem key={m.id} item={m} />)}
+          </div>
+        )}
         <div className="nav-group nav-more">
-          {pick('insights').map((m) => <NavItem key={m.id} item={m} />)}
+          {pick('insights').filter((m) => isOn(m.id)).map((m) => <NavItem key={m.id} item={m} />)}
         </div>
         <div className="nav-group nav-end">
           {/* Settings, then your account. On phones the account is in Settings. */}
@@ -99,12 +116,12 @@ export function Shell() {
         </div>
       </nav>
       <main id="main" className="page" data-module={current?.id} tabIndex={-1}>
-        <Outlet />
+        {current && !isOn(current.id) ? <AppOff app={current} /> : <Outlet />}
       </main>
       <OrbitBar onSlot={setSlot} />
       <SeasonFx />
       <WeatherFx />
-      <AutoLog />
+      {isOn('tempo') && <AutoLog />}
       <SignInPrompt />
       <ScrollRestoration />
     </div>
