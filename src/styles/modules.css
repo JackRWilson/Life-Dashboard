@@ -516,6 +516,11 @@ i[data-level], .contrib-day[data-level] { background: color-mix(in oklab, var(--
 .mood-month-day[data-active] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
 .mood-bar { height: 8px; border-radius: 4px; background: var(--hover); overflow: hidden; }
 .mood-bar i { display: block; height: 100%; border-radius: 4px; background: var(--c); }
+.mood-links-tabs { margin-bottom: 8px; }
+.mood-links-wait { margin: 10px 0 0; font-size: 0.88rem; }
+.mood-links-wait summary { cursor: pointer; color: var(--muted); }
+.mood-links-wait ul { margin: 6px 0 0; padding: 0; list-style: none; line-height: 1.7; color: var(--muted); }
+.mood-links-wait b { color: var(--ink); font-weight: 600; }
 .mood-bars { container-type: inline-size; }
 .mood-bars li { gap: 10px; }
 .mood-bar-name { flex: 0 0 11.5em; }

@@ -39,10 +39,13 @@ test('the weekday averages and the mix count every check-in once', () => {
 test('mood links compare days a thing was so with days it was not, and need enough of both', () => {
   const days = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
   const mood = (d: string) => (d === '9' ? null : Number(d) <= 4 ? 2 : 0)
-  const links = moodLinks(days, mood, [
-    { id: 'half', label: '', on: (d) => Number(d) <= 4 },
-    { id: 'rare', label: '', on: (d) => d === '1' },
-    { id: 'unknown', label: '', on: (d) => (Number(d) <= 4 ? true : null) },
+  const group = 'other' as const
+  const { links, waiting } = moodLinks(days, mood, [
+    { id: 'half', label: '', group, on: (d) => Number(d) <= 4 },
+    { id: 'unknown', label: '', group, on: (d) => (Number(d) <= 4 ? true : null) },
+    { id: 'rare', label: '', group, on: (d) => d === '1' },
   ])
-  expect(links).toEqual([{ id: 'half', label: '', days: 4, average: 2, delta: 2 }])
+  expect(links).toEqual([{ id: 'half', label: '', group, days: 4, average: 2, delta: 2 }])
+  // What can't be told yet says how many more days it takes, the nearest first.
+  expect(waiting).toEqual([{ id: 'rare', label: '', group, withIt: 2, without: 0 }, { id: 'unknown', label: '', group, withIt: 0, without: 3 }])
 })
